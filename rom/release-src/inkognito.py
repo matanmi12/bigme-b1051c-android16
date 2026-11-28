@@ -20,7 +20,7 @@ are added the way Magisk's own boot_patch.sh adds them. Licensed MIT, like the r
 """
 import argparse, datetime, gzip, hashlib, json, os, re, shlex, shutil, struct, subprocess, sys, threading, time, zlib
 
-RELEASE_NAME = "InKognito-B1051CPro-beta1-20261112"
+RELEASE_NAME = "InKognito-B1051CPro-v1.0-20261128"
 HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.join(HERE, "kit")
 

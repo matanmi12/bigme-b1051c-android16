@@ -1,0 +1,12 @@
+11-28 19:56:20.952   277   277 I         : (0)[277:mddp_rx]port ccci_0_200 read data fail when md_state = 0
+11-28 19:56:20.977 28223 28223 E         : (1)[28223:OverlayEngine_0]fail to open waveform file(/system/eink_key)
+11-28 19:56:20.977 28223 28223 E (1)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+11-28 19:56:21.169 28223 28223 E         : (1)[28223:OverlayEngine_0]fail to open waveform file(/system/eink_key)
+11-28 19:56:21.169 28223 28223 E (1)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32266.699185] (1)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32266.899095] (4)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32267.095442] (4)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32267.303293] (3)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32267.533510] (1)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32267.725894] (1)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32267.929542] (1)[28223:OverlayEngine_0]eink_pre_process: eink verify fail

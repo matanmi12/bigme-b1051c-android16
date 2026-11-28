@@ -1,0 +1,21 @@
+11-28 19:52:14.971 28223 28223 E (0)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+11-28 19:52:15.152   277   277 I         : (1)[277:mddp_rx]port ccci_0_200 read data fail when md_state = 0
+11-28 19:52:15.185 12288 12288 I (2)[12288:main_thread][wlan][12288]wlanLinkQualityMonitor: (SW4 INFO) Link Quality: Tx(rate:6005, total:12055, retry:41, fail:126, RTS fail:0, ACK fail:126), Rx(rate:60, total:1119, dup:0, error:5355), PER(0), Congestion(idle slot:36096834, diff:1291, AwakeDur:267599)
+11-28 19:52:15.194 12289 12289 I (0)[12289:hif_thread][wlan][12289]kalDumpMsduReportStats: (HAL INFO) TX_Delay D:[1:5:10:20]=[0:0:0:0:0] C:[10:20:50:80]=[0:0:0:0:0] M:[5:10:20:50]=[0:0:0:0:0] F:[10:20:50:80]=[4294967168:4023048448:2787926816:793493056:4294967168] Txfail:0
+11-28 19:52:15.196 12289 12289 I (0)[12289:hif_thread][wlan][wlan][12289]wlanIST: (REQ INFO) Fail: nicProcessIST! status [c0010013]
+[32021.118176] (1)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32021.148817] (1)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32021.178464] (1)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32021.204924] (5)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32021.246360] (5)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32021.285777] (5)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32021.324892] (5)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32021.350697] (4)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32021.375851] (4)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32021.404801] (4)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32021.430165] (4)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32021.447230] (1)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32021.470375] (3)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32021.492265] (0)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32021.514076] (0)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32021.528114] (0)[28223:OverlayEngine_0]eink_pre_process: eink verify fail

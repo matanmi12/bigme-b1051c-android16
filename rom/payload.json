@@ -1,5 +1,5 @@
 {
- "version": "InKognito-B1051CPro-beta1-20261112",
+ "version": "InKognito-B1051CPro-v1.0-20261128",
  "entries": [
   {
    "dest": "magisk/magisk",
@@ -62,9 +62,9 @@
    "note": "= live /data/adb/magisk/stub.apk"
   },
   {
-   "dest": "modules/10-b1051c-eink-compat-v0.1.55.zip",
-   "src": "work/module/b1051c-eink-compat-v0.1.55.zip",
-   "sha256": "beb8e17b829c2e25"
+   "dest": "modules/10-b1051c-eink-compat-v0.1.57.zip",
+   "src": "work/module/b1051c-eink-compat-v0.1.57.zip",
+   "sha256": "7dbf4c77bf4d92bc"
   },
   {
    "dest": "modules/20-b1051c-launcher3-v0.2.7.zip",
@@ -106,8 +106,8 @@
   },
   {
    "dest": "apps/org.b1051c.einkctl.apk",
-   "src": "work/app/einkctl-0.15.24.apk",
-   "sha256": "9e110045a3a83185"
+   "src": "work/app/einkctl-0.15.26.apk",
+   "sha256": "8590243bcd73db59"
   },
   {
    "dest": "apps/org.b1051c.einkui.apk",

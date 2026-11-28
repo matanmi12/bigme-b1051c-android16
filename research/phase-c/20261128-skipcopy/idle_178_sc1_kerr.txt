@@ -1,0 +1,5 @@
+11-28 19:54:25.214 12289 12289 I (4)[12289:hif_thread][wlan][12289]kalDumpMsduReportStats: (HAL INFO) TX_Delay D:[1:5:10:20]=[0:0:0:0:0] C:[10:20:50:80]=[0:0:0:0:0] M:[5:10:20:50]=[0:0:0:0:0] F:[10:20:50:80]=[4294967168:4023048448:2787926816:793493056:4294967168] Txfail:0
+11-28 19:54:25.217 12289 12289 I (4)[12289:hif_thread][wlan][wlan][12289]wlanIST: (REQ INFO) Fail: nicProcessIST! status [c0010013]
+11-28 19:54:25.412 12289 12289 I (4)[12289:hif_thread][wlan][wlan][12289]wlanIST: (REQ INFO) Fail: nicProcessIST! status [c0010013]
+11-28 19:54:25.413 12288 12288 I (1)[12288:main_thread][wlan][12288]soc5_0_get_rx_rate_info: (SW4 ERROR) prStaRecOfAP is null
+11-28 19:54:25.415 28164 28164 I (5)[28164:wificond][wlan][28164]mtk_cfg80211_get_station: (REQ INFO) link speed=6005/60, bw=0/0, rssi=-30, BSSID:[<MAC>],TxFail=0, TxTimeOut=0, TxOK=879, RxOK=1243, FcsErr=101

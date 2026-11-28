@@ -1,5 +1,28 @@
 # Changelog
 
+## 1.0 (`InKognito-B1051CPro-v1.0-20261128`), 2026-11-28
+
+**Status:** the first stable release, InKognito 1.0. It is beta 1 (below) plus the changes here. **A fresh
+install from zero (data wipe) of this exact build has not been re-tested; the full install path was last tested
+on 2026-11-11 (alpha 7).** Updates from beta 1 and the developer's daily use over several weeks are the basis of
+this release. See [KNOWN-ISSUES.md](KNOWN-ISSUES.md).
+
+New:
+
+- **Color pipeline v2:** gamut-aware chroma mapping and smoother color table sampling, for richer,
+  better-separated colors and neutral grays.
+- **Text enhancement (optional, off by default):** crisper, slightly darker text edges in HD 256 / Regal; colors
+  and images untouched. It adds roughly 40 ms to a full-page refresh; enable with `vendor.debug.hwc.shim.text 50`
+  (0-100).
+- **"Scroll refresh" Quick Settings tile** (E-Ink Control 0.15.26): Redraw, Full refresh or Off for what happens
+  when scrolling stops. The default is now Redraw (`scroll_clean 2`), with fewer full-panel flashes in HD / Regal.
+- **Faster color table builds.**
+- **Install guide:** the bootloader unlock steps are fixed and in the right order (USB debugging and OEM
+  unlocking first, then `adb reboot bootloader` and `fastboot flashing unlock`).
+
+Display module eink-compat 0.1.57 (also published as a module update), E-Ink Control 0.15.26, Launcher3 module
+0.2.7, keyboard module 0.2.1, Lock & Sleep 0.2.6, SystemUI plugin 0.4.10, icons module 0.1.9.
+
 ## beta 1 (`InKognito-B1051CPro-beta1-20261112`), 2026-11-12
 
 **Status:** the first beta. It is alpha 7 (below; alpha 7 was run as an update on a real tablet on 2026-11-11

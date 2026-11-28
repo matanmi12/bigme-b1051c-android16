@@ -1,6 +1,6 @@
-# InKognito beta 1: licenses and sources
+# InKognito 1.0: licenses and sources
 
-Release: `InKognito-B1051CPro-beta1-20261112`. Checked against the upstream repositories on 2026-10-21; the
+Release: `InKognito-B1051CPro-v1.0-20261128`. Checked against the upstream repositories on 2026-10-21; the
 keyboard rows (HeliBoard, its dictionary, the swipe library) were added on 2026-11-11.
 
 This release combines our own code with third-party software, fonts and data. The table lists each part, its

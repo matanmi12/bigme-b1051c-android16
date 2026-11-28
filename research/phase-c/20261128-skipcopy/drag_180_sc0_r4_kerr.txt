@@ -1,0 +1,9 @@
+11-28 19:57:15.225 28223 28223 E (3)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+11-28 19:57:15.415 28223 28223 E         : (4)[28223:OverlayEngine_0]fail to open waveform file(/system/eink_key)
+11-28 19:57:15.415 28223 28223 E (4)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+11-28 19:57:15.593 28223 28223 E         : (4)[28223:OverlayEngine_0]fail to open waveform file(/system/eink_key)
+11-28 19:57:15.593 28223 28223 E (4)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32321.583134] (5)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32321.782187] (3)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32321.971455] (4)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32322.150275] (4)[28223:OverlayEngine_0]eink_pre_process: eink verify fail

@@ -1,0 +1,5 @@
+11-28 20:00:19.453 12289 12289 I (1)[12289:hif_thread][wlan][wlan][12289]wlanIST: (REQ INFO) Fail: nicProcessIST! status [c0010013]
+11-28 20:00:19.572   277   277 I         : (0)[277:mddp_rx]port ccci_0_200 read data fail when md_state = 0
+11-28 20:00:20.468 12288 12288 I (0)[12288:main_thread][wlan][12288]wlanLinkQualityMonitor: (SW4 INFO) Link Quality: Tx(rate:6005, total:12067, retry:44, fail:141, RTS fail:0, ACK fail:141), Rx(rate:60, total:1903, dup:0, error:11285), PER(0), Congestion(idle slot:39243933, diff:11752, AwakeDur:282934)
+11-28 20:00:20.471 12289 12289 I (1)[12289:hif_thread][wlan][12289]kalDumpMsduReportStats: (HAL INFO) TX_Delay D:[1:5:10:20]=[0:0:0:0:0] C:[10:20:50:80]=[0:0:0:0:0] M:[5:10:20:50]=[0:0:0:0:0] F:[10:20:50:80]=[4294967168:4023048448:2787926816:793493056:4294967168] Txfail:0
+11-28 20:00:20.592   277   277 I         : (0)[277:mddp_rx]port ccci_0_200 read data fail when md_state = 0

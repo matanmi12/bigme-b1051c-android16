@@ -30,9 +30,7 @@ and going back to stock have been run on one tablet. Since alpha 6: a HeliBoard 
 its own refresh handling ([`apps/heliboardoverlay/`](apps/heliboardoverlay),
 [`module/b1051c-heliboard/`](module/b1051c-heliboard)), "Clear all" in Recents ([`launcher3patch/`](launcher3patch)),
 the device name, installer progress, and module updates through the Magisk app ([`rom/updates/`](rom/updates)).
-**Latest release: beta 1** (pre-release, see Releases). It runs on the developer's tablet, installed as an update
-on 2026-11-12; a fresh install of beta 1 has not been run on a tablet yet. Open items:
-[`docs/BETA1-FINDINGS.md`](docs/BETA1-FINDINGS.md) (in Hebrew).
+**Latest release: [InKognito 1.0](https://github.com/matanmi12/bigme-b1051c-android16/releases/latest)** (first stable release, see Releases). It is based on the developer's daily use over several weeks and updates from beta 1; a fresh install from zero of this exact build has not been re-tested (the full install path was last tested on 2026-11-11). Open items: [`docs/BETA1-FINDINGS.md`](docs/BETA1-FINDINGS.md) (in Hebrew).
 
 ## ⚠️ Read before trying
 This was done on one unit and **can brick yours**. Facts that matter on this device (details in the runbook):

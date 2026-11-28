@@ -1,0 +1,22 @@
+868b008d478b9325ede5cbde445c43a9  /data/adb/modules/b1051c-eink-compat/system/vendor/lib64/hw/hwcomposer.mtk_common.so
+868b008d478b9325ede5cbde445c43a9  /vendor/lib64/hw/hwcomposer.mtk_common.so
+26049 -rw-r--r-- 1 root root u:object_r:vendor_file:s0  2022472 2026-11-28 20:01 /data/adb/modules/b1051c-eink-compat/system/vendor/lib64/hw/hwcomposer.mtk_common.so
+running
+756 785
+1
+gamut=[1]
+lut_interp=[1]
+scroll_clean=[2]
+perf=[0]
+skip_copy=[]
+color_threads=[4]
+vivid_fast=[1]
+log=[1]
+smooth=[1]
+gc16_req=[32600182]
+mode=[180]
+  mWakefulness=Dozing
+  mCurrentFocus=Window{118ef94 u0 NotificationShade}
+    isKeyguardShowing=true
+0
+hwcomposer.mtk_common.so.0.1.56.bak

@@ -1,0 +1,5 @@
+11-28 20:01:21.905 12288 12288 I (3)[12288:main_thread][wlan][12288]wlanLinkQualityMonitor: (SW4 INFO) Link Quality: Tx(rate:6005, total:12067, retry:44, fail:141, RTS fail:0, ACK fail:141), Rx(rate:60, total:2151, dup:0, error:15525), PER(0), Congestion(idle slot:40435436, diff:11029, AwakeDur:286711)
+11-28 20:01:21.914 12289 12289 I (0)[12289:hif_thread][wlan][12289]kalDumpMsduReportStats: (HAL INFO) TX_Delay D:[1:5:10:20]=[0:0:0:0:0] C:[10:20:50:80]=[0:0:0:0:0] M:[5:10:20:50]=[0:0:0:0:0] F:[10:20:50:80]=[4294967168:4023048448:2787926816:793493056:4294967168] Txfail:0
+11-28 20:01:21.917 12289 12289 I (0)[12289:hif_thread][wlan][wlan][12289]wlanIST: (REQ INFO) Fail: nicProcessIST! status [c0010013]
+11-28 20:01:21.917 12289 12289 I (0)[12289:hif_thread][wlan][wlan][12289]wlanIST: (REQ INFO) Fail: nicProcessIST! status [c0010013]
+11-28 20:01:22.032   277   277 I         : (0)[277:mddp_rx]port ccci_0_200 read data fail when md_state = 0

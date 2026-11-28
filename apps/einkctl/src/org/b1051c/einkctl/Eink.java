@@ -319,11 +319,18 @@ final class Eink {
         Root.async("setprop " + TileTurbo.PROP + " " + (prefs(c).getBoolean(TileTurbo.PREF, false) ? 8 : 4));
     }
 
+    /** Scroll refresh tile: only once the user has set it (tile or main screen); before that the eink-compat module's boot value stands. */
+    static void applyScrollClean(Context c) {
+        if (prefs(c).contains(TileScrollClean.PREF))
+            Root.async("setprop " + TileScrollClean.PROP + " " + TileScrollClean.value(c));
+    }
+
     static void applyAll(Context c) {
         Root.async("setprop vendor.xrz.force_global_refresh_mode -1; setprop persist.b1051c.pen_palm "
                 + (prefs(c).getBoolean("pen_palm", true) ? 1 : 0));
         applySystemModes(c);
         applyTurbo(c);
+        applyScrollClean(c);
         applyRefreshMode(c);
         applyImage(c);
         applyFrontlight(c);

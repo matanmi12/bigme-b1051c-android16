@@ -1,9 +1,22 @@
-# Project status — Bigme B1051C Pro → Android 16 (updated 2026-11-12)
+# Project status — Bigme B1051C Pro → Android 16 (updated 2026-11-28)
 
 Plan: `~/.claude/plans/pasted-content-id-25ff-bigme-mellow-sutton.md` (approved; **Revision 2** at its top).
 Phase C procedure: `docs/PHASE-C-RUNBOOK.md`. Key evidence: `research/hidden-verity-warning-2026-10-17.md`,
 `research/codex-recovery-2026-10-17/RECOVERY.md`. Day-by-day log: `research/phase-c/settings-changes.log`.
 Feature plan: `docs/ROADMAP.md` (waves 0–8 → soak → Phase E ROM); owner test log: `docs/FEATURE-TESTS.md`.
+
+## 2026-11-28 — InKognito 1.0 (first stable release)
+- **Released:** `InKognito-B1051CPro-v1.0-20261128` (GitHub release v1.0-20261128, not a pre-release; owner approved:
+  no beta, first version on the regular line). Beta 1 and its module assets stay where they are (the updateJson
+  points at them). The unreleased local beta 2 build was not released.
+- **Contents vs beta 1:** eink-compat 0.1.57 (color pipeline v2; text enhancement, optional and off by default,
+  `vendor.debug.hwc.shim.text 50` enables it, ~40 ms per full-page refresh in HD 256 / Regal), E-Ink Control 0.15.26
+  (Scroll refresh tile, scroll_clean 2), faster color table builds, INSTALL unlock-step fixes. Other components
+  unchanged (einkui 0.4.10, sleep 0.2.6, launcher3 0.2.7, heliboard 0.2.1, icons 0.1.9-rom1).
+- **Clean install NOT re-tested:** a fresh install from zero (data wipe) of this exact build has not been re-tested;
+  the full install path was last tested on 2026-11-11 (alpha 7). Updates from beta 1 and the owner's daily use over
+  several weeks are the basis (stated in README, INSTALL, KNOWN-ISSUES, CHANGELOG and the release notes).
+- Tooling: build-rom.py accepts stable names `v<major>.<minor>-<YYYYMMDD>` (build number "InKognito 1.0"); tests 115/115.
 
 ## 2026-11-12 — ROM beta 1 live on the tablet (update) and released as a GitHub pre-release
 - **Live:** `InKognito-B1051CPro-beta1-20261112` (update from alpha 7, only system_b written). Modules eink-compat

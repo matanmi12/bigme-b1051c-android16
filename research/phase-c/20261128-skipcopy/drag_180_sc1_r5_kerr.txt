@@ -1,0 +1,10 @@
+11-28 19:57:42.801 12289 12289 I (2)[12289:hif_thread][wlan][12289]kalDumpMsduReportStats: (HAL INFO) TX_Delay D:[1:5:10:20]=[0:0:0:0:0] C:[10:20:50:80]=[0:0:0:0:0] M:[5:10:20:50]=[0:0:0:0:0] F:[10:20:50:80]=[4294967168:4023048448:2787926816:793493056:4294967168] Txfail:0
+11-28 19:57:42.802 12289 12289 I (2)[12289:hif_thread][wlan][wlan][12289]wlanIST: (REQ INFO) Fail: nicProcessIST! status [c0010013]
+11-28 19:57:42.861 28223 28223 E         : (1)[28223:OverlayEngine_0]fail to open waveform file(/system/eink_key)
+11-28 19:57:42.861 28223 28223 E (1)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+11-28 19:57:42.864   277   277 I         : (4)[277:mddp_rx]port ccci_0_200 read data fail when md_state = 0
+[32348.587799] (0)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32348.798278] (2)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32349.015018] (5)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32349.230207] (0)[28223:OverlayEngine_0]eink_pre_process: eink verify fail
+[32349.417817] (1)[28223:OverlayEngine_0]eink_pre_process: eink verify fail

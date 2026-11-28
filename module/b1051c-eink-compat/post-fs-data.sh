@@ -29,6 +29,8 @@ sp vendor.debug.hwc.shim.ok_sat 60
 # Color pipeline v2 (2026-11-28 owner eye test): gamut-aware chroma (G4) + tetrahedral stock-LUT sampling
 sp vendor.debug.hwc.shim.gamut 1
 sp vendor.debug.hwc.shim.lut_interp 1
+# Text enhancement: off by default (adds ~40 ms per full-page refresh in HD 256 / Regal); 50 = owner-tested strength
+sp vendor.debug.hwc.shim.text 0
 # HD 256 smoothing on our own pass in Regal / HD (owner 2026-10-26, eye A/B on the baseline card: "looking better";
 # the calibrated table lost the same evening). research/phase-d/color/HD256-SMOOTHING.md
 sp vendor.debug.hwc.shim.smooth 1

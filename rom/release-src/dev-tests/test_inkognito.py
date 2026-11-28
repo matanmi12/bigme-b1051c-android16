@@ -324,7 +324,7 @@ def cli():
        all(t in out for t in ('"Allow USB debugging?"', "restart the tablet ONCE", "turn USB debugging off", "hold the power button for 3 to 5 seconds")), out[-900:])
     rc_u, out_u = cli_run(["update", "--dry-run", "--variant", "gapps"])
     ok("cli: update does not ask for the extra restart", rc_u == 0 and "restart the tablet ONCE" not in out_u and "Your apps and settings stay" in out_u, out_u[-500:])
-    ok("cli: the banner names this release", ik.RELEASE_NAME in out and re.match(r"InKognito-B1051CPro-(alpha|beta|rc)\d+-\d{8}$", ik.RELEASE_NAME), out[:200])
+    ok("cli: the banner names this release", ik.RELEASE_NAME in out and re.match(r"InKognito-B1051CPro-((alpha|beta|rc)\d+|v\d+\.\d+)-\d{8}$", ik.RELEASE_NAME), out[:200])
     ok("cli: dry-run prints printgpt first and reset last", order and "printgpt" in order[0] and order[-1].rstrip().endswith("reset"), order[:2])
     ok("cli: dry-run writes zeros to metadata", any("mtk w metadata " in l for l in order))
     ok("cli: dry-run without a backup shows no concrete super offset", "<super + system_b offset" in out and "wo 0x4f000000 " not in out)

@@ -1,0 +1,8 @@
+28136 28163
+1
+perf=[1]
+skip_copy=[1]
+mode=[180]
+  mWakefulness=Dozing
+    isKeyguardShowing=true
+0

@@ -51,9 +51,11 @@ def system_edits(version):
     """SYSTEM_EDITS plus "Build number" (ro.build.display.id) made from the payload version:
     InKognito-B1051CPro-alpha7-20261111 -> "InKognito alpha 7 (TrebleDroid 16, BP2A.250605.031.A3)"."""
     m = re.fullmatch(r"InKognito-B1051CPro-(alpha|beta|rc)(\d+)-\d{8}", version)
-    if not m:
+    st = re.fullmatch(r"InKognito-B1051CPro-v(\d+)\.(\d+)-\d{8}", version)    # stable: v1.0-20261128 -> "InKognito 1.0"
+    if not m and not st:
         die(f"payload version {version!r}: cannot make a build number from it")
-    disp = f"ro.build.display.id=InKognito {m[1]} {m[2]} (TrebleDroid 16, BP2A.250605.031.A3)\n".encode()
+    label = f"{m[1]} {m[2]}" if m else f"{st[1]}.{st[2]}"
+    disp = f"ro.build.display.id=InKognito {label} (TrebleDroid 16, BP2A.250605.031.A3)\n".encode()
     edits = [(p, list(r)) for p, r in SYSTEM_EDITS]
     edits[0][1].append((GSI_DISPLAY_ID, disp, 1))
     assert edits[0][0] == "/system/build.prop"

@@ -8,12 +8,12 @@ generic Android image is missing on this panel: e-ink refresh modes, color handl
 front light control and the magnetic cover. It also comes with a reading-first setup: KOReader, a simple
 launcher and Google Play (or, if you prefer, no Google at all).
 
-> **This is beta 1** (`InKognito-B1051CPro-beta1-20261112`), a test build.
-> A full install, its first start and going back to stock were run on a real tablet (alpha 6, 2026-11-11), and
-> what that run found is fixed here. This build itself was installed on a real tablet as an update
-> (2026-11-12). A fresh install of this build and the image without Google have **not yet been run on a
-> tablet**. The installer always backs up first; only install it if you are comfortable
-> going back with that backup. See [KNOWN-ISSUES.md](KNOWN-ISSUES.md).
+> **This is InKognito 1.0** (`InKognito-B1051CPro-v1.0-20261128`), the first stable release.
+> **Please note:** a fresh install from zero (data wipe) of this exact build has **not been re-tested**. The full
+> install path (install, first start, `restore-stock`) was last run on a real tablet on 2026-11-11 (alpha 7).
+> Updates from beta 1 and the developer's daily use over several weeks are the basis of this release. The
+> image without Google has not been run on a tablet either. The installer always backs up first; only install it
+> if you are comfortable going back with that backup. See [KNOWN-ISSUES.md](KNOWN-ISSUES.md).
 
 ---
 
@@ -23,7 +23,7 @@ launcher and Google Play (or, if you prefer, no Google at all).
 - Refresh modes: **Auto, HD 256, Fast, Extreme, Regal, A2, GC16**, plus **Pen (ink layer)**, a low-latency
   mode for writing with the pen (experimental).
 - A GC16 refresh once the screen settles, and a full refresh every N updates.
-- Bigme's color pipeline for the Kaleido panel.
+- A gamut-aware color pipeline for the Kaleido panel, and optional text enhancement (off by default) in HD 256 / Regal.
 - Touch, pen, scrolling and cover events tuned for e-ink by a small helper service (einkd), with the stock
   touch and pen orientation.
 - Magnetic cover: close it to sleep, open it to wake.
@@ -33,7 +33,7 @@ launcher and Google Play (or, if you prefer, no Google at all).
 - Refresh and color modes, with **per-app profiles**.
 - Cold and warm **front light**.
 - Quick Settings tiles: Refresh mode, Clear screen, Color, Grayscale, Front light, Anti-shake,
-  Color restoration, Cover, and more.
+  Color restoration, Cover, Scroll refresh, and more.
 - A refresh button in the navigation bar.
 - A shutdown screen with the animated InKognito badge.
 - Dark theme sync: the wallpaper and the keyboard follow Android's Dark theme.

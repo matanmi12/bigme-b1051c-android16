@@ -271,7 +271,11 @@ static int g_vivid_fast = 0;
 //   fast_dither N  the kernel dither of Fast / Extreme commits: -1 = the vendor's (3 / 6), 0..8 = that type
 //   gc16_prep 1    a requested full refresh after a Fast / Extreme / A2 update is sent with dither 0 (it re-sent
 //                  the fast commit's dither 3 / 6 and came out 1-bit); 2 = also a GU16 with dither 0 before it
-static int g_smooth = 0, g_fast_dither = -1, g_gc16_prep = 0;
+//   text N         text enhancement 0..100 (0 = off: exactly the old code path, no extra work): a 3x3 neutral-gated
+//                  local-contrast edge darkening of the SOURCE pixels, before the colour table (research/phase-d/
+//                  text-enhance/TEXT-ENHANCE.md, candidate A). Only in the 16-level modes: HD 177, Regal 180 and GC16 (4)
+//                  (text_mode); not in Fast / Extreme / A2 / DU, and not in the pen paths (they run in Fast modes).
+static int g_smooth = 0, g_fast_dither = -1, g_gc16_prep = 0, g_text = 0;
 // Auto full refresh: the vendor HWC's "auto global flush" (clean_frequency) only turns a rect commit into a
 // full-area commit in the current mode; our commits are always full-area, so on the GSI it changes nothing.
 // We count page turns the same way (check_commit raised by einkd, >= 800 ms apart) and make every N-th a GC16.
@@ -504,7 +508,7 @@ struct PfStat { uint64_t sum, max; };
 struct PfWin {
     uint32_t n, mode, dropped, cmp_n, cpy_n, fence_n, color_n;
     uint64_t cmp_maxn, cpy_maxn;
-    PfStat gap, e2e, p2pi, pi, cmp, cpy, fence, pi2c, knobs, cls, ctpick, lock, prep, color, post, ioctl, commit;
+    PfStat gap, e2e, p2pi, pi, cmp, cpy, fence, pi2c, knobs, cls, ctpick, lock, prep, color, te, post, ioctl, commit;
 };
 static PfWin g_pfw;                 // commit thread (and perf_reset)
 static inline uint64_t pf_us(uint64_t from, uint64_t to) { return from && to > from ? (to - from) / 1000 : 0; }
@@ -544,7 +548,7 @@ static void perf_vs(uint64_t dt_ns) {
 // One counted vendor commit (hook_mtk_commit, after the unlock). Times are now_ns() stamps: tc0 entry, tc1 after
 // refresh_knobs, tp0/tp1 around ct_pick, tl1 lock acquired, tpr1 end of prep, t0/t1 around real_mtk_commit, dt its us.
 static void perf_commit(uint64_t tc0, uint64_t tc1, uint64_t tp0, uint64_t tp1, uint64_t tl1, uint64_t tpr1,
-                        uint64_t t0, uint64_t t1, uint64_t dt, uint64_t color_us, uint32_t mode) {
+                        uint64_t t0, uint64_t t1, uint64_t dt, uint64_t color_us, uint32_t mode, uint64_t te_us) {
     uint64_t tend = now_ns();
     uint64_t pst = __atomic_exchange_n(&g_pf_pst, 0, __ATOMIC_RELAXED);
     if (!pst) pst = __atomic_load_n(&g_ct.last_present_ns, __ATOMIC_RELAXED);
@@ -566,10 +570,10 @@ static void perf_commit(uint64_t tc0, uint64_t tc1, uint64_t tp0, uint64_t tp1, 
     __atomic_fetch_add(&g_pf_total, 1, __ATOMIC_RELAXED);
     if (g_perf >= 2)
         LOGI("perf1 mode=0x%x gap=%u e2e=%u p2pi=%u pi=%u cmp=%u(%u,%zu) cpy=%u(%u,%zu) fence=%u(%u) pi2c=%u knobs=%u cls=%u"
-             " ctpick=%u lock=%u prep=%u color=%u(%u) post=%u ioctl=%u commit=%u", mode & 0xffff, (unsigned)gap, (unsigned)e2e,
+             " ctpick=%u lock=%u prep=%u color=%u(%u) te=%u post=%u ioctl=%u commit=%u", mode & 0xffff, (unsigned)gap, (unsigned)e2e,
              (unsigned)p2pi, (unsigned)pi, (unsigned)cmp, (unsigned)cmp_n, (size_t)cmp_mx, (unsigned)cpy, (unsigned)cpy_n,
              (size_t)cpy_mx, (unsigned)fence, (unsigned)fen_n, (unsigned)pi2c, (unsigned)knobs, (unsigned)cls, (unsigned)ctpick,
-             (unsigned)lock, (unsigned)prep, (unsigned)color_us, color_us ? 1u : 0u, (unsigned)post, (unsigned)dt, (unsigned)commit);
+             (unsigned)lock, (unsigned)prep, (unsigned)color_us, color_us ? 1u : 0u, (unsigned)te_us, (unsigned)post, (unsigned)dt, (unsigned)commit);
     PfWin& w = g_pfw;
     w.n++; w.mode = mode & 0xffff;
     pf_acc(w.gap, gap); pf_acc(w.e2e, e2e); pf_acc(w.p2pi, p2pi); pf_acc(w.pi, pi);
@@ -577,7 +581,7 @@ static void perf_commit(uint64_t tc0, uint64_t tc1, uint64_t tp0, uint64_t tp1, 
     pf_acc(w.cpy, cpy); w.cpy_n += (uint32_t)cpy_n; if (cpy_mx > w.cpy_maxn) w.cpy_maxn = cpy_mx;
     pf_acc(w.fence, fence); w.fence_n += (uint32_t)fen_n;
     pf_acc(w.pi2c, pi2c); pf_acc(w.knobs, knobs); pf_acc(w.cls, cls); pf_acc(w.ctpick, ctpick); pf_acc(w.lock, lock);
-    pf_acc(w.prep, prep); pf_acc(w.color, color_us); if (color_us) w.color_n++;
+    pf_acc(w.prep, prep); pf_acc(w.color, color_us); pf_acc(w.te, te_us); if (color_us) w.color_n++;
     pf_acc(w.post, post); pf_acc(w.ioctl, dt); pf_acc(w.commit, commit);
     if (w.n < 60) return;
     uint64_t vn = __atomic_exchange_n(&g_pf_vs_n, 0, __ATOMIC_RELAXED), vs = __atomic_exchange_n(&g_pf_vs_ns, 0, __ATOMIC_RELAXED);
@@ -585,11 +589,11 @@ static void perf_commit(uint64_t tc0, uint64_t tc1, uint64_t tp0, uint64_t tp1, 
     const uint64_t n = w.n;
 #define PFA(s) (unsigned)((s).sum / n), (unsigned)(s).max
     LOGI("perf n=60 mode=0x%x gap=%u/%u e2e=%u/%u p2pi=%u/%u pi=%u/%u cmp=%u/%u(%u,%zu) cpy=%u/%u(%u,%zu) fence=%u/%u(%u)"
-         " pi2c=%u/%u knobs=%u/%u cls=%u/%u ctpick=%u/%u lock=%u/%u prep=%u/%u color=%u/%u(%u) post=%u/%u ioctl=%u/%u"
+         " pi2c=%u/%u knobs=%u/%u cls=%u/%u ctpick=%u/%u lock=%u/%u prep=%u/%u color=%u/%u(%u) te=%u/%u post=%u/%u ioctl=%u/%u"
          " commit=%u/%u vs=%u/%u(%u) dropped=%u", w.mode, PFA(w.gap), PFA(w.e2e), PFA(w.p2pi), PFA(w.pi), PFA(w.cmp),
          (unsigned)w.cmp_n, (size_t)w.cmp_maxn, PFA(w.cpy), (unsigned)w.cpy_n, (size_t)w.cpy_maxn, PFA(w.fence),
          (unsigned)w.fence_n, PFA(w.pi2c), PFA(w.knobs), PFA(w.cls), PFA(w.ctpick), PFA(w.lock), PFA(w.prep), PFA(w.color),
-         (unsigned)w.color_n, PFA(w.post), PFA(w.ioctl), PFA(w.commit),
+         (unsigned)w.color_n, PFA(w.te), PFA(w.post), PFA(w.ioctl), PFA(w.commit),
          (unsigned)(vn ? vs / vn / 1000 : 0), (unsigned)(vm / 1000), (unsigned)vn, (unsigned)w.dropped);
 #undef PFA
     w = PfWin();
@@ -625,6 +629,7 @@ static void refresh_knobs() {
     g_cp_want.gamut = clampi(prop_int("vendor.debug.hwc.shim.gamut", 0), 0, 1);
     g_cp_want.lint = clampi(prop_int("vendor.debug.hwc.shim.lut_interp", 0), 0, 1);
     g_smooth = prop_int("vendor.debug.hwc.shim.smooth", 0);
+    g_text = clampi(prop_int("vendor.debug.hwc.shim.text", 0), 0, 100);
     g_fast_dither = clampi(prop_int("vendor.debug.hwc.shim.fast_dither", -1), -1, 8);
     g_gc16_prep = prop_int("vendor.debug.hwc.shim.gc16_prep", 0);
     g_clean_freq = prop_int("vendor.xrz.clean_frequency", 0);
@@ -669,6 +674,14 @@ static bool lim(Limiter& l) {
     uint64_t n = __atomic_fetch_add(&l.n, 1, __ATOMIC_RELAXED);
     if (g_log >= 2) return true;
     return n < l.burst || (n % l.every) == 0;
+}
+
+// Text enhancement strength for a commit in e-ink mode `mode` (low 16 bits): the knob in the 16-level modes (HD 177,
+// Regal 180, GC16 4: a full refresh must show the same page as the 177 commits around it), else 0. The pass
+// converts a frame with one strength; a change of it converts every row again (color_apply_inc).
+static int text_mode(uint32_t mode) {
+    uint32_t m = mode & 0xffff;
+    return (g_text > 0 && g_color_enable && (m == 177 || m == 180 || m == 4)) ? g_text : 0;
 }
 
 // ---------------------------------------------------------------- colour pipeline
@@ -1036,6 +1049,207 @@ static void build_tables() {
          g_use3d ? "3D-LUT" : "1D-curve", (now_ns() - t0) / 1000000);
 }
 
+// ---- text enhancement + the incremental row pass (in this block so the host harness compiles the real code) -------
+// Candidate A of research/phase-d/text-enhance/TEXT-ENHANCE.md: per pixel Y = (54R+183G+19B+128)>>8, chroma = max-min,
+// neutral gate g = clamp((56-chroma)*2, 0, 64); lo/hi = min/max of Y over the 3x3 window, a neighbour counting only if
+// its chroma <= 24 (the pixel itself always); e = clamp((hi-lo-20)*100>>7, 0, 64); wl = clamp((230-Y)*13>>4, 0, 64);
+// k = S*590>>8; delta = ((k*(((e*g>>6)*wl)>>6)+32>>6) * (Y-(3*lo>>2)) + 128) >> 8, subtracted from R, G and B (clamp
+// 0). Bit-exact with textenh_ref.py (research/.../v2/textenh). The idea (neutral gate, local luma range, darken by
+// Y - 0.75*low) follows the Apache-2.0 deepenText in dianqk/LineageOS_gsi_HBPC (lineage-23.2, commit c1b0751b,
+// hbpc/patches/hibreak/frameworks_native/0001-HiBreak-Pro-Color.patch); this is an independent fixed-point
+// implementation with different ramps and gain.
+// It runs on the source pixels BEFORE the table (cream F7F4E7 is near-neutral there, yellow after the table).
+// Output row y depends on source rows y-1..y+1 (clamped at 0 and H-1): see the invariants below inc_detect.
+#define TE_W 2560
+struct TeScratch {                    // one per worker, static: no allocation per frame
+    uint32_t px[3][TE_W];             // ring of 3 prepped source rows (a copy: the source may be uncached)
+    uint8_t  lo[3][TE_W], hi[3][TE_W], yy[3][TE_W], gt[3][TE_W];   // horizontal gated min/max, luma, gate
+    uint8_t  tl[TE_W + 2], th[TE_W + 2];
+    uint8_t  d[TE_W];                 // delta of the output row
+    uint32_t f[TE_W];                 // filtered output row (input of the table lookup)
+    int      tag[3];                  // source row held by each ring slot, -1 = none
+};
+static TeScratch g_tescr[8];
+
+static inline int te_min(int a, int b) { return a < b ? a : b; }
+static inline int te_max(int a, int b) { return a > b ? a : b; }
+
+static void te_prep(TeScratch* s, const uint8_t* raw, size_t pitch, int n, int row) {
+    const int sl = row % 3;
+    uint32_t* px = s->px[sl];
+    memcpy(px, raw + (size_t)row * pitch, (size_t)n * 4);
+    uint8_t *Y8 = s->yy[sl], *G8 = s->gt[sl], *lo = s->lo[sl], *hi = s->hi[sl];
+    for (int x = 0; x < n; x++) {
+        uint32_t p = px[x];
+        int r = p & 255, g = (p >> 8) & 255, b = (p >> 16) & 255;
+        int y = (54 * r + 183 * g + 19 * b + 128) >> 8;
+        int ch = te_max(te_max(r, g), b) - te_min(te_min(r, g), b);
+        int gate = (56 - ch) * 2; gate = gate < 0 ? 0 : (gate > 64 ? 64 : gate);
+        bool neutral = ch <= 24;
+        s->tl[x + 1] = (uint8_t)(neutral ? y : 255);
+        s->th[x + 1] = (uint8_t)(neutral ? y : 0);
+        Y8[x] = (uint8_t)y; G8[x] = (uint8_t)gate;
+    }
+    s->tl[0] = s->tl[1]; s->tl[n + 1] = s->tl[n];
+    s->th[0] = s->th[1]; s->th[n + 1] = s->th[n];
+    for (int x = 0; x < n; x++) {
+        lo[x] = (uint8_t)te_min(s->tl[x], te_min(s->tl[x + 1], s->tl[x + 2]));
+        hi[x] = (uint8_t)te_max(s->th[x], te_max(s->th[x + 1], s->th[x + 2]));
+    }
+    s->tag[sl] = row;
+}
+
+static void te_begin(TeScratch* s) { s->tag[0] = s->tag[1] = s->tag[2] = -1; }
+
+// Filtered output row y (n pixels, alpha kept) into s->f, from source rows y-1..y+1 of `raw` (read only), strength S 1..100.
+static void te_row(TeScratch* s, const uint8_t* raw, size_t pitch, int n, int H, int y, int S) {
+    const int rr[3] = {y > 0 ? y - 1 : 0, y, y + 1 < H ? y + 1 : H - 1};
+    for (int i = 0; i < 3; i++) if (s->tag[rr[i] % 3] != rr[i]) te_prep(s, raw, pitch, n, rr[i]);
+    const uint8_t *la = s->lo[rr[0] % 3], *lb = s->lo[rr[1] % 3], *lc = s->lo[rr[2] % 3];
+    const uint8_t *ha = s->hi[rr[0] % 3], *hb = s->hi[rr[1] % 3], *hc = s->hi[rr[2] % 3];
+    const uint8_t *Yb = s->yy[rr[1] % 3], *Gb = s->gt[rr[1] % 3];
+    const uint32_t* pb = s->px[rr[1] % 3];
+    const int k = (S * 590) >> 8;
+    uint8_t* d = s->d;
+    for (int x = 0; x < n; x++) {
+        int y0 = Yb[x];
+        int l = te_min(y0, te_min(la[x], te_min(lb[x], lc[x])));
+        int h = te_max(y0, te_max(ha[x], te_max(hb[x], hc[x])));
+        int df = h - l - 20; df = df < 0 ? 0 : df;
+        int e = (df * 100) >> 7; e = e > 64 ? 64 : e;
+        int w = 230 - y0; w = w < 0 ? 0 : w;
+        int wl = (w * 13) >> 4; wl = wl > 64 ? 64 : wl;
+        int a1 = (e * Gb[x]) >> 6;
+        int a2 = (a1 * wl) >> 6;
+        int m = (k * a2 + 32) >> 6;
+        d[x] = (uint8_t)((m * (y0 - ((3 * l) >> 2)) + 128) >> 8);   // <= 229
+    }
+    uint32_t* f = s->f;
+    for (int x = 0; x < n; x++) {
+        uint32_t p = pb[x]; int dl = d[x];
+        if (dl) {
+            int r = (int)(p & 255) - dl, g = (int)((p >> 8) & 255) - dl, b = (int)((p >> 16) & 255) - dl;
+            r = r < 0 ? 0 : r; g = g < 0 ? 0 : g; b = b < 0 ? 0 : b;
+            p = (p & 0xff000000u) | (uint32_t)r | ((uint32_t)g << 8) | ((uint32_t)b << 16);
+        }
+        f[x] = p;
+    }
+}
+
+// The table lookup of the colour pass for one row (3D or 1D path), as in color_rows.
+static void conv_lookup(const uint32_t* in, uint32_t* out, int n) {
+    if (g_use3d) {
+        const uint32_t* T = g_ctab;
+        for (int i = 0; i < n; i++) {
+            uint32_t p = in[i];
+            out[i] = T[(g_q6[p & 0xff] << 12) | (g_q6[(p >> 8) & 0xff] << 6) | g_q6[(p >> 16) & 0xff]];
+        }
+    } else {
+        for (int i = 0; i < n; i++) {
+            uint32_t p = in[i];
+            out[i] = g_c1d[p & 0xff] | (g_c1d[(p >> 8) & 0xff] << 8) | (g_c1d[(p >> 16) & 0xff] << 16) | 0xff000000u;
+        }
+    }
+}
+
+// Our own commit buffers for the colour pipeline (review 2026-10-21: the pass converted the whole 2480x1860 frame on
+// every commit, into the vendor's buffer). The processed frame lives in `g_cproc` (cached memory); a pass converts
+// only the rows of the client target that differ from `g_craw`, the raw copy of what was converted before, and
+// stamps them with the pass number in `g_crowseq`. The commit carries one of COUT_N dma-bufs in turn (the kernel
+// keeps reading a buffer while the panel updates, so one buffer serialised every update: 2026-10-22 04:3x, two
+// commits per swipe); each gets the rows that changed since it was last used. Invariants: g_cproc == convert(g_craw)
+// row by row, and dma-buf k == g_cproc for every row with g_crowseq <= k.synced. A change of the tables converts
+// every row again. Text enhancement (strength S > 0): convert(g_craw) at row y = table(filter(g_craw rows y-1..y+1)),
+// so a source change in row y converts rows y-1..y+1 (clamped at 0 and H-1, bands of different workers included) and
+// a change of S (entering / leaving a text mode too) converts every row again (g_cte_last, like a table rebuild).
+#define COUT_N 3
+static uint8_t*  g_cproc;                     // processed frame, cached
+static uint8_t*  g_craw;                      // raw copy of the converted client-target rows, cached
+static uint32_t* g_crowseq;                   // per row: pass that last changed it
+static uint8_t*  g_cchg;                      // per row (text passes): the source row changed in this pass
+static uint32_t  g_cseq;                      // pass counter
+static bool      g_craw_valid;
+static int       g_cte_last;                  // text strength g_cproc was converted with (0 = none)
+
+// One band of the incremental pass (worker): diff, convert the changed rows into g_cproc, bring the commit buffer's
+// rows up to date.
+struct IncJob { const uint8_t* src; uint8_t* out; uint32_t synced; size_t pitch; int x1, y0, y1; bool force; int conv, copied;
+                const uint8_t* from;     // rows copied into `out` from here (g_cproc); null = convert only (smoothing)
+                int text, H; TeScratch* te; uint64_t te_ns; };
+
+// Text passes, phase 1 (every band, before any band converts): diff the source rows against g_craw, update g_craw,
+// flag the changed rows in g_cchg. Phase 2 needs all flags because a band's edge rows depend on its neighbour's rows.
+static void inc_detect(IncJob* j) {
+    int n = j->x1 > 2560 ? 2560 : j->x1;
+    uint32_t in[2560];
+    size_t bytes = (size_t)n * 4;
+    for (int y = j->y0; y < j->y1; y++) {
+        size_t off = (size_t)y * j->pitch;
+        memcpy(in, j->src + off, bytes);                                   // the uncached read, once
+        if (j->force || memcmp(in, g_craw + off, bytes) != 0) { memcpy(g_craw + off, in, bytes); g_cchg[y] = 1; }
+        else g_cchg[y] = 0;
+    }
+}
+static void inc_detect_job(void* j) { inc_detect((IncJob*)j); }
+
+static void inc_rows(IncJob* j) {
+    int n = j->x1 > 2560 ? 2560 : j->x1;
+    uint32_t in[2560], outrow[2560];
+    size_t bytes = (size_t)n * 4;
+    int conv = 0, copied = 0;
+    if (j->text > 0) {                    // phase 2 of a text pass: g_craw is current (inc_detect), flags in g_cchg
+        te_begin(j->te);
+        for (int y = j->y0; y < j->y1; y++) {
+            size_t off = (size_t)y * j->pitch;
+            if (j->force || g_cchg[y] || (y > 0 && g_cchg[y - 1]) || (y + 1 < j->H && g_cchg[y + 1])) {
+                uint64_t t0 = now_ns();
+                te_row(j->te, g_craw, j->pitch, n, j->H, y, j->text);
+                j->te_ns += now_ns() - t0;
+                conv_lookup(j->te->f, outrow, n);
+                memcpy(g_cproc + off, outrow, bytes);
+                g_crowseq[y] = g_cseq;
+                conv++;
+            }
+            if (j->from && g_crowseq[y] > j->synced) { memcpy(j->out + off, j->from + off, bytes); copied++; }
+        }
+        j->conv = conv; j->copied = copied;
+        return;
+    }
+    for (int y = j->y0; y < j->y1; y++) {
+        size_t off = (size_t)y * j->pitch;
+        memcpy(in, j->src + off, bytes);                                   // the uncached read, once
+        if (j->force || memcmp(in, g_craw + off, bytes) != 0) {
+            memcpy(g_craw + off, in, bytes);
+            conv_lookup(in, outrow, n);
+            memcpy(g_cproc + off, outrow, bytes);
+            g_crowseq[y] = g_cseq;
+            conv++;
+        }
+        if (j->from && g_crowseq[y] > j->synced) { memcpy(j->out + off, j->from + off, bytes); copied++; }
+    }
+    j->conv = conv; j->copied = copied;
+}
+
+static void inc_rows_job(void* j) { inc_rows((IncJob*)j); }
+
+// The conversion part of color_apply_inc: bands over nt workers. text = 0: one phase (diff + convert per band, the
+// code path from before the text knob). text > 0: detect all changed rows, then convert the rows within one row of a
+// changed row. g_cseq must already be advanced. Returns the rows converted, *copied rows refreshed in `out`, *te_ns
+// the thread time spent in the text filter.
+static int inc_convert(const uint8_t* s, uint8_t* out, uint32_t synced, size_t pitch, int stride, int height, bool force,
+                       int text, const uint8_t* from, int nt, int* copied, uint64_t* te_ns) {
+    IncJob jobs[8];
+    for (int i = 0; i < nt; i++)
+        jobs[i] = {s, out, synced, pitch, stride, height * i / nt, height * (i + 1) / nt, force, 0, 0, from, text, height, &g_tescr[i], 0};
+    if (text > 0) pool_run(inc_detect_job, jobs, sizeof(IncJob), nt, nt);
+    pool_run(inc_rows_job, jobs, sizeof(IncJob), nt, nt);
+    int conv = 0, cp = 0;
+    uint64_t te = 0;
+    for (int i = 0; i < nt; i++) { conv += jobs[i].conv; cp += jobs[i].copied; te += jobs[i].te_ns; }
+    *copied = cp; *te_ns = te;
+    return conv;
+}
+
 // dma-buf mappings, cached per buffer (identified by its inode; a live mapping pins the buffer, so the
 // inode cannot be recycled while we hold it). Round-robin eviction keeps at most 8 buffers mapped.
 struct MapEnt { void* ptr; size_t size; ino_t ino; dev_t dev; bool rw; };
@@ -1195,15 +1409,6 @@ static void color_rows_job(void* j) { color_rows((ColorJob*)j); }
 
 static int dmabuf_alloc(size_t len, uint32_t flags);   // ION dma-buf (defined with the pen ink layer below)
 
-// Our own commit buffers for the colour pipeline (review 2026-10-21: the pass converted the whole 2480x1860 frame on
-// every commit, into the vendor's buffer). The processed frame lives in `g_cproc` (cached memory); a pass converts
-// only the rows of the client target that differ from `g_craw`, the raw copy of what was converted before, and
-// stamps them with the pass number in `g_crowseq`. The commit carries one of COUT_N dma-bufs in turn (the kernel
-// keeps reading a buffer while the panel updates, so one buffer serialised every update: 2026-10-22 04:3x, two
-// commits per swipe); each gets the rows that changed since it was last used. Invariants: g_cproc == convert(g_craw)
-// row by row, and dma-buf k == g_cproc for every row with g_crowseq <= k.synced. A change of the tables converts
-// every row again.
-#define COUT_N 3
 #define ION_FLAG_CACHED_ 1
 struct COut { int fd; uint8_t* map; uint32_t synced; };
 static COut      g_cout[COUT_N] = {{-1, nullptr, 0}, {-1, nullptr, 0}, {-1, nullptr, 0}};
@@ -1211,11 +1416,6 @@ static int       g_cout_next;
 static int       g_cout_last = -1;            // fd of the last buffer committed (dump)
 static size_t    g_cout_len;
 static uint32_t  g_cout_stride, g_cout_height;
-static uint8_t*  g_cproc;                     // processed frame, cached
-static uint8_t*  g_craw;                      // raw copy of the converted client-target rows, cached
-static uint32_t* g_crowseq;                   // per row: pass that last changed it
-static uint32_t  g_cseq;                      // pass counter
-static bool      g_craw_valid;
 static uint64_t g_cstat_frames, g_cstat_rows, g_cstat_us;   // dump stats
 
 static void cout_release() {
@@ -1241,52 +1441,15 @@ static bool cout_prepare(uint32_t stride, uint32_t height) {
     uint8_t* proc = (uint8_t*)realloc(g_cproc, need);
     uint8_t* raw = (uint8_t*)realloc(g_craw, need);
     uint32_t* seq = (uint32_t*)realloc(g_crowseq, (size_t)height * sizeof(uint32_t));
-    if (!proc || !raw || !seq) { cout_release(); return false; }
-    g_cproc = proc; g_craw = raw; g_crowseq = seq;
+    uint8_t* chg = (uint8_t*)realloc(g_cchg, (size_t)height);
+    if (!proc || !raw || !seq || !chg) { cout_release(); return false; }
+    g_cproc = proc; g_craw = raw; g_crowseq = seq; g_cchg = chg;
     memset(g_crowseq, 0, (size_t)height * sizeof(uint32_t));
     g_craw_valid = false;
     LOGI("colour: %d own commit buffers %ux%u (%zu B each, cached ION) fds=%d,%d,%d + processed and raw copies",
          COUT_N, stride, height, need, g_cout[0].fd, g_cout[1].fd, g_cout[2].fd);
     return true;
 }
-
-// One band of the incremental pass (worker): diff, convert the changed rows into g_cproc, bring the commit buffer's
-// rows up to date.
-struct IncJob { const uint8_t* src; uint8_t* out; uint32_t synced; size_t pitch; int x1, y0, y1; bool force; int conv, copied;
-                const uint8_t* from; };   // rows copied into `out` from here (g_cproc); null = convert only (smoothing)
-
-static void inc_rows(IncJob* j) {
-    int n = j->x1 > 2560 ? 2560 : j->x1;
-    uint32_t in[2560], outrow[2560];
-    size_t bytes = (size_t)n * 4;
-    int conv = 0, copied = 0;
-    for (int y = j->y0; y < j->y1; y++) {
-        size_t off = (size_t)y * j->pitch;
-        memcpy(in, j->src + off, bytes);                                   // the uncached read, once
-        if (j->force || memcmp(in, g_craw + off, bytes) != 0) {
-            memcpy(g_craw + off, in, bytes);
-            if (g_use3d) {
-                const uint32_t* T = g_ctab;
-                for (int i = 0; i < n; i++) {
-                    uint32_t p = in[i];
-                    outrow[i] = T[(g_q6[p & 0xff] << 12) | (g_q6[(p >> 8) & 0xff] << 6) | g_q6[(p >> 16) & 0xff]];
-                }
-            } else {
-                for (int i = 0; i < n; i++) {
-                    uint32_t p = in[i];
-                    outrow[i] = g_c1d[p & 0xff] | (g_c1d[(p >> 8) & 0xff] << 8) | (g_c1d[(p >> 16) & 0xff] << 16) | 0xff000000u;
-                }
-            }
-            memcpy(g_cproc + off, outrow, bytes);
-            g_crowseq[y] = g_cseq;
-            conv++;
-        }
-        if (j->from && g_crowseq[y] > j->synced) { memcpy(j->out + off, j->from + off, bytes); copied++; }
-    }
-    j->conv = conv; j->copied = copied;
-}
-
-static void inc_rows_job(void* j) { inc_rows((IncJob*)j); }
 
 // ---- HD 256 smoothing (knob smooth; research/phase-d/color/HD256-SMOOTHING.md) ---------------------------------
 // Our own implementation of what the stock HWC's imageSmoothing does: Floyd-Steinberg per channel to the 16 levels
@@ -1355,10 +1518,13 @@ static void copy_rows_job(void* v) {
 
 // Incremental pass: client target -> the next of our commit buffers. *fd = that buffer, *rows = rows converted,
 // *copied = rows refreshed in the buffer. `smooth`: HD 256 smoothing after the conversion (the buffer gets the
-// smoothed rows). False = not done (caller commits the client target unprocessed).
-static bool color_apply_inc(int src_fd, uint32_t stride, uint32_t height, int* fd, int* rows, int* copied, bool smooth) {
+// smoothed rows). `text`: text enhancement strength (text_mode of the commit's mode; 0 = off). g_cte_us = the thread
+// time of the text filter in this pass. False = not done (caller commits the client target unprocessed).
+static uint64_t g_cte_us, g_cstat_te_us;     // last pass / sum over the passes with text on
+static uint64_t g_cstat_te_frames;
+static bool color_apply_inc(int src_fd, uint32_t stride, uint32_t height, int* fd, int* rows, int* copied, bool smooth, int text) {
     MapGuard mg;
-    *rows = 0; *copied = 0; *fd = -1;
+    *rows = 0; *copied = 0; *fd = -1; g_cte_us = 0;
     if (stride == 0 || height == 0 || stride > 2560) return false;
     if (g_ct_buf.valid && (g_ct_buf.stride != (int32_t)stride || g_ct_buf.h != (int32_t)height)) return false;
     if (!cout_prepare(stride, height)) return false;
@@ -1381,16 +1547,16 @@ static bool color_apply_inc(int src_fd, uint32_t stride, uint32_t height, int* f
     }
     if (smooth != g_csm_last) { force = true; g_csm_valid = false; }   // every row again from the other source
     g_csm_last = smooth;
+    if (text != g_cte_last) force = true;   // g_cproc was converted with another strength: every row again
+    g_cte_last = text;
     g_cseq++;
     dmabuf_sync(src_fd, DMA_BUF_SYNC_START | DMA_BUF_SYNC_READ);
     dmabuf_sync(k.fd, DMA_BUF_SYNC_START | DMA_BUF_SYNC_WRITE);
     int nt = clampi(g_color_threads, 1, 8);
-    IncJob jobs[8];
-    for (int i = 0; i < nt; i++)
-        jobs[i] = {s, k.map, k.synced, pitch, (int)stride, (int)height * i / nt, (int)height * (i + 1) / nt, force, 0, 0,
-                   smooth ? nullptr : g_cproc};
-    pool_run(inc_rows_job, jobs, sizeof(IncJob), nt, nt);
     int cp = 0;
+    uint64_t te_ns = 0;
+    int conv = inc_convert(s, k.map, k.synced, pitch, (int)stride, (int)height, force, text, smooth ? nullptr : g_cproc, nt, &cp, &te_ns);
+    if (text > 0) { g_cte_us = te_ns / 1000; g_cstat_te_us += g_cte_us; g_cstat_te_frames++; }
     if (smooth) {
         int top = -1, bot = -1;                      // the rows this pass converted
         for (int y = 0; y < (int)height; y++) if (g_crowseq[y] == g_cseq) { if (top < 0) top = y; bot = y + 1; }
@@ -1412,8 +1578,6 @@ static bool color_apply_inc(int src_fd, uint32_t stride, uint32_t height, int* f
     dmabuf_sync(src_fd, DMA_BUF_SYNC_END | DMA_BUF_SYNC_READ);
     k.synced = g_cseq;
     g_craw_valid = true;
-    int conv = 0;
-    for (int i = 0; i < nt; i++) { conv += jobs[i].conv; cp += jobs[i].copied; }
     *rows = conv; *copied = cp; *fd = k.fd;
     g_cout_last = k.fd;
     return true;
@@ -2177,13 +2341,14 @@ static int hook_mtk_commit(const drm_eink_update* orig) {
         dith = true;
     }
     bool smooth = smooth_mode(mod.mode);
+    const int text = text_mode(mod.mode);
     const uint64_t tpr1 = pf ? now_ns() : 0;
     if (g_commit_use_ct && ct_fd >= 0) {
         // Colour pipeline: the processed client target in one of our own commit buffers (only the changed rows
         // converted), committed instead of the HWC's buffer.
-        if ((color_active() || smooth) && mod.format != 0 && mod.fd >= 0 && mod.fd != ct_fd) {
+        if ((color_active() || smooth || text > 0) && mod.format != 0 && mod.fd >= 0 && mod.fd != ct_fd) {
             uint64_t c0 = now_ns();
-            colored = color_apply_inc(ct_fd, mod.stride, mod.height, &out_fd, &rows, &copied, smooth);
+            colored = color_apply_inc(ct_fd, mod.stride, mod.height, &out_fd, &rows, &copied, smooth, text);
             color_us = (now_ns() - c0) / 1000;
             if (colored) { mod.fd = out_fd; if (smooth) mod.dither = 0; }   // smoothed values are panel levels already
         }
@@ -2193,9 +2358,10 @@ static int hook_mtk_commit(const drm_eink_update* orig) {
         g_cstat_frames++; g_cstat_rows += (uint64_t)rows; g_cstat_us += color_us;
         static Limiter LC = {0, 10, 200};
         if (lim(LC) || (g_cstat_frames % 100) == 0)
-            LOGI("colour: vivid=%d contrast=%d brightness=%d mode=%d rows=%d/%u copied=%d %s %" PRIu64 "us fd=%d (e-ink mode 0x%x) [frames=%" PRIu64 " mean rows=%" PRIu64 " mean %" PRIu64 "us]",
-                 g_cp_built.sat, g_cp_built.con, g_cp_built.bri, g_cp_built.mode, rows, mod.height, copied,
-                 g_use3d ? "3D" : "1D", color_us, out_fd, mod.mode, g_cstat_frames, g_cstat_rows / g_cstat_frames, g_cstat_us / g_cstat_frames);
+            LOGI("colour: vivid=%d contrast=%d brightness=%d mode=%d text=%d rows=%d/%u copied=%d %s %" PRIu64 "us (text filter %" PRIu64 "us thread time) fd=%d (e-ink mode 0x%x) [frames=%" PRIu64 " mean rows=%" PRIu64 " mean %" PRIu64 "us, text frames=%" PRIu64 " mean filter %" PRIu64 "us]",
+                 g_cp_built.sat, g_cp_built.con, g_cp_built.bri, g_cp_built.mode, text, rows, mod.height, copied,
+                 g_use3d ? "3D" : "1D", color_us, g_cte_us, out_fd, mod.mode, g_cstat_frames, g_cstat_rows / g_cstat_frames, g_cstat_us / g_cstat_frames,
+                 g_cstat_te_frames, g_cstat_te_frames ? g_cstat_te_us / g_cstat_te_frames : 0);
     }
     // Navigation strip: the same pixels (stages and smoothing of the app's mode above), its own mode and area; with
     // changes elsewhere too, the rest of the screen follows as a second update in the app's mode.
@@ -2275,7 +2441,7 @@ static int hook_mtk_commit(const drm_eink_update* orig) {
         LOGI("wake after the sleep picture: one settled full refresh requested");
     }
     __atomic_fetch_sub(&g_ink_inflight, 1, __ATOMIC_ACQ_REL);
-    if (pf && g_perf) perf_commit(tc0, tc1, tp0, tp1, tl1, tpr1, t0, t1, dt, color_us, u->mode);
+    if (pf && g_perf) perf_commit(tc0, tc1, tp0, tp1, tl1, tpr1, t0, t1, dt, color_us, u->mode, colored ? g_cte_us : 0);
     return ret;
 }
 
@@ -2309,8 +2475,9 @@ static void recommit(const char* why, uint32_t stage_mode, uint32_t mode, const 
         if (ct >= 0 && lseek(ct, 0, SEEK_END) >= (off_t)u.stride * u.height * 4) {
             int fd = -1;
             bool smooth = smooth_mode(stage_mode);
-            if (color_active() || smooth) {
-                if (color_apply_inc(ct, u.stride, u.height, &fd, &rows, &copied, smooth)) { u.fd = fd; src = "colour pass"; }
+            const int text = text_mode(stage_mode);
+            if (color_active() || smooth || text > 0) {
+                if (color_apply_inc(ct, u.stride, u.height, &fd, &rows, &copied, smooth, text)) { u.fd = fd; src = "colour pass"; }
             } else {
                 u.fd = ct; src = "client target";
             }
@@ -3824,7 +3991,7 @@ static int render_summary(char* buf, size_t cap) {
         " convertLayerToGray=%" PRIu64 " processImage=%" PRIu64 " addfb2=%" PRIu64 " atomic=%" PRIu64 " setcrtc=%" PRIu64 "\n"
         "[hwcshim] client target: %dx%d stride=%d fmt=0x%x(%s) usage=0x%x alloc=%d ds=0x%x\n"
         "[hwcshim] last EINK_UPDATE #%" PRIu64 ": mode=0x%x area=[%d,%d,%d,%d] dither=%u fd=%d format=%u stride=%u height=%u\n"
-        "[hwcshim] colour: b1051c_build=%d own_fd=%d frames=%" PRIu64 " rows=%" PRIu64 " avg=%" PRIu64 "us vivid_fast=%d eff=%d/%d/%d/%d"
+        "[hwcshim] colour: b1051c_build=%d own_fd=%d frames=%" PRIu64 " rows=%" PRIu64 " avg=%" PRIu64 "us vivid_fast=%d eff=%d/%d/%d/%d text=%d te_avg=%" PRIu64 "us"
         " ct_waits=%" PRIu64 " ct_older=%" PRIu64 "\n"
         "[hwcshim] standby: knob=%d loaded=#%d valid=%d fd=%d commits=%d last_ret=%d errno=%d fails=%d last_commit=%" PRIu64 "s ago"
         " display_off=%d hold=%d wake_gc16=%d\n"
@@ -3836,7 +4003,7 @@ static int render_summary(char* buf, size_t cap) {
         g_ct_buf.w, g_ct_buf.h, g_ct_buf.stride, g_ct_buf.format, hal_format_name(g_ct_buf.format), g_ct_buf.usage, g_ct_buf.alloc_size, g_ct_dataspace,
         seq, u.mode, u.left, u.top, u.right, u.bottom, u.dither, u.fd, u.format, u.stride, u.height,
         g_b1051c_ok, g_cout_last, g_cstat_frames, g_cstat_rows, g_cstat_frames ? g_cstat_us / g_cstat_frames : 0, g_vivid_fast,
-        g_cp_eff.sat, g_cp_eff.con, g_cp_eff.bri, g_cp_eff.mode, g_ct_waits, g_ct_fallbacks,
+        g_cp_eff.sat, g_cp_eff.con, g_cp_eff.bri, g_cp_eff.mode, g_text, g_cstat_te_frames ? g_cstat_te_us / g_cstat_te_frames : 0, g_ct_waits, g_ct_fallbacks,
         prop_int("vendor.debug.hwc.shim.standby", 0), sb.loaded_seq, sb.valid ? 1 : 0, sb.fd, sb.commits, sb.last_ret, sb.last_errno, sb.fails,
         sb_age_s, __atomic_load_n(&g_display_off, __ATOMIC_ACQUIRE), __atomic_load_n(&g_standby_hold, __ATOMIC_ACQUIRE),
         __atomic_load_n(&g_wake_gc16, __ATOMIC_ACQUIRE),

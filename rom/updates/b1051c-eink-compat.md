@@ -1,5 +1,9 @@
 # b1051c-eink-compat
 
+## 0.1.57
+
+Text enhancement (optional, off by default): crisper, slightly darker text edges in HD 256 / Regal; colors and images untouched. It adds roughly 40 ms to a full-page refresh; enable with `vendor.debug.hwc.shim.text 50` (0-100).
+
 ## 0.1.56
 
 Color pipeline v2: richer, better-separated colors. Saturated colors are compressed into the panel's range instead of being clipped per channel (greens, oranges and reds keep their gradients), and the stock color table is sampled smoothly (neutral grays, smoother pastels). The color tables now build on all color threads.

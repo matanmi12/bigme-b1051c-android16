@@ -327,6 +327,15 @@ public class MainActivity extends Activity {
         });
         note("Fast: HD 256 and Regal scroll in Fast, then one full refresh cleans up (like stock). Extreme: faster and "
                 + "rougher, in every mode. Per app in its profile.");
+        note("Scroll refresh: when a finger scroll ends in HD 256 or Regal, the screen is cleaned by:");
+        RadioGroup scrollCleanGroup = new RadioGroup(this);
+        for (int i = 0; i < TileScrollClean.VALUES.length; i++)
+            scrollCleanGroup.addView(radio(TileScrollClean.NAMES[i] + (i == 0 ? " (redraw, no flash)" : ""), 6500 + i));
+        scrollCleanGroup.check(6500 + Math.max(0, Eink.stepIndex(TileScrollClean.VALUES, TileScrollClean.value(this))));
+        root.addView(scrollCleanGroup);
+        scrollCleanGroup.setOnCheckedChangeListener((g, id) -> TileScrollClean.set(this, TileScrollClean.VALUES[id - 6500]));
+        note("Redraw repaints the frame in the app's own mode without a flash. Full refresh flashes once (like stock). "
+                + "Off leaves it to the vendor. Also a quick-settings tile (\"Scroll refresh\").");
         note("Navigation buttons: when only the button row changes (a button pressed), just that row is redrawn, in:");
         RadioGroup navGroup = new RadioGroup(this);
         for (int i = 0; i < Eink.NAV_MODES.length; i++) navGroup.addView(radio(Eink.NAV_NAMES[i], 6100 + i));

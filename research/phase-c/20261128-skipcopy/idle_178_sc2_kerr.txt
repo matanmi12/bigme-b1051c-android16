@@ -1,0 +1,5 @@
+11-28 19:55:25.872 28164 28164 I (5)[28164:wificond][wlan][28164]mtk_cfg80211_get_station: (REQ INFO) link speed=6005/60, bw=0/0, rssi=-30, BSSID:[<MAC>],TxFail=0, TxTimeOut=0, TxOK=883, RxOK=1274, FcsErr=7
+11-28 19:55:26.640   277   277 I         : (1)[277:mddp_rx]port ccci_0_200 read data fail when md_state = 0
+11-28 19:55:26.641 12288 12288 I (2)[12288:main_thread][wlan][12288]wlanLinkQualityMonitor: (SW4 INFO) Link Quality: Tx(rate:6005, total:12067, retry:44, fail:141, RTS fail:0, ACK fail:141), Rx(rate:60, total:1230, dup:0, error:6838), PER(0), Congestion(idle slot:36743957, diff:1235, AwakeDur:272475)
+11-28 19:55:26.650 12289 12289 I (0)[12289:hif_thread][wlan][12289]kalDumpMsduReportStats: (HAL INFO) TX_Delay D:[1:5:10:20]=[0:0:0:0:0] C:[10:20:50:80]=[0:0:0:0:0] M:[5:10:20:50]=[0:0:0:0:0] F:[10:20:50:80]=[4294967168:4023048448:2787926816:793493056:4294967168] Txfail:0
+11-28 19:55:26.653 12289 12289 I (0)[12289:hif_thread][wlan][wlan][12289]wlanIST: (REQ INFO) Fail: nicProcessIST! status [c0010013]

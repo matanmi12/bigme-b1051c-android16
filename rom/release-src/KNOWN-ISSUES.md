@@ -1,16 +1,17 @@
-# Known issues: InKognito beta 1
+# Known issues: InKognito 1.0
 
-Release `InKognito-B1051CPro-beta1-20261112`. This list will change as testers report back.
+Release `InKognito-B1051CPro-v1.0-20261128`. This list will change as testers report back.
 
 ## Status of this release
 
-- **This is a beta.** A full install (with the data erase), its first start with Google setup and InKognito
-  Setup, and `restore-stock` were run on a real tablet with alpha 6 (the developer's tablet, 2026-11-11). The
-  problems that run found are fixed in this release. `update` has run on a real tablet with alpha 5, alpha 6,
-  alpha 7 (not published) and this release (beta 1, 2026-11-12). **A fresh install of this release has not
-  been run on a tablet yet.** That includes the fix for the first start of a fresh install, which is why the
-  restart after setup is still asked for, and the new first-start steps (keyboard, hidden Phone and
-  Messaging). The installer always backs up first; keep that backup.
+- **A fresh install from zero (data wipe) of this exact build has not been re-tested; the full install path was
+  last tested on 2026-11-11 (alpha 7). Updates from beta 1 and the owner's daily use over several weeks are the
+  basis of this release.** On 2026-11-11 a full install (with the data erase), its first start with Google setup
+  and InKognito Setup, and `restore-stock` were run on a real tablet (the developer's), and the problems that
+  run found were fixed afterwards. `update` has run on a real tablet with alpha 5, alpha 6, alpha 7 (not
+  published), beta 1 and this release's changes (the developer has used them daily for several weeks). The fix
+  for the first start of a fresh install has not been confirmed on a second clean install, which is why the
+  restart after setup is still asked for. The installer always backs up first; keep that backup.
 - **Not yet run on a tablet:** the image without Google (`system-nogapps.img`, Android's own setup instead of
   Google's), and a tablet whose bootloader is already stuck on the hidden dm-verity warning (see "Hidden
   power-off warning" below).
@@ -61,9 +62,9 @@ Release `InKognito-B1051CPro-beta1-20261112`. This list will change as testers r
 - **Phone and Messaging are switched off.** The tablet has no SIM slot, so the dialer and the SMS app are
   disabled for the user (first install, and once on an update). Settings › Apps › See all apps brings them
   back. Contacts stays.
-- **Module updates through the Magisk app are new and untested.** The display, Launcher3 and keyboard modules
-  now carry an update link, so a later fix can arrive without a full release. No such update has been
-  published or run yet.
+- **Module updates through the Magisk app are new.** The display, Launcher3 and keyboard modules carry an
+  update link, so a fix can arrive without a full release; display module updates 0.1.56 and 0.1.57 are
+  published that way. Install an update only when you accept it in the Magisk app.
 
 ## Keyboard
 

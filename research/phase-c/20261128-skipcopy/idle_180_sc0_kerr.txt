@@ -1,0 +1,5 @@
+11-28 19:59:18.013 12289 12289 I (0)[12289:hif_thread][wlan][wlan][12289]wlanIST: (REQ INFO) Fail: nicProcessIST! status [c0010013]
+11-28 19:59:18.013 12289 12289 I (0)[12289:hif_thread][wlan][wlan][12289]wlanIST: (REQ INFO) Fail: nicProcessIST! status [c0010013]
+11-28 19:59:18.128   277   277 I         : (0)[277:mddp_rx]port ccci_0_200 read data fail when md_state = 0
+11-28 19:59:18.738 12288 12288 I (4)[12288:main_thread][wlan][12288]soc5_0_get_rx_rate_info: (SW4 ERROR) prStaRecOfAP is null
+11-28 19:59:18.739 28164 28164 I (0)[28164:wificond][wlan][28164]mtk_cfg80211_get_station: (REQ INFO) link speed=6005/60, bw=0/0, rssi=-31, BSSID:[<MAC>],TxFail=0, TxTimeOut=0, TxOK=883, RxOK=1604, FcsErr=6
