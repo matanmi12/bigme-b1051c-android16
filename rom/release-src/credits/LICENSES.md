@@ -105,3 +105,29 @@ matanmi12 says so.
 | `BSD-PFFFT-FFTPACK.txt` | PFFFT, inside derainbowify's Android library |
 
 The GSI's own notices for AOSP and TrebleDroid components are in the image at `/system/etc/NOTICE.xml.gz`.
+
+## Source code (written offer)
+
+Parts of this release are under GPL or AGPL licenses. InKognito ships **unmodified upstream builds** of them,
+except where stated. The corresponding source is public at the links below. If a link ever stops working, open an
+issue at https://github.com/matanmi12/bigme-b1051c-android16/issues and we will provide the source (this offer
+is valid for at least three years from the release date, 2026-11-28, and for as long as we distribute the release).
+
+| Component | License | Exact source |
+|---|---|---|
+| HeliBoard 4.2 (unmodified APK) | GPL-3.0 | Attached to the GitHub releases `v1.0-20261128` and `beta1-20261112` as `HeliBoard-4.2-source.tar.gz` (sha256 `2ce8ea0eeb7d5c7613bdf9c219bc9433e52c0b8f4a55e06d0e6e0c71dfab4271`; GitHub archive of tag `v4.2`, commit `0c60dffb03a4e2e7a37cb82210f5299f93c03979`, `versionCode 4201`). Also https://github.com/Helium314/HeliBoard/tree/v4.2 |
+| HeliBoard key look overlay | MIT (ours) | `apps/heliboardoverlay/` in our repo |
+| Magisk v30.7 (`magiskinit`, `magisk`, `magiskboot`, `magiskpolicy`, app) | GPL-3.0-or-later | https://github.com/topjohnwu/Magisk/tree/v30.7 (with submodules). BusyBox 1.36.1 inside it (GPL-2.0): https://github.com/topjohnwu/ndk-busybox |
+| KOReader v2026.07.1 (unmodified official arm64 APK) | AGPL-3.0 | https://github.com/koreader/koreader/tree/v2026.07.1 ; https://github.com/koreader/koreader-base ; https://github.com/koreader/android-luajit-launcher (the revisions pinned by the KOReader tag) |
+| KOReader patches `1-bigme-eink.lua`, `2-bigme-light-dialog.lua`, `2-inkognito-cover.lua` | MIT (ours) | `koreader/patches/` in our repo |
+| ZenOS 3.0.0 plugin (unmodified) | GPL-3.0 | https://github.com/xZenLabs/zen-os/tree/v3.0.0 |
+| Bookshelf 4.2.2 plugin (unmodified, if included) | AGPL-3.0 | https://github.com/AndyHazz/bookshelf.koplugin/tree/v4.2.2 |
+| derainbowify 0.0.12 plugin (Lua unmodified) | GPL-3.0 | https://github.com/Euphoriyy/derainbowify.koplugin/tree/f2892a219da65bd765d34ae2140a5dd706dfc42b . The two Android libraries are built by us from that commit's `ffi/` sources, unchanged: build notes and library hashes in `koreader/derainbowify-BUILD.md` in our repo |
+| GSI (AOSP, TrebleDroid) GPL/LGPL programs | GPL-2.0, LGPL, others | https://github.com/TrebleDroid/treble_manifest (branch `android-16.0`) and the repositories it lists; AOSP: https://android.googlesource.com/platform/manifest (tag `android-16.0.0_r2`). Release: https://github.com/TrebleDroid/treble_experimentations/releases/tag/ci-20250617 |
+| MindTheGapps' own files | GPL-2.0 | https://github.com/MindTheGapps/vendor_gapps (branch `baklava`) |
+| Patched Launcher3 (Apache-2.0, not copyleft) | Apache-2.0 | Patch: `launcher3patch/` in our repo; base: the GSI's AOSP source |
+| InKognito layer, HWC shim changes, installer | MIT | https://github.com/matanmi12/bigme-b1051c-android16 |
+| Fonts: Rubik, Lilita One | OFL-1.1 | Font files and license texts: `fonts/` in our repo; upstream: https://github.com/google/fonts/tree/main/ofl/rubik and `.../lilitaone` |
+
+The Linux kernel (GPL-2.0) is Bigme's own binary already on the user's tablet and is not distributed by us; see
+"Kernel source" above.
