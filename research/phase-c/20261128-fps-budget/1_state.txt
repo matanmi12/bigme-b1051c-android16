@@ -1,0 +1,13 @@
+e99622363a7256d8cfc0dda470c5efbb6a4cdb50cc936cbed9879bc3961e80ad  /vendor/lib64/hw/hwcomposer.mtk_common.so
+e99622363a7256d8cfc0dda470c5efbb6a4cdb50cc936cbed9879bc3961e80ad  /data/adb/modules/b1051c-eink-compat/system/vendor/lib64/hw/hwcomposer.mtk_common.so
+64819:26049 2011000 /vendor/lib64/hw/hwcomposer.mtk_common.so
+64819:26049 2011000 /data/adb/modules/b1051c-eink-compat/system/vendor/lib64/hw/hwcomposer.mtk_common.so
+version=0.1.55
+versionCode=56
+/dev/block/dm-3 /vendor/lib64/hw/hwcomposer.mt6877.so ext4 ro,seclabel,relatime 0 0
+/dev/block/dm-51 /vendor/lib64/hw/hwcomposer.mtk_common.so f2fs ro,lazytime,seclabel,noatime,background_gc=on,discard,no_heap,user_xattr,inline_xattr,acl,inline_data,inline_dentry,extent_cache,mode=adaptive,active_logs=6,reserve_root=55050,resuid=0,resgid=1065,inlinecrypt,alloc_mode=default,fsync_mode=nobarrier 0 0
+PIDS
+1347
+1966
+[init.svc.vendor.hwcomposer-2-3]: [running]
+[init.svc_debug_pid.vendor.hwcomposer-2-3]: [1347]

@@ -1,0 +1,7 @@
+mode=178: wall=15650ms panel_updates=-512 composer_cpu=5900ms sf_cpu=7000ms  
+mode=179: wall=15690ms panel_updates=0 composer_cpu=6050ms sf_cpu=7230ms  
+mode=178: wall=15650ms panel_updates=-514 composer_cpu=5920ms sf_cpu=7050ms  
+mode=179: wall=15730ms panel_updates=0 composer_cpu=6390ms sf_cpu=7630ms  
+mode=178: wall=15700ms panel_updates=0 composer_cpu=6210ms sf_cpu=7330ms  
+mode=179: wall=15710ms panel_updates=-516 composer_cpu=6120ms sf_cpu=7420ms  
+restored global_refresh_mode=178

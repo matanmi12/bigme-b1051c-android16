@@ -314,10 +314,16 @@ final class Eink {
                 + "; setprop vendor.debug.hwc.shim.ime_clean_ms " + (p.getBoolean("ime_clean", true) ? 1500 : 0));
     }
 
+    /** Turbo tile: 8 colour-pass threads in the shim when on, its default (4) when off. A runtime property, lost at reboot. */
+    static void applyTurbo(Context c) {
+        Root.async("setprop " + TileTurbo.PROP + " " + (prefs(c).getBoolean(TileTurbo.PREF, false) ? 8 : 4));
+    }
+
     static void applyAll(Context c) {
         Root.async("setprop vendor.xrz.force_global_refresh_mode -1; setprop persist.b1051c.pen_palm "
                 + (prefs(c).getBoolean("pen_palm", true) ? 1 : 0));
         applySystemModes(c);
+        applyTurbo(c);
         applyRefreshMode(c);
         applyImage(c);
         applyFrontlight(c);

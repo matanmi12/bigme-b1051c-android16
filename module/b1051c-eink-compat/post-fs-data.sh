@@ -23,9 +23,12 @@ sp vendor.debug.hwc.shim.commit_use_ct 1
 # Vivid (3D colour stages) in the fast modes too (owner 2026-10-22: Fast looked greyer without it; ~15 % more composer
 # CPU, same cadence). Also keeps the pen's box passes on the same tables as the page (thin lines beside strokes otherwise).
 sp vendor.debug.hwc.shim.vivid_fast 1
-# OKLCh chroma +60 % on top of vivid 50 (owner 2026-10-22, colour A/B round 2: pastels +20 %, skin +33 %, greys stay
+# OKLCh chroma +60 % on top of the active colour profile (owner 2026-10-22, colour A/B round 2: pastels +20 %, skin +33 %, greys stay
 # neutral; 100 darkens skin twice as much). research/phase-d/color-baseline-2026-10-22/round2/RESULTS.md
 sp vendor.debug.hwc.shim.ok_sat 60
+# Color pipeline v2 (2026-11-28 owner eye test): gamut-aware chroma (G4) + tetrahedral stock-LUT sampling
+sp vendor.debug.hwc.shim.gamut 1
+sp vendor.debug.hwc.shim.lut_interp 1
 # HD 256 smoothing on our own pass in Regal / HD (owner 2026-10-26, eye A/B on the baseline card: "looking better";
 # the calibrated table lost the same evening). research/phase-d/color/HD256-SMOOTHING.md
 sp vendor.debug.hwc.shim.smooth 1
@@ -33,6 +36,9 @@ sp vendor.debug.hwc.shim.smooth 1
 # instead of 16 levels (dmesg 2026-10-26). Dither 0 for both (owner A/B: "looks better now").
 sp vendor.debug.hwc.shim.gc16_prep 1
 sp vendor.debug.hwc.shim.standby_dither 0
+# End of a scroll in HD 256 / Regal: the frame again in the app's mode instead of a GC16 (owner 2026-11-28: too many
+# flashes in Regal; 1 = the vendor-style full refresh, the shim's default).
+sp vendor.debug.hwc.shim.scroll_clean 2
 # Sleep picture (Lock & Sleep app, 0.1.35): the app publishes the panel's raw frame here as root; the composer (uid
 # system, vendor domain; sepolicy.rule) only reads it. Pre-created so the labels are right from the first boot.
 mkdir -p /data/vendor/b1051c/sleep && chown root:root /data/vendor/b1051c /data/vendor/b1051c/sleep \

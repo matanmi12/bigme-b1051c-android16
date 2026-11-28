@@ -1,0 +1,63 @@
+_ZN14DisplayManager5vsyncEmlb
+_ZN7android10SWWatchDog7suspendEv
+vendor.xrz.check_commit
+vendor.xrz.auto_clean_check_disable
+WDT Suspend=
+[%s] (%lu) Timed out waiting for vsync...
+vendor.xrz.disable_commit
+vendor.xrz.gray_256_dither
+[%s] processImage: copy spend: %ld ms
+vendor.xrz.disable_eink_vsync
+vendor.xrz.driver_color_enhance
+[%s] Set sw vsync fps(%d), period(%ld)
+ro.vendor.xrz.default_refresh_mode
+[%s] vendor.xrz.global_refresh_mode = %x
+[%s] trigger_by_vsync: %d
+real vsync wait time:%ld(%ldms),idle_time=%ldms
+vendor.xrz.hwc.color_restoration_suppoort
+[%s] vsync/dpy=%lu/req=%ld/io=%ld
+[%s] cur_time %ld, next_vsync_time %ld, present_after_ts %ld
+vendor.xrz.fps_limit
+[%s] (%lu) timeout to wait vsync to trigger display driver
+vendor.xrz.force_global_refresh_mode
+[%s] (%lu) update sw vsync period:%ld timeout:%lu
+vendor.debug.sf.sw_vsync_fps
+vendor.xrz.is_scrolling
+vendor.xrz.update_waveform
+vendor.xrz.color_restoration_enabled
+vendor.xrz.antutu_test
+wait vsync failed!
+[%s] disable vsync for mode 0xb3
+persist.vendor.xrz.fps
+vendor.xrz.capture_commit
+vendor.xrz.hwc_idle
+ro.vendor.xrz.screen_type
+  trigger_by_vsync(vendor.debug.hwc.trigger_by_vsync):%d
+vsync_time:%ld(%ldms),idle_time=%ldms
+[%s] vsync/dpy=%lu/en=%d
+[%s] processImage: compare spend: %ld ms
+vendor.xrz.disable_auto_global_refresh
+wait_vsync
+[%s] (%lu) HW VSync State(%d) sw vsync period:%ld
+vendor.xrz.hwc.show_commit_fps
+vendor.xrz.disable_eink_vsync_for_fast
+spend=
+[%s] Register vsync callback(ptr=%p)
+[%s] Force to use sw vsync
+vendor.xrz.hwc.image_smoothing_suppoort
+fake vsync wait time:%ld(%ldms),idle_time=%ldms
+[%s] processImage: smoothing spend: %ld ms
+[%s] next_vsync_time < 0
+vendor.xrz.enable_home_clean
+vendor.debug.hwc.trigger_by_vsync
+vendor.xrz.anti_flicker_enabled
+[%s] processImage: wait CT fence spend: %ld ms
+vendor.xrz.split_screen_show
+vendor.xrz.clean_frequency
+[%s] [SW_WDT] Thread(%d) id=%lx <<%s>> spend/threshold: %ld/%ld ms
+[%s] vsync       : %d
+vendor.xrz.global_refresh_mode
+vendor.xrz.auto_clean_enabled
+[%s] processImage: convertToGray spend: %ld ms
+[%s] vendor.xrz.force_global_refresh_mode = %x
+[%s] [SW_WDT] Thread(%d) timeout. id=%lx <<%s>> spend/threshold: %ld/%ld ms

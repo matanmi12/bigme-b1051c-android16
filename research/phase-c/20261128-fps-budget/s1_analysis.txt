@@ -1,0 +1,79 @@
+cond               lines  rnds cpu(composer ms/round, sf ms/round)
+
+B1_178: lines=28 rounds=3 commits/s(1e6/mean gap)=26.5 dropped_sum=0
+  composer_cpu_ms per round: [38360, 35910, 36030]  sf_cpu_ms per round: [17720, 18080, 18080]  wall_ms: [18360, 18290, 18340]
+  gap=37783/4162323 e2e=11774/47103 p2pi=1142/10459 pi=9014/27697 cmp=3466/2092087(cnt=2781,maxn=18451200) cpy=7893/23547(cnt=2406,maxn=18451200) fence=4798/154815(cnt=2789) pi2c=6/1153 knobs=116/333 cls=15/90 ctpick=8/78 lock=0/5 prep=0/59 color=16865/27754(cnt=1680) post=5/208 ioctl=9655/19146 commit=26675/39541 vs=0/0(cnt=0)
+
+B1_179: lines=27 rounds=3 commits/s(1e6/mean gap)=27.6 dropped_sum=0
+  composer_cpu_ms per round: [35930, 35770, 35970]  sf_cpu_ms per round: [17820, 17760, 17670]  wall_ms: [18310, 18310, 18300]
+  gap=36207/4194436 e2e=11801/49018 p2pi=1160/12929 pi=8970/23877 cmp=4201/2096816(cnt=2729,maxn=18451200) cpy=7766/27472(cnt=2287,maxn=18451200) fence=4811/163906(cnt=2732) pi2c=4/1218 knobs=114/469 cls=15/112 ctpick=8/104 lock=0/78 prep=0/34 color=16670/29811(cnt=1620) post=5/259 ioctl=9563/18685 commit=26387/44958 vs=0/0(cnt=0)
+
+B2_180: lines=1 rounds=1 commits/s(1e6/mean gap)=5.1 dropped_sum=0
+  composer_cpu_ms per round: [27680]  sf_cpu_ms per round: [19180]  wall_ms: [18270]
+  gap=197994/4902386 e2e=19510/329729 p2pi=1139/6404 pi=9084/24051 cmp=36094/2077037(cnt=385,maxn=18451200) cpy=25179/81529(cnt=249,maxn=18451200) fence=12866/142307(cnt=386) pi2c=3704/121231 knobs=147/400 cls=19/117 ctpick=10/22 lock=0/0 prep=0/2 color=34302/155115(cnt=60) post=6/142 ioctl=14065/38607 commit=48561/194100 vs=0/0(cnt=0)
+
+C1_base: lines=18 rounds=2 commits/s(1e6/mean gap)=24.7 dropped_sum=0
+  composer_cpu_ms per round: [36030, 36160]  sf_cpu_ms per round: [18220, 18810]  wall_ms: [18270, 18290]
+  gap=40447/4178516 e2e=11342/46784 p2pi=1158/10600 pi=9014/27640 cmp=4370/2171706(cnt=1864,maxn=18451200) cpy=7889/20603(cnt=1559,maxn=18451200) fence=4913/215646(cnt=1868) pi2c=5/1133 knobs=115/374 cls=15/94 ctpick=8/78 lock=0/55 prep=0/3 color=16573/26935(cnt=1080) post=5/180 ioctl=9556/18610 commit=26283/38629 vs=0/0(cnt=0)
+
+C1_v6: lines=22 rounds=2 commits/s(1e6/mean gap)=33.9 dropped_sum=0
+  composer_cpu_ms per round: [41340, 41430]  sf_cpu_ms per round: [18390, 18510]  wall_ms: [18350, 18300]
+  gap=29504/4211193 e2e=11611/43810 p2pi=1257/11158 pi=9348/26936 cmp=3729/2245123(cnt=1839,maxn=18451200) cpy=6240/18280(cnt=1534,maxn=18451200) fence=4483/189097(cnt=1841) pi2c=7/1134 knobs=103/281 cls=14/96 ctpick=7/78 lock=0/12 prep=0/25 color=11987/22883(cnt=1320) post=5/251 ioctl=8969/18985 commit=21095/35664 vs=0/0(cnt=0)
+
+C1_v8: lines=24 rounds=2 commits/s(1e6/mean gap)=37.1 dropped_sum=0
+  composer_cpu_ms per round: [43290, 43300]  sf_cpu_ms per round: [18560, 18550]  wall_ms: [18270, 18290]
+  gap=26984/4141553 e2e=11850/44351 p2pi=1507/9951 pi=8813/20980 cmp=3381/2213083(cnt=1836,maxn=18451200) cpy=5604/20040(cnt=1521,maxn=18451200) fence=4604/215055(cnt=1838) pi2c=31/1117 knobs=96/278 cls=13/80 ctpick=6/38 lock=0/1 prep=0/2 color=9260/20086(cnt=1440) post=5/144 ioctl=9373/18558 commit=18764/29870 vs=0/0(cnt=0)
+
+C2_base: lines=18 rounds=2 commits/s(1e6/mean gap)=25.8 dropped_sum=0
+  composer_cpu_ms per round: [36270, 36210]  sf_cpu_ms per round: [18700, 18750]  wall_ms: [18270, 18290]
+  gap=38711/4155254 e2e=11392/54760 p2pi=1170/8838 pi=8903/26486 cmp=4559/2199235(cnt=1918,maxn=18451200) cpy=8252/22198(cnt=1609,maxn=18451200) fence=5005/192237(cnt=1921) pi2c=6/1376 knobs=123/1172 cls=16/227 ctpick=9/135 lock=0/1 prep=0/47 color=17410/32256(cnt=1080) post=5/167 ioctl=9858/18566 commit=27432/45123 vs=0/0(cnt=0)
+
+C2_v0: lines=18 rounds=2 commits/s(1e6/mean gap)=27.4 dropped_sum=0
+  composer_cpu_ms per round: [37550, 36790]  sf_cpu_ms per round: [19100, 18720]  wall_ms: [18330, 18280]
+  gap=36436/4156765 e2e=11369/66915 p2pi=1193/10236 pi=9342/28404 cmp=4572/2243142(cnt=1808,maxn=18451200) cpy=7811/23715(cnt=1504,maxn=18451200) fence=4828/194358(cnt=1811) pi2c=5/1115 knobs=120/291 cls=16/110 ctpick=9/99 lock=0/1 prep=0/41 color=15645/34035(cnt=1080) post=5/209 ioctl=9735/18475 commit=25540/51614 vs=0/0(cnt=0)
+
+C3_base: lines=18 rounds=2 commits/s(1e6/mean gap)=25.9 dropped_sum=0
+  composer_cpu_ms per round: [36260, 36430]  sf_cpu_ms per round: [18710, 18750]  wall_ms: [18320, 18280]
+  gap=38576/4195468 e2e=11784/52775 p2pi=1199/10914 pi=9118/23186 cmp=4536/2199289(cnt=1910,maxn=18451200) cpy=8149/23380(cnt=1599,maxn=18451200) fence=5046/204589(cnt=1912) pi2c=4/991 knobs=121/309 cls=15/95 ctpick=9/108 lock=0/0 prep=0/2 color=17549/30142(cnt=1080) post=5/196 ioctl=9748/18334 commit=27458/43905 vs=0/0(cnt=0)
+
+C3_v0: lines=18 rounds=2 commits/s(1e6/mean gap)=25.1 dropped_sum=0
+  composer_cpu_ms per round: [36200, 36290]  sf_cpu_ms per round: [18990, 19010]  wall_ms: [18260, 18280]
+  gap=39802/4813220 e2e=11199/76143 p2pi=1111/9262 pi=9006/24826 cmp=4526/2159410(cnt=1956,maxn=18451200) cpy=8291/22206(cnt=1627,maxn=18451200) fence=5160/210198(cnt=1958) pi2c=2/1057 knobs=121/893 cls=15/108 ctpick=9/64 lock=0/9 prep=0/7 color=17530/28278(cnt=1080) post=5/142 ioctl=9746/18539 commit=27438/44519 vs=0/0(cnt=0)
+
+C4_base: lines=18 rounds=2 commits/s(1e6/mean gap)=27.1 dropped_sum=0
+  composer_cpu_ms per round: [37030, 36440]  sf_cpu_ms per round: [19150, 18940]  wall_ms: [18300, 18300]
+  gap=36860/4160616 e2e=11286/50069 p2pi=1169/12292 pi=9040/24939 cmp=4632/2264394(cnt=1888,maxn=18451200) cpy=8146/22266(cnt=1598,maxn=18451200) fence=5000/166155(cnt=1890) pi2c=3/1029 knobs=121/308 cls=16/99 ctpick=9/113 lock=0/1 prep=0/2 color=17327/28280(cnt=1080) post=5/154 ioctl=9692/18582 commit=27180/43578 vs=0/0(cnt=0)
+
+C4_v0: lines=18 rounds=2 commits/s(1e6/mean gap)=25.5 dropped_sum=0
+  composer_cpu_ms per round: [36860, 36170]  sf_cpu_ms per round: [19240, 18790]  wall_ms: [18390, 18250]
+  gap=39151/4175728 e2e=11117/51649 p2pi=1145/10345 pi=9112/26466 cmp=4447/2158608(cnt=1897,maxn=18451200) cpy=8100/19315(cnt=1593,maxn=18451200) fence=5071/203419(cnt=1905) pi2c=8/1084 knobs=120/294 cls=16/132 ctpick=9/53 lock=0/0 prep=0/2 color=17296/26620(cnt=1080) post=5/216 ioctl=9632/19570 commit=27088/39254 vs=0/0(cnt=0)
+
+C5_base: lines=29 rounds=3 commits/s(1e6/mean gap)=20.3 dropped_sum=1
+  composer_cpu_ms per round: [36410, 36320, 40360]  sf_cpu_ms per round: [18910, 18930, 19240]  wall_ms: [18300, 18310, 18320]
+  gap=49257/16689012 e2e=11525/153040 p2pi=1290/139220 pi=9552/129621 cmp=3325/2272275(cnt=2846,maxn=18451200) cpy=8128/127958(cnt=2516,maxn=18451200) fence=5147/258576(cnt=2938) pi2c=4/1065 knobs=117/1011 cls=15/132 ctpick=8/97 lock=0/1 prep=0/2 color=16735/36142(cnt=1740) post=5/175 ioctl=9659/18340 commit=26551/48861 vs=0/0(cnt=0)
+
+C5_luma0: lines=21 rounds=2 commits/s(1e6/mean gap)=19.0 dropped_sum=0
+  composer_cpu_ms per round: [40230, 37030]  sf_cpu_ms per round: [18990, 19100]  wall_ms: [18360, 18330]
+  gap=52545/16811308 e2e=11577/169851 p2pi=1316/156530 pi=9885/152233 cmp=2017/465784(cnt=1921,maxn=18451200) cpy=8171/124936(cnt=1800,maxn=18451200) fence=5156/53996(cnt=1981) pi2c=9/999 knobs=114/349 cls=15/101 ctpick=8/120 lock=0/0 prep=0/11 color=16106/27036(cnt=1260) post=5/194 ioctl=9713/18754 commit=25971/40507 vs=0/0(cnt=0)
+
+perf1 lines: 112
+gap    n=112 median=26461 p90=31364 max=4185190 us
+e2e    n=112 median=11526 p90=18810 max=28688 us
+color  n=112 median=16369 p90=20212 max=24104 us
+ioctl  n=112 median=9742 p90=10988 max=13054 us
+p2pi   n=112 median=983 p90=1450 max=8206 us
+pi     n=112 median=9086 p90=10669 max=26107 us
+pi2c   n=112 median=0 p90=0 max=0 us
+gap  0-5 ms: 0
+gap  5-10 ms: 0
+gap 10-15 ms: 0
+gap 15-20 ms: 3
+gap 20-25 ms: 27
+gap 25-30 ms: 60
+gap 30-35 ms: 19
+gap 35-40 ms: 2
+gap 40-45 ms: 0
+gap 45-50 ms: 0
+gap 50-55 ms: 0
+gap 55-60 ms: 0
+gap >=60 ms: 1

@@ -1,0 +1,16 @@
+== mode 178
+wait CT fence spend (ms): n=744 mean=0.10 median=0.00 p90=1.00 max=1.00
+interval between processImage (fence) lines (ms): n=743 mean=25.38 median=25.00 p90=29.00 max=280.00
+interval between Trigger lines (ms): n=743 mean=25.38 median=25.00 p90=29.00 max=279.00
+SW VSync sleep (ms): n=870 mean=15.05 median=16.33 p90=16.43 max=16.56
+HWCDisplay fps lines: n=19 mean=39.38 median=37.82 p90=44.44 max=47.41
+skip same frame count: 744 fence count: 744
+compare/copy/convertToGray/smoothing spend lines: 0 (not present)
+== mode 179
+wait CT fence spend (ms): n=803 mean=0.14 median=0.00 p90=1.00 max=2.00
+interval between processImage (fence) lines (ms): n=802 mean=23.50 median=24.00 p90=28.00 max=84.00
+interval between Trigger lines (ms): n=802 mean=23.50 median=23.00 p90=28.00 max=83.00
+SW VSync sleep (ms): n=847 mean=15.07 median=16.33 p90=16.44 max=16.54
+HWCDisplay fps lines: n=19 mean=42.00 median=41.83 p90=47.70 max=47.92
+skip same frame count: 803 fence count: 803
+compare/copy/convertToGray/smoothing spend lines: 0 (not present)

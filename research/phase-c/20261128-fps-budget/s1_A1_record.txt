@@ -1,0 +1,17 @@
+e99622363a7256d8cfc0dda470c5efbb6a4cdb50cc936cbed9879bc3961e80ad  /data/local/tmp/shim-device-before.so
+ea9c74a0fb6c21377978d6364efe474ea60b5421ea55a5f7a9b79bec821a9ca7  /data/local/tmp/shim-perf.so
+e99622363a7256d8cfc0dda470c5efbb6a4cdb50cc936cbed9879bc3961e80ad  /data/local/tmp/shim-prod-0.1.55.so
+-rw-r--r-- 1 root root u:object_r:vendor_file:s0  2011000 2026-11-12 08:54 /data/adb/modules/b1051c-eink-compat/system/vendor/lib64/hw/hwcomposer.mtk_common.so
+1347 1966
+vendor.xrz.global_refresh_mode=[178]
+vendor.debug.hwc.shim.color_threads=[]
+vendor.debug.hwc.shim.vivid_fast=[1]
+vendor.xrz.anti_flicker_enabled=[1]
+vendor.xrz.disable_eink_vsync_for_fast=[1]
+vendor.debug.hwc.trigger_by_vsync=[]
+vendor.debug.sf.sw_vsync_fps=[]
+vendor.xrz.fps=[]
+vendor.xrz.hwc.show_commit_fps=[]
+debug.sf.luma_sampling=[]
+vendor.debug.hwc.shim.perf=[]
+persist.vendor.debug.hwc.log=[I]

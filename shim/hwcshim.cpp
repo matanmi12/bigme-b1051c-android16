@@ -51,6 +51,11 @@
 //   vendor.debug.hwc.shim.preview       N -> ASCII-preview the next N gray
 //                                       conversions and eink commits
 //   vendor.debug.hwc.shim.disable       1 -> pure passthrough, no hooks
+//   vendor.debug.hwc.shim.perf          0 (default) off; 1 -> timing instrumentation of the vendor commit path, one
+//                                       "perf n=60 ..." log line per 60 commits (avg/max in us); 2 -> also one line
+//                                       per commit. Runtime-toggleable, but the memcmp/memcpy/sync_wait GOT hooks
+//                                       (cmp/cpy/fence) are installed only if it is non-zero when the composer starts.
+//                                       All hooks are pass-through; with 0 at start no extra GOT slot is patched.
 //   vendor.debug.hwc.shim.commit_stride  N  -> rewrite drm_eink_update.stride before the ioctl (0 = leave)
 //   vendor.debug.hwc.shim.commit_format  N  -> rewrite .format (-1 = leave)
 //   vendor.debug.hwc.shim.commit_mode    N  -> rewrite .mode   (-1 = leave)
@@ -248,11 +253,16 @@ static uint64_t g_ct_waits, g_ct_fallbacks;   // stats: fence waits that blocked
 //   cal      0 / N      the panel calibration table (calibration step 4, 2026-10-26): 33^3 RGB8 from build_lut.py in
 //                       /data/vendor/b1051c/color/cal.lut, measured with every other stage off, so it replaces them
 //                       (levels stay); N > 0 = on, a new N reloads the file. Missing / wrong size = the stages as usual.
-struct ColorParams { int sat, con, bri, mode, lb, lw, oks, okn, tone, lut, cal; };
-static ColorParams g_cp_want = {0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0}, g_cp_built = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -2, -1};
+//   gamut    0/1        OKLCh chroma stage, colours pushed out of the sRGB gamut: 0 = clamp each linear channel (the
+//                       behavior before this knob existed), 1 = "G4": same clamp for mild overshoot, hue-preserving
+//                       soft-knee chroma compression for strong overshoot (table-build time only, 3D table path)
+//   lut_interp 0/1      the stock 3D LUT lookup: 0 = lut_map truncation (the behavior before this knob existed),
+//                       1 = tetrahedral interpolation of the 64^3 cube, channels within 1e-6 of 0/1 snapped to 0/1
+struct ColorParams { int sat, con, bri, mode, lb, lw, oks, okn, tone, lut, cal, gamut, lint; };
+static ColorParams g_cp_want = {0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0}, g_cp_built = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -2, -1, -1, -1};
 // What this commit uses: g_cp_want, minus vivid in the fast modes (ROADMAP wave 3 step 1, 11a: Fast / Extreme / A2
 // without the 3D LUT; vendor.debug.hwc.shim.vivid_fast=1 keeps it). Set per vendor commit, read by the ink paths too.
-static ColorParams g_cp_eff = {0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0};
+static ColorParams g_cp_eff = {0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0};
 static int g_vivid_fast = 0;
 // Dither knobs (research/phase-d/color/KERNEL-DITHER.md, HD256-SMOOTHING.md; all off by default):
 //   smooth 1       stock "HD 256" smoothing on our own pass in the 16-level modes (177, 180): Floyd-Steinberg per
@@ -473,8 +483,125 @@ static int prop_int(const char* name, int def) {
 
 static int clampi(int v, int lo, int hi);
 
+// ---------------------------------------------------------------- perf instrumentation (knob perf)
+// Where the ~37 ms per panel update goes. Everything here is behind g_perf; the GOT hooks exist only if g_perf_hooks.
+// Phases per vendor commit (us): p2pi presentDisplay start -> processImage entry, pi processImage, cmp/cpy memcmp/memcpy
+// >= 1 MiB inside processImage, fence sync_wait inside processImage, pi2c processImage return -> hook_mtk_commit entry,
+// knobs/cls/ctpick/lock/prep/color/post inside hook_mtk_commit, ioctl the real mtk_commit, commit the whole hook,
+// gap between commit starts, e2e presentDisplay start -> real mtk_commit return; vs = EINK_WAIT_VSYNC ioctls.
+static int g_perf;                  // 0 off, 1 summary every 60 commits, 2 + one line per commit
+static int g_perf_hooks;            // latched at shim_open: memcmp/memcpy/sync_wait GOT hooks installed
+static int g_pf_tid;                // atomic: tid inside real_processImage (0 = none)
+// processImage -> the next commit (atomics: the two need not share a thread)
+static uint64_t g_pf_pst, g_pf_p2pi_us, g_pf_pi_us, g_pf_pi_end_ns;
+// big memcmp / memcpy / sync_wait inside processImage since the last commit (atomics)
+static uint64_t g_pf_cmp_ns, g_pf_cmp_n, g_pf_cmp_maxn, g_pf_cpy_ns, g_pf_cpy_n, g_pf_cpy_maxn, g_pf_fence_ns, g_pf_fence_n;
+// EINK_WAIT_VSYNC ioctls in the window (atomics: another thread)
+static uint64_t g_pf_vs_n, g_pf_vs_ns, g_pf_vs_max_ns;
+static uint64_t g_pf_prev_t0;       // commit thread: start of the previous vendor mtk_commit
+static uint64_t g_pf_total, g_pf_recommits;   // lifetime counters (atomics)
+struct PfStat { uint64_t sum, max; };
+struct PfWin {
+    uint32_t n, mode, dropped, cmp_n, cpy_n, fence_n, color_n;
+    uint64_t cmp_maxn, cpy_maxn;
+    PfStat gap, e2e, p2pi, pi, cmp, cpy, fence, pi2c, knobs, cls, ctpick, lock, prep, color, post, ioctl, commit;
+};
+static PfWin g_pfw;                 // commit thread (and perf_reset)
+static inline uint64_t pf_us(uint64_t from, uint64_t to) { return from && to > from ? (to - from) / 1000 : 0; }
+static inline void pf_acc(PfStat& s, uint64_t v) { s.sum += v; if (v > s.max) s.max = v; }
+static void perf_reset() {
+    g_pfw = PfWin();
+    g_pf_prev_t0 = 0;
+    __atomic_store_n(&g_pf_pst, 0, __ATOMIC_RELAXED);
+    __atomic_store_n(&g_pf_pi_end_ns, 0, __ATOMIC_RELAXED);
+}
+static void perf_drop() {           // a hook_mtk_commit that went out without committing
+    g_pfw.dropped++;
+    __atomic_store_n(&g_pf_pst, 0, __ATOMIC_RELAXED);
+    __atomic_store_n(&g_pf_pi_end_ns, 0, __ATOMIC_RELAXED);
+}
+static void perf_pi_enter(uint64_t t) {
+    uint64_t pst = __atomic_load_n(&g_ct.last_present_ns, __ATOMIC_RELAXED);
+    __atomic_store_n(&g_pf_pst, pst, __ATOMIC_RELAXED);
+    __atomic_store_n(&g_pf_p2pi_us, pf_us(pst, t), __ATOMIC_RELAXED);
+}
+static void perf_pi_leave(uint64_t t1, uint64_t t2) {
+    __atomic_store_n(&g_pf_pi_us, pf_us(t1, t2), __ATOMIC_RELAXED);
+    __atomic_store_n(&g_pf_pi_end_ns, t2, __ATOMIC_RELAXED);
+}
+static void perf_big(uint64_t* ns, uint64_t* cnt, uint64_t* maxn, uint64_t dt_ns, uint64_t n) {
+    __atomic_fetch_add(ns, dt_ns, __ATOMIC_RELAXED);
+    __atomic_fetch_add(cnt, 1, __ATOMIC_RELAXED);
+    if (maxn && n > __atomic_load_n(maxn, __ATOMIC_RELAXED)) __atomic_store_n(maxn, n, __ATOMIC_RELAXED);
+}
+static void perf_vs(uint64_t dt_ns) {
+    __atomic_fetch_add(&g_pf_vs_n, 1, __ATOMIC_RELAXED);
+    __atomic_fetch_add(&g_pf_vs_ns, dt_ns, __ATOMIC_RELAXED);
+    uint64_t m = __atomic_load_n(&g_pf_vs_max_ns, __ATOMIC_RELAXED);
+    while (dt_ns > m && !__atomic_compare_exchange_n(&g_pf_vs_max_ns, &m, dt_ns, true, __ATOMIC_RELAXED, __ATOMIC_RELAXED)) {}
+}
+
+// One counted vendor commit (hook_mtk_commit, after the unlock). Times are now_ns() stamps: tc0 entry, tc1 after
+// refresh_knobs, tp0/tp1 around ct_pick, tl1 lock acquired, tpr1 end of prep, t0/t1 around real_mtk_commit, dt its us.
+static void perf_commit(uint64_t tc0, uint64_t tc1, uint64_t tp0, uint64_t tp1, uint64_t tl1, uint64_t tpr1,
+                        uint64_t t0, uint64_t t1, uint64_t dt, uint64_t color_us, uint32_t mode) {
+    uint64_t tend = now_ns();
+    uint64_t pst = __atomic_exchange_n(&g_pf_pst, 0, __ATOMIC_RELAXED);
+    if (!pst) pst = __atomic_load_n(&g_ct.last_present_ns, __ATOMIC_RELAXED);
+    uint64_t p2pi = __atomic_exchange_n(&g_pf_p2pi_us, 0, __ATOMIC_RELAXED);
+    uint64_t pi = __atomic_exchange_n(&g_pf_pi_us, 0, __ATOMIC_RELAXED);
+    uint64_t pi_end = __atomic_exchange_n(&g_pf_pi_end_ns, 0, __ATOMIC_RELAXED);
+    uint64_t cmp_ns = __atomic_exchange_n(&g_pf_cmp_ns, 0, __ATOMIC_RELAXED), cmp_n = __atomic_exchange_n(&g_pf_cmp_n, 0, __ATOMIC_RELAXED);
+    uint64_t cmp_mx = __atomic_exchange_n(&g_pf_cmp_maxn, 0, __ATOMIC_RELAXED);
+    uint64_t cpy_ns = __atomic_exchange_n(&g_pf_cpy_ns, 0, __ATOMIC_RELAXED), cpy_n = __atomic_exchange_n(&g_pf_cpy_n, 0, __ATOMIC_RELAXED);
+    uint64_t cpy_mx = __atomic_exchange_n(&g_pf_cpy_maxn, 0, __ATOMIC_RELAXED);
+    uint64_t fen_ns = __atomic_exchange_n(&g_pf_fence_ns, 0, __ATOMIC_RELAXED), fen_n = __atomic_exchange_n(&g_pf_fence_n, 0, __ATOMIC_RELAXED);
+    uint64_t gap = pf_us(g_pf_prev_t0, t0);
+    g_pf_prev_t0 = t0;
+    uint64_t e2e = pf_us(pst, t1), pi2c = pf_us(pi_end, tc0), knobs = pf_us(tc0, tc1), cls = pf_us(tc1, tp0);
+    uint64_t ctpick = pf_us(tp0, tp1), lock = pf_us(tp1, tl1), prep = pf_us(tl1, tpr1);
+    uint64_t post = pf_us(tpr1, t0); post = post > color_us ? post - color_us : 0;
+    uint64_t commit = pf_us(tc0, tend);
+    uint64_t cmp = cmp_ns / 1000, cpy = cpy_ns / 1000, fence = fen_ns / 1000;
+    __atomic_fetch_add(&g_pf_total, 1, __ATOMIC_RELAXED);
+    if (g_perf >= 2)
+        LOGI("perf1 mode=0x%x gap=%u e2e=%u p2pi=%u pi=%u cmp=%u(%u,%zu) cpy=%u(%u,%zu) fence=%u(%u) pi2c=%u knobs=%u cls=%u"
+             " ctpick=%u lock=%u prep=%u color=%u(%u) post=%u ioctl=%u commit=%u", mode & 0xffff, (unsigned)gap, (unsigned)e2e,
+             (unsigned)p2pi, (unsigned)pi, (unsigned)cmp, (unsigned)cmp_n, (size_t)cmp_mx, (unsigned)cpy, (unsigned)cpy_n,
+             (size_t)cpy_mx, (unsigned)fence, (unsigned)fen_n, (unsigned)pi2c, (unsigned)knobs, (unsigned)cls, (unsigned)ctpick,
+             (unsigned)lock, (unsigned)prep, (unsigned)color_us, color_us ? 1u : 0u, (unsigned)post, (unsigned)dt, (unsigned)commit);
+    PfWin& w = g_pfw;
+    w.n++; w.mode = mode & 0xffff;
+    pf_acc(w.gap, gap); pf_acc(w.e2e, e2e); pf_acc(w.p2pi, p2pi); pf_acc(w.pi, pi);
+    pf_acc(w.cmp, cmp); w.cmp_n += (uint32_t)cmp_n; if (cmp_mx > w.cmp_maxn) w.cmp_maxn = cmp_mx;
+    pf_acc(w.cpy, cpy); w.cpy_n += (uint32_t)cpy_n; if (cpy_mx > w.cpy_maxn) w.cpy_maxn = cpy_mx;
+    pf_acc(w.fence, fence); w.fence_n += (uint32_t)fen_n;
+    pf_acc(w.pi2c, pi2c); pf_acc(w.knobs, knobs); pf_acc(w.cls, cls); pf_acc(w.ctpick, ctpick); pf_acc(w.lock, lock);
+    pf_acc(w.prep, prep); pf_acc(w.color, color_us); if (color_us) w.color_n++;
+    pf_acc(w.post, post); pf_acc(w.ioctl, dt); pf_acc(w.commit, commit);
+    if (w.n < 60) return;
+    uint64_t vn = __atomic_exchange_n(&g_pf_vs_n, 0, __ATOMIC_RELAXED), vs = __atomic_exchange_n(&g_pf_vs_ns, 0, __ATOMIC_RELAXED);
+    uint64_t vm = __atomic_exchange_n(&g_pf_vs_max_ns, 0, __ATOMIC_RELAXED);
+    const uint64_t n = w.n;
+#define PFA(s) (unsigned)((s).sum / n), (unsigned)(s).max
+    LOGI("perf n=60 mode=0x%x gap=%u/%u e2e=%u/%u p2pi=%u/%u pi=%u/%u cmp=%u/%u(%u,%zu) cpy=%u/%u(%u,%zu) fence=%u/%u(%u)"
+         " pi2c=%u/%u knobs=%u/%u cls=%u/%u ctpick=%u/%u lock=%u/%u prep=%u/%u color=%u/%u(%u) post=%u/%u ioctl=%u/%u"
+         " commit=%u/%u vs=%u/%u(%u) dropped=%u", w.mode, PFA(w.gap), PFA(w.e2e), PFA(w.p2pi), PFA(w.pi), PFA(w.cmp),
+         (unsigned)w.cmp_n, (size_t)w.cmp_maxn, PFA(w.cpy), (unsigned)w.cpy_n, (size_t)w.cpy_maxn, PFA(w.fence),
+         (unsigned)w.fence_n, PFA(w.pi2c), PFA(w.knobs), PFA(w.cls), PFA(w.ctpick), PFA(w.lock), PFA(w.prep), PFA(w.color),
+         (unsigned)w.color_n, PFA(w.post), PFA(w.ioctl), PFA(w.commit),
+         (unsigned)(vn ? vs / vn / 1000 : 0), (unsigned)(vm / 1000), (unsigned)vn, (unsigned)w.dropped);
+#undef PFA
+    w = PfWin();
+}
+
 static void refresh_knobs() {
     g_log = prop_int("vendor.debug.hwc.shim.log", 1);
+    {
+        int pf = prop_int("vendor.debug.hwc.shim.perf", 0);
+        if (pf != 0 && g_perf == 0) perf_reset();   // a fresh window when it is switched on
+        g_perf = pf;
+    }
     g_refresh_mode = prop_int("vendor.debug.hwc.shim.refresh_mode", -1);
     g_commit_stride = prop_int("vendor.debug.hwc.shim.commit_stride", 0);
     g_commit_height = prop_int("vendor.debug.hwc.shim.commit_height", 0);
@@ -495,6 +622,8 @@ static void refresh_knobs() {
     g_cp_want.tone = clampi(prop_int("vendor.debug.hwc.shim.tone", 0), -100, 100);
     g_cp_want.lut  = clampi(prop_int("vendor.debug.hwc.shim.lut", -1), -1, 1);
     g_cp_want.cal  = clampi(prop_int("vendor.debug.hwc.shim.cal", 0), 0, 1000000);
+    g_cp_want.gamut = clampi(prop_int("vendor.debug.hwc.shim.gamut", 0), 0, 1);
+    g_cp_want.lint = clampi(prop_int("vendor.debug.hwc.shim.lut_interp", 0), 0, 1);
     g_smooth = prop_int("vendor.debug.hwc.shim.smooth", 0);
     g_fast_dither = clampi(prop_int("vendor.debug.hwc.shim.fast_dither", -1), -1, 8);
     g_gc16_prep = prop_int("vendor.debug.hwc.shim.gc16_prep", 0);
@@ -584,7 +713,7 @@ static bool smooth_mode(uint32_t mode) {
 static void color_select(uint32_t mode) {
     ColorParams p = g_cp_want;
     uint32_t m = mode & 0xffff;
-    if (!g_vivid_fast && (m == 178 || m == 179 || m == 0x10 || m == 0x2)) { p.sat = 0; p.oks = 0; p.tone = 0; p.cal = 0; if (p.lut == 1) p.lut = -1; }
+    if (!g_vivid_fast && (m == 178 || m == 179 || m == 0x10 || m == 0x2)) { p.sat = 0; p.oks = 0; p.tone = 0; p.cal = 0; p.gamut = 0; p.lint = 0; if (p.lut == 1) p.lut = -1; }
     g_cp_eff = p;
 }
 
@@ -624,6 +753,130 @@ static void lut_map(const uint8_t* lut, float c[3]) {
     const uint8_t* b = lut + ((size_t)y2 * 512 + x2) * 3;
     float f = blue - bf;
     for (int k = 0; k < 3; k++) c[k] = clampf01((a[k] + (b[k] - a[k]) * f) / 255.0f);
+}
+
+// lut_interp = 1: tetrahedral interpolation over the 64^3 cube (same layout as lut_map reads), in double.
+// Channels within 1e-6 of 0 or 1 are snapped first (c = 1 arrives as 0.99999994 from the float chain and would
+// otherwise land in cell 62). A pure gray input stays gray when the cube diagonal is.
+static void lut_map_tetra(const uint8_t* lut, float c[3]) {
+    for (int k = 0; k < 3; k++) { if (!(c[k] > 1e-6f)) c[k] = 0.0f; else if (c[k] >= 1.0f - 1e-6f) c[k] = 1.0f; }   // NaN -> 0
+    int i[3]; double f[3];
+    for (int k = 0; k < 3; k++) {
+        double x = (double)c[k] * 63.0;
+        x = !(x > 0.0) ? 0.0 : (x > 63.0 ? 63.0 : x);   // NaN -> 0; so 0 <= i <= 62 and every cube index stays in 0..63
+        i[k] = (int)floor(x); if (i[k] > 62) i[k] = 62;
+        f[k] = x - i[k];
+    }
+    auto at = [&](int dr, int dg, int db, int k) -> double {
+        int r = i[0] + dr, g = i[1] + dg, b = i[2] + db;
+        return (double)lut[((size_t)((b >> 3) * 64 + g) * 512 + (b & 7) * 64 + r) * 3 + k];
+    };
+    double fr = f[0], fg = f[1], fb = f[2];
+    int p1[3], p2[3]; double w1, w2, w3;   // path 000 -> p1 -> p2 -> 111, weights by the sorted fractions
+    if (fr >= fg && fg >= fb)      { p1[0]=1; p1[1]=0; p1[2]=0; p2[0]=1; p2[1]=1; p2[2]=0; w1=fr; w2=fg; w3=fb; }
+    else if (fr >= fb && fb > fg)  { p1[0]=1; p1[1]=0; p1[2]=0; p2[0]=1; p2[1]=0; p2[2]=1; w1=fr; w2=fb; w3=fg; }
+    else if (fb > fr && fr >= fg)  { p1[0]=0; p1[1]=0; p1[2]=1; p2[0]=1; p2[1]=0; p2[2]=1; w1=fb; w2=fr; w3=fg; }
+    else if (fg > fr && fr >= fb)  { p1[0]=0; p1[1]=1; p1[2]=0; p2[0]=1; p2[1]=1; p2[2]=0; w1=fg; w2=fr; w3=fb; }
+    else if (fg >= fb && fb > fr)  { p1[0]=0; p1[1]=1; p1[2]=0; p2[0]=0; p2[1]=1; p2[2]=1; w1=fg; w2=fb; w3=fr; }
+    else                           { p1[0]=0; p1[1]=0; p1[2]=1; p2[0]=0; p2[1]=1; p2[2]=1; w1=fb; w2=fg; w3=fr; }
+    for (int k = 0; k < 3; k++) {
+        double c0 = at(0, 0, 0, k), a = at(p1[0], p1[1], p1[2], k), b = at(p2[0], p2[1], p2[2], k), c7 = at(1, 1, 1, k);
+        double v = c0 + w1 * (a - c0) + w2 * (b - a) + w3 * (c7 - b);
+        v /= 255.0;
+        c[k] = (float)(!(v > 0.0) ? 0.0 : (v > 1.0 ? 1.0 : v));
+    }
+}
+
+// gamut = 1 ("G4"): OKLCh chroma stage with a gamut-aware overflow. Chroma is scaled as before (C * f), but a colour
+// that leaves the sRGB cube is handled per how far out it is, x = C_req / Cmax(L, h): up to kGamutBlendA the usual
+// per-channel clamp (round trip through sRGB), beyond kGamutBlendB a hue- and lightness-preserving soft knee on the
+// chroma (Cmax * knee(x), linear up to kGamutKnee, then tanh toward Cmax), in between a smoothstep blend in OKLab.
+// kGamutBlendA/B = 120 / 150 %. Table-build time only; the boundary search runs just for colours that overshoot.
+static const double kGamutKnee = 0.75, kGamutBlendA = 1.2, kGamutBlendB = 1.5;
+
+// u* = per-unit-chroma offsets of the cone responses at one hue, so a probe at chroma C is three multiply-adds
+struct GamutDir { double L, ul, um, us; };
+static GamutDir gamut_dir(double L, double ca, double sa) {
+    return {L, 0.3963377774 * ca + 0.2158037573 * sa, -0.1055613458 * ca - 0.0638541728 * sa, -0.0894841775 * ca - 1.2914855480 * sa};
+}
+static bool gamut_inside(const GamutDir& d, double C) {
+    double l = d.L + C * d.ul, m = d.L + C * d.um, s = d.L + C * d.us;
+    l = l * l * l; m = m * m * m; s = s * s * s;
+    double r = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+    if (!(r >= -1e-9 && r <= 1 + 1e-9)) return false;
+    double g = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+    if (!(g >= -1e-9 && g <= 1 + 1e-9)) return false;
+    double b = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
+    return b >= -1e-9 && b <= 1 + 1e-9;
+}
+
+// signed distance of the probe from the cube: max over the six channel bounds, <= 0 exactly when gamut_inside() is true
+static double gamut_f(const GamutDir& d, double C) {
+    double l = d.L + C * d.ul, m = d.L + C * d.um, s = d.L + C * d.us;
+    l = l * l * l; m = m * m * m; s = s * s * s;
+    double r = 4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+    double g = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+    double b = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
+    double f = fmax(-r, r - 1.0);
+    f = fmax(f, fmax(-g, g - 1.0));
+    f = fmax(f, fmax(-b, b - 1.0));
+    return f - 1e-9;
+}
+
+// Largest chroma inside the cube at lightness L and hue d, searched from [0, 0.4] (bisection, as before). The result
+// only ever grows from below, so the search stops as soon as it is >= `enough` (the caller then knows Creq / Cmax is
+// small enough that the exact value is not needed). The cube is not convex in chroma for blues (a ray can graze or
+// re-enter the cube): do not probe Creq itself, and do not bracket from a neighbouring lattice point (tried: wrong
+// crossing at the blue cusp, up to 120 LSB). The first kGamutCoarse halvings (and more for dark rays, whose Cmax is
+// tiny) run unchanged and so pick the same crossing as the full 28-step bisection; the bracket left (inside at lo,
+// outside at up) is then closed by Illinois regula falsi to 1e-7 instead of ~20 more halvings.
+static const int kGamutCoarse = 10;
+static double gamut_cmax(const GamutDir& d, double enough) {
+    if (!(d.L > 0.0 && d.L < 1.0)) return 0.0;
+    double lo = 0.0, up = 0.4;
+    for (int it = 0; it < 28 && lo < enough && (it < kGamutCoarse || up - lo > 0.05 * up); it++) {
+        double mid = 0.5 * (lo + up);
+        if (gamut_inside(d, mid)) lo = mid; else up = mid;
+    }
+    if (lo >= enough || !(up - lo > 1e-7)) return lo;
+    double flo = gamut_f(d, lo), fup = gamut_f(d, up);
+    if (!(flo <= 0.0 && fup > 0.0)) return lo;   // up was never probed (still 0.4) or sits on the tolerance edge
+    for (int it = 0; it < 24 && up - lo > 1e-7; it++) {
+        double x = lo + (up - lo) * flo / (flo - fup), fx;   // flo <= 0 < fup, so x lies inside [lo, up)
+        if (x <= lo) x = lo + 0.5 * (up - lo); else if (x >= up) x = up - 0.5 * (up - lo);
+        fx = gamut_f(d, x);
+        if (fx <= 0.0) { lo = x; flo = fx; fup *= 0.5; }
+        else           { up = x; fup = fx; flo *= 0.5; }
+    }
+    return lo;
+}
+
+// lab in/out (OKLab); oks > 0 or < 0 as for the plain chroma stage
+static void gamut_chroma_g4(float lab[3], int oks, int okn) {
+    double L = lab[0], a = lab[1], b = lab[2];
+    if (!isfinite(L) || !isfinite(a) || !isfinite(b)) return;   // leave it to the clamps of the plain path
+    double C = hypot(a, b), ca = C > 0.0 ? a / C : 1.0, sa = C > 0.0 ? b / C : 0.0;   // cos / sin of the hue angle
+    double s = oks / 100.0, n = okn / 1000.0;
+    double guard = n <= 0.0 ? 1.0 : (C >= n ? 1.0 : (C / n) * (C / n));
+    double f = 1.0 + s * guard;
+    double Creq = C * (f > 0.0 ? f : 0.0);
+    // cm >= Creq / kGamutBlendA means x <= kGamutBlendA, nothing to blend: the search then ends early
+    GamutDir gd = gamut_dir(L, ca, sa);
+    double cm = gamut_cmax(gd, Creq / kGamutBlendA), x = Creq / (cm > 1e-9 ? cm : 1e-9);
+    double t = (x - kGamutBlendA) / (kGamutBlendB - kGamutBlendA);
+    t = t < 0.0 ? 0.0 : (t > 1.0 ? 1.0 : t);
+    double beta = t * t * (3.0 - 2.0 * t);
+    // the per-channel clamp result, as OKLab; for a colour inside the cube the clamp does nothing, skip the round trip
+    float req[3] = {(float)L, (float)(Creq * ca), (float)(Creq * sa)}, rgb[3];
+    if (beta < 1.0 && !gamut_inside(gd, Creq)) { srgb_from_oklab(req, rgb); oklab_from_srgb(rgb, req); }
+    if (beta > 0.0) {
+        double k = kGamutKnee;
+        double Cs = cm * (x <= k ? x : k + (1.0 - k) * tanh((x - k > 0.0 ? x - k : 0.0) / (1.0 - k)));
+        req[0] = (float)((1.0 - beta) * req[0] + beta * L);
+        req[1] = (float)((1.0 - beta) * req[1] + beta * (Cs * ca));
+        req[2] = (float)((1.0 - beta) * req[2] + beta * (Cs * sa));
+    }
+    if (isfinite(req[0]) && isfinite(req[1]) && isfinite(req[2])) { lab[0] = req[0]; lab[1] = req[1]; lab[2] = req[2]; }
 }
 
 // ---- panel calibration table (cal) ---------------------------------------------------------------------------
@@ -708,7 +961,8 @@ static void process_px(const ColorParams& p, float c[3]) {
     if (p.oks != 0 || p.tone != 0) {
         float lab[3];
         oklab_from_srgb(c, lab);
-        if (p.oks != 0) {
+        if (p.oks != 0 && p.gamut != 0) gamut_chroma_g4(lab, p.oks, p.okn);
+        else if (p.oks != 0) {
             float C = sqrtf(lab[1] * lab[1] + lab[2] * lab[2]);
             float n = p.okn / 1000.0f, guard = (n <= 0.0f || C >= n) ? 1.0f : (C / n) * (C / n);
             float f = 1.0f + (p.oks / 100.0f) * guard;
@@ -719,13 +973,28 @@ static void process_px(const ColorParams& p, float c[3]) {
         srgb_from_oklab(lab, c);
     }
     bool lut = p.lut == 1 || (p.lut == -1 && p.sat > 0);
-    if (lut) lut_map(p.mode == 2 ? kLutC002 : kLutC001, c);
+    if (lut) { if (p.lint) lut_map_tetra(p.mode == 2 ? kLutC002 : kLutC001, c); else lut_map(p.mode == 2 ? kLutC002 : kLutC001, c); }
 }
 
 // Two table sets are kept: the fast modes drop the 3D stages (color_select), so an app with a keyboard, or two
 // apps in different modes, would otherwise rebuild the 64^3 table (~130 ms) at every switch.
 struct TableSet { ColorParams p; bool valid, use3d; uint32_t* ctab; uint32_t c1d[256]; uint64_t used; };
 static TableSet g_tabs[2];
+
+// one red plane (64 x 64 colours) of the 3D table; pure, so planes can be built on any thread
+struct TabJob { const ColorParams* p; uint32_t* ctab; int r; };
+static void tab_plane(const TabJob& j) {
+    const int r = j.r;
+    for (int g = 0; g < 64; g++)
+        for (int b = 0; b < 64; b++) {
+            float c[3] = {r / 63.0f, g / 63.0f, b / 63.0f};
+            process_px(*j.p, c);
+            j.ctab[(r << 12) | (g << 6) | b] = (uint32_t)lrintf(c[0] * 255.0f) | ((uint32_t)lrintf(c[1] * 255.0f) << 8)
+                                             | ((uint32_t)lrintf(c[2] * 255.0f) << 16) | 0xff000000u;
+        }
+}
+static void tab_plane_job(void* j) { tab_plane(*(const TabJob*)j); }
+static void pool_run(void (*fn)(void*), void* jobs, size_t jobsz, int n, int threads);   // worker pool, defined below
 
 static void build_tables() {
     ColorParams p = g_cp_eff;
@@ -752,19 +1021,18 @@ static void build_tables() {
     } else {
         if (!t->ctab) t->ctab = (uint32_t*)malloc(64 * 64 * 64 * sizeof(uint32_t));
         if (!t->ctab) { t->use3d = false; t->valid = false; g_use3d = false; return; }
-        for (int r = 0; r < 64; r++)
-            for (int g = 0; g < 64; g++)
-                for (int b = 0; b < 64; b++) {
-                    float c[3] = {r / 63.0f, g / 63.0f, b / 63.0f};
-                    process_px(p, c);
-                    t->ctab[(r << 12) | (g << 6) | b] = (uint32_t)lrintf(c[0] * 255.0f) | ((uint32_t)lrintf(c[1] * 255.0f) << 8)
-                                                      | ((uint32_t)lrintf(c[2] * 255.0f) << 16) | 0xff000000u;
-                }
+        TabJob jobs[64];
+        for (int r = 0; r < 64; r++) jobs[r] = {&p, t->ctab, r};
+        // gamut = 1 makes the build several times slower: spread the 64 red planes over the colour worker pool (idle here:
+        // build_tables runs on the commit thread under g_map_lock, which also serialises pool_run). The table is the
+        // same bytes either way (process_px is pure per colour).
+        if (p.gamut != 0 && p.oks != 0 && g_color_threads > 1) pool_run(tab_plane_job, jobs, sizeof(TabJob), 64, g_color_threads);
+        else for (int r = 0; r < 64; r++) tab_plane(jobs[r]);
     }
     g_use3d = t->use3d; g_ctab = t->ctab; memcpy(g_c1d, t->c1d, sizeof(g_c1d));
     g_cp_built = p;
-    LOGI("colour tables: vivid=%d contrast=%d brightness=%d mode=%d levels=%d/%d ok_sat=%d(n%d) tone=%d lut=%d cal=%d%s path=%s (%" PRIu64 " ms)",
-         p.sat, p.con, p.bri, p.mode, p.lb, p.lw, p.oks, p.okn, p.tone, p.lut, p.cal, p.cal > 0 && !g_cal_ok ? "(not loaded)" : "",
+    LOGI("colour tables: vivid=%d contrast=%d brightness=%d mode=%d levels=%d/%d ok_sat=%d(n%d) tone=%d lut=%d cal=%d%s gamut=%d lut_interp=%d path=%s (%" PRIu64 " ms)",
+         p.sat, p.con, p.bri, p.mode, p.lb, p.lw, p.oks, p.okn, p.tone, p.lut, p.cal, p.cal > 0 && !g_cal_ok ? "(not loaded)" : "", p.gamut, p.lint,
          g_use3d ? "3D-LUT" : "1D-curve", (now_ns() - t0) / 1000000);
 }
 
@@ -1539,9 +1807,44 @@ static bool port_fd_mappable(const uint8_t* param) {
     return size > 0 && need > 0 && size >= need;
 }
 
+// Perf hooks (knob perf; installed only if it was non-zero at start): pass-through, timed only for calls of >= 1 MiB
+// made by the thread that is inside real_processImage. They call the saved pointers, never memcpy/memcmp by name.
+static void* (*real_memcpy)(void*, const void*, size_t);
+static int (*real_memcmp)(const void*, const void*, size_t);
+static int (*real_sync_wait)(int, int);
+static void* hook_memcpy(void* d, const void* s, size_t n) {
+    if (n >= (1u << 20) && g_perf && __atomic_load_n(&g_pf_tid, __ATOMIC_RELAXED) == gettid()) {
+        uint64_t t = now_ns();
+        void* r = real_memcpy(d, s, n);
+        perf_big(&g_pf_cpy_ns, &g_pf_cpy_n, &g_pf_cpy_maxn, now_ns() - t, n);
+        return r;
+    }
+    return real_memcpy(d, s, n);
+}
+static int hook_memcmp(const void* a, const void* b, size_t n) {
+    if (n >= (1u << 20) && g_perf && __atomic_load_n(&g_pf_tid, __ATOMIC_RELAXED) == gettid()) {
+        uint64_t t = now_ns();
+        int r = real_memcmp(a, b, n);
+        perf_big(&g_pf_cmp_ns, &g_pf_cmp_n, &g_pf_cmp_maxn, now_ns() - t, n);
+        return r;
+    }
+    return real_memcmp(a, b, n);
+}
+static int hook_sync_wait(int fd, int timeout) {
+    if (g_perf && __atomic_load_n(&g_pf_tid, __ATOMIC_RELAXED) == gettid()) {
+        uint64_t t = now_ns();
+        int r = real_sync_wait(fd, timeout);
+        perf_big(&g_pf_fence_ns, &g_pf_fence_n, nullptr, now_ns() - t, 0);
+        return r;
+    }
+    return real_sync_wait(fd, timeout);
+}
+
 static int64_t (*real_processImage)(void*, void*, void*);
 static int64_t hook_processImage(void* self, void* param, void* ci) {
     static Limiter L = {0, 30, 300};
+    const uint64_t pt0 = g_perf ? now_ns() : 0;
+    if (pt0) perf_pi_enter(pt0);
     capture_ct_fd(param);
     bool say = lim(L);
     if (say) log_port_and_commit("processImage IN ", (const uint8_t*)param, (const uint8_t*)ci);
@@ -1555,8 +1858,13 @@ static int64_t hook_processImage(void* self, void* param, void* ci) {
         if (lim(LG)) LOGW("processImage: port fd %d not mappable at GraphicBuffer size -> same-frame check off for this frame",
                           *(const int*)((const uint8_t*)param + 0x78));
     }
+    const uint64_t pt1 = pt0 ? now_ns() : 0;
+    const bool tid_set = pt1 && g_perf_hooks;
+    if (tid_set) __atomic_store_n(&g_pf_tid, (int)gettid(), __ATOMIC_RELAXED);
     int64_t ret = real_processImage(self, param, ci);
     if (guarded) *skip_same = saved_skip;
+    if (tid_set) __atomic_store_n(&g_pf_tid, 0, __ATOMIC_RELAXED);
+    if (pt1) perf_pi_leave(pt1, now_ns());
     __atomic_fetch_add(&g_ct.process_image, 1, __ATOMIC_RELAXED);
     if (say) { LOGI("processImage OUT: ret=%" PRId64, ret); log_port_and_commit("processImage OUT", (const uint8_t*)param, (const uint8_t*)ci); }
     return ret;
@@ -1592,7 +1900,10 @@ static void preview_commit_buffer(const drm_eink_update* u) {
 static int (*real_mtk_commit)(const drm_eink_update*);
 static int hook_mtk_commit(const drm_eink_update* orig) {
     static Limiter L = {0, 40, 120};
+    const bool pf = g_perf != 0;
+    const uint64_t tc0 = pf ? now_ns() : 0;
     refresh_knobs();
+    const uint64_t tc1 = pf ? now_ns() : 0;
     // When SurfaceFlinger dies (init kills it at every shutdown), the composer destroys all layers and performs "a
     // final presentDisplay" with none: the vendor HWC renders that as an empty, black frame, and on power-off the
     // panel keeps it, replacing the shutdown picture (owner 2026-10-19: "black screen at shutdown"). A commit while
@@ -1604,12 +1915,14 @@ static int hook_mtk_commit(const drm_eink_update* orig) {
         pthread_mutex_unlock(&g_lock);
         if (layers == 0 && prop_int("vendor.debug.hwc.shim.keep_empty_commit", 0) == 0) {
             LOGI("e-ink commit with no layers (SurfaceFlinger gone?) skipped: the panel keeps its picture");
+            if (g_perf) perf_drop();
             return 0;
         }
     }
     // Pen ink session: hold the vendor's commit; the ink thread re-commits the app's latest frame when it ends.
     if (__atomic_load_n(&g_ink_session, __ATOMIC_ACQUIRE)) {
         pthread_mutex_lock(&g_lock); g_ink_held_u = *orig; g_ink_held++; pthread_mutex_unlock(&g_lock);
+        if (g_perf) perf_drop();
         return 0;
     }
     // Sleep picture: nothing may paint over it. During the vendor's OFF after our commit (g_standby_hold) its own
@@ -1618,6 +1931,7 @@ static int hook_mtk_commit(const drm_eink_update* orig) {
         static Limiter LD = {0, 10, 100};
         if (lim(LD)) LOGI("vendor commit dropped: %s", __atomic_load_n(&g_standby_hold, __ATOMIC_ACQUIRE)
                           ? "the sleep picture is on its way to the panel" : "display off");
+        if (g_perf) perf_drop();
         return 0;
     }
     __atomic_fetch_add(&g_ink_inflight, 1, __ATOMIC_ACQ_REL);
@@ -1814,9 +2128,12 @@ static int hook_mtk_commit(const drm_eink_update* orig) {
     // Client target to read: the newest complete one (a frame still being rendered by the GPU is never read; with
     // nothing complete, wait up to 50 ms for the newest). Our own commit buffer below holds the processed frame, so
     // an older complete target is always a correct picture.
+    const uint64_t tp0 = pf ? now_ns() : 0;
     int ct_fd = ct_pick(50);
+    const uint64_t tp1 = pf ? now_ns() : 0;
     // The colour pass writes our buffer; the settled-GC16 helper re-sends it: one at a time.
     pthread_mutex_lock(&g_commit_lock);
+    const uint64_t tl1 = pf ? now_ns() : 0;
     if (g_auto_gc16 && g_clean_freq > 0) {
         static uint64_t s_last_ms = 0;
         if ((mod.mode & 0xffff) == 4) {
@@ -1860,6 +2177,7 @@ static int hook_mtk_commit(const drm_eink_update* orig) {
         dith = true;
     }
     bool smooth = smooth_mode(mod.mode);
+    const uint64_t tpr1 = pf ? now_ns() : 0;
     if (g_commit_use_ct && ct_fd >= 0) {
         // Colour pipeline: the processed client target in one of our own commit buffers (only the changed rows
         // converted), committed instead of the HWC's buffer.
@@ -1957,6 +2275,7 @@ static int hook_mtk_commit(const drm_eink_update* orig) {
         LOGI("wake after the sleep picture: one settled full refresh requested");
     }
     __atomic_fetch_sub(&g_ink_inflight, 1, __ATOMIC_ACQ_REL);
+    if (pf && g_perf) perf_commit(tc0, tc1, tp0, tp1, tl1, tpr1, t0, t1, dt, color_us, u->mode);
     return ret;
 }
 
@@ -2022,6 +2341,7 @@ static void recommit(const char* why, uint32_t stage_mode, uint32_t mode, const 
     uint64_t t0 = now_ns();
     int ret = real_mtk_commit(&u);
     uint64_t t1 = now_ns();
+    if (g_perf) __atomic_fetch_add(&g_pf_recommits, 1, __ATOMIC_RELAXED);
     pthread_mutex_lock(&g_lock); g_last_update = u; g_last_update_seq++; pthread_mutex_unlock(&g_lock);
     __atomic_store_n(&g_last_commit_ms, t1 / 1000000, __ATOMIC_RELEASE);
     if (mode == 4) __atomic_store_n(&g_turns, 0, __ATOMIC_RELAXED);
@@ -3029,7 +3349,9 @@ static int hook_ioctl(int fd, int req, ...) {
         return ret;
     }
     if (r == DRM_IOCTL_EINK_WAIT_VSYNC) {
+        const uint64_t v0 = g_perf ? now_ns() : 0;
         int ret = real_ioctl(fd, req, arg);
+        if (v0) perf_vs(now_ns() - v0);
         __atomic_fetch_add(&g_ct.eink_vsync, 1, __ATOMIC_RELAXED);
         LOGV("EINK_WAIT_VSYNC: id=%d ret=%d", arg ? *(int*)arg : -1, ret);
         return ret;
@@ -3108,6 +3430,15 @@ static void install_out_hooks() {
     real_gralloc_extra_query = (int (*)(buffer_handle_t, int, void*))dlsym(g_real_handle, "gralloc_extra_query");
     if (!real_gralloc_extra_query) LOGW("gralloc_extra_query not resolvable; buffer geometry logging disabled");
 
+    if (g_perf_hooks) {   // perf originals first: a hook with a null original would crash the composer
+        real_memcpy = (void* (*)(void*, const void*, size_t))dlsym(g_real_handle, "memcpy");
+        real_memcmp = (int (*)(const void*, const void*, size_t))dlsym(g_real_handle, "memcmp");
+        real_sync_wait = (int (*)(int, int))dlsym(g_real_handle, "sync_wait");
+        if (!real_memcpy || !real_memcmp || !real_sync_wait) {
+            LOGW("perf hooks off: dlsym failed (memcpy=%p memcmp=%p sync_wait=%p)", (void*)real_memcpy, (void*)real_memcmp, (void*)real_sync_wait);
+            g_perf_hooks = 0;
+        }
+    }
     HookSpec specs[] = {
         {"_ZN3xrz13EffectHandler13convertToGrayEPvS1_N7android4RectEii", (void*)hook_convertToGray, (void**)&real_convertToGray, 0},
         {"_ZN3xrz13EffectHandler14imageSmoothingEPvS1_S1_S1_N7android4RectEii", (void*)hook_imageSmoothing, (void**)&real_imageSmoothing, 0},
@@ -3119,8 +3450,12 @@ static void install_out_hooks() {
         {"drmModeAtomicCommit", (void*)hook_drmModeAtomicCommit, (void**)&real_drmModeAtomicCommit, 0},
         {"drmModeSetCrtc", (void*)hook_drmModeSetCrtc, (void**)&real_drmModeSetCrtc, 0},
         {"property_set", (void*)hook_property_set, (void**)&real_property_set, 0},
+        // keep last: only the first n - 3 are used when perf is off at start (knob perf)
+        {"memcpy", (void*)hook_memcpy, (void**)&real_memcpy, 0},
+        {"memcmp", (void*)hook_memcmp, (void**)&real_memcmp, 0},
+        {"sync_wait", (void*)hook_sync_wait, (void**)&real_sync_wait, 0},
     };
-    const size_t n = sizeof(specs) / sizeof(specs[0]);
+    const size_t n = sizeof(specs) / sizeof(specs[0]) - (g_perf_hooks ? 0 : 3);
     // Originals via dlsym on the real handle (searches it and its DT_NEEDED
     // closure), never via the GOT slot, so BIND_NOW vs lazy does not matter.
     for (size_t i = 0; i < n; i++) {
@@ -3131,7 +3466,7 @@ static void install_out_hooks() {
     dl_iterate_phdr(got_cb, &ctx);
     for (size_t i = 0; i < n; i++)
         LOGI("hook %-70s slots=%d orig=%p", specs[i].sym, specs[i].hits, *specs[i].orig);
-    LOGI("GOT hooks installed: %d slots", ctx.total);
+    LOGI("GOT hooks installed: %d slots%s", ctx.total, g_perf_hooks ? " (incl. perf hooks memcpy/memcmp/sync_wait)" : "");
 }
 
 // ---------------------------------------------------------------- IN hooks (HWC2)
@@ -3426,7 +3761,7 @@ static int32_t hook_presentDisplay(hwc2_device_t* dev, hwc2_display_t display, i
     int32_t err = ((PFN_presentDisplay)g_real_fn[FN_PRESENT_DISPLAY])(dev, display, outFence);
     uint64_t dt = (now_ns() - t0) / 1000;
     __atomic_fetch_add(&g_ct.present, 1, __ATOMIC_RELAXED);
-    g_ct.last_present_ns = t0;
+    __atomic_store_n(&g_ct.last_present_ns, t0, __ATOMIC_RELAXED);
     if (dt > g_ct.present_max_us) g_ct.present_max_us = dt;
     if (lim(L)) LOGI("presentDisplay display=%" PRIu64 " err=%d fence=%d %" PRIu64 "us  [totals: validate=%" PRIu64 " present=%" PRIu64 " eink_update=%" PRIu64 " c2g=%" PRIu64 " cl2g=%" PRIu64 " pimg=%" PRIu64 " addfb2=%" PRIu64 " atomic=%" PRIu64 "]",
                     display, err, outFence ? *outFence : -1, dt, g_ct.validate, g_ct.present, g_ct.eink_update,
@@ -3492,7 +3827,8 @@ static int render_summary(char* buf, size_t cap) {
         "[hwcshim] colour: b1051c_build=%d own_fd=%d frames=%" PRIu64 " rows=%" PRIu64 " avg=%" PRIu64 "us vivid_fast=%d eff=%d/%d/%d/%d"
         " ct_waits=%" PRIu64 " ct_older=%" PRIu64 "\n"
         "[hwcshim] standby: knob=%d loaded=#%d valid=%d fd=%d commits=%d last_ret=%d errno=%d fails=%d last_commit=%" PRIu64 "s ago"
-        " display_off=%d hold=%d wake_gc16=%d\n",
+        " display_off=%d hold=%d wake_gc16=%d\n"
+        "[hwcshim] perf: perf_hooks=%d perf=%d commits=%" PRIu64 " recommits=%" PRIu64 "\n",
         g_build_id_ok, g_log, g_refresh_mode, g_refresh_mode_applied, (void*)g_real_fn[FN_BIGME_SET_LAYER_REFRESH_MODE],
         g_ct.validate, g_ct.present, g_ct.present_max_us, g_ct.set_client_target, g_ct.create_layer, g_ct.destroy_layer,
         g_ct.eink_update, g_ct.eink_vsync, g_ct.eink_other, g_ct.convert_to_gray, g_ct.image_smoothing,
@@ -3503,7 +3839,8 @@ static int render_summary(char* buf, size_t cap) {
         g_cp_eff.sat, g_cp_eff.con, g_cp_eff.bri, g_cp_eff.mode, g_ct_waits, g_ct_fallbacks,
         prop_int("vendor.debug.hwc.shim.standby", 0), sb.loaded_seq, sb.valid ? 1 : 0, sb.fd, sb.commits, sb.last_ret, sb.last_errno, sb.fails,
         sb_age_s, __atomic_load_n(&g_display_off, __ATOMIC_ACQUIRE), __atomic_load_n(&g_standby_hold, __ATOMIC_ACQUIRE),
-        __atomic_load_n(&g_wake_gc16, __ATOMIC_ACQUIRE));
+        __atomic_load_n(&g_wake_gc16, __ATOMIC_ACQUIRE),
+        g_perf_hooks, g_perf, __atomic_load_n(&g_pf_total, __ATOMIC_RELAXED), __atomic_load_n(&g_pf_recommits, __ATOMIC_RELAXED));
 }
 
 static void hook_dump(hwc2_device_t* dev, uint32_t* outSize, char* outBuffer) {
@@ -3572,6 +3909,7 @@ static void probe_functions(hwc2_device_t* dev) {
 static int shim_open(const hw_module_t* /*module*/, const char* name, hw_device_t** device) {
     refresh_knobs();
     g_disabled = prop_int("vendor.debug.hwc.shim.disable", 0) != 0;
+    g_perf_hooks = prop_int("vendor.debug.hwc.shim.perf", 0) != 0;   // latched: see knob perf
     LOGI("hwcshim loading real HWC %s (name=%s, log=%d, refresh_mode=%d, disabled=%d)", REAL_HWC, name ? name : "?", g_log, g_refresh_mode, g_disabled);
 
     g_real_handle = dlopen(REAL_HWC, RTLD_NOW | RTLD_LOCAL);

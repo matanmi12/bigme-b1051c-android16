@@ -1,0 +1,5 @@
+7172 7227
+7172 7227
+11-28 10:42:17.915  7172  7172 I hwcshim : GOT hooks installed: 13 slots (incl. perf hooks memcpy/memcmp/sync_wait)
+CRASH
+Complete

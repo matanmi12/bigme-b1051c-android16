@@ -1,0 +1,33 @@
+B1_178_r1 wall_ms=18360 composer_cpu_ms=38360 sf_cpu_ms=17720 composer_pid=7172 sf_pid=7227 perf_lines=10
+B1_179_r1 wall_ms=18310 composer_cpu_ms=35930 sf_cpu_ms=17820 composer_pid=7172 sf_pid=7227 perf_lines=9
+B1_178_r2 wall_ms=18290 composer_cpu_ms=35910 sf_cpu_ms=18080 composer_pid=7172 sf_pid=7227 perf_lines=9
+B1_179_r2 wall_ms=18310 composer_cpu_ms=35770 sf_cpu_ms=17760 composer_pid=7172 sf_pid=7227 perf_lines=9
+B1_178_r3 wall_ms=18340 composer_cpu_ms=36030 sf_cpu_ms=18080 composer_pid=7172 sf_pid=7227 perf_lines=9
+B1_179_r3 wall_ms=18300 composer_cpu_ms=35970 sf_cpu_ms=17670 composer_pid=7172 sf_pid=7227 perf_lines=9
+B2_180_r1 wall_ms=18270 composer_cpu_ms=27680 sf_cpu_ms=19180 composer_pid=7172 sf_pid=7227 perf_lines=1
+B3_178_perf2 wall_ms=6150 composer_cpu_ms=9270 sf_cpu_ms=6440 composer_pid=7172 sf_pid=7227 perf_lines=2
+C1_base_r1 wall_ms=18270 composer_cpu_ms=36030 sf_cpu_ms=18220 composer_pid=7172 sf_pid=7227 perf_lines=9
+C1_v6_r1 wall_ms=18350 composer_cpu_ms=41340 sf_cpu_ms=18390 composer_pid=7172 sf_pid=7227 perf_lines=11
+C1_v8_r1 wall_ms=18270 composer_cpu_ms=43290 sf_cpu_ms=18560 composer_pid=7172 sf_pid=7227 perf_lines=12
+C1_base_r2 wall_ms=18290 composer_cpu_ms=36160 sf_cpu_ms=18810 composer_pid=7172 sf_pid=7227 perf_lines=9
+C1_v6_r2 wall_ms=18300 composer_cpu_ms=41430 sf_cpu_ms=18510 composer_pid=7172 sf_pid=7227 perf_lines=11
+C1_v8_r2 wall_ms=18290 composer_cpu_ms=43300 sf_cpu_ms=18550 composer_pid=7172 sf_pid=7227 perf_lines=12
+C2_base_r1 wall_ms=18270 composer_cpu_ms=36270 sf_cpu_ms=18700 composer_pid=7172 sf_pid=7227 perf_lines=9
+C2_v0_r1 wall_ms=18330 composer_cpu_ms=37550 sf_cpu_ms=19100 composer_pid=7172 sf_pid=7227 perf_lines=9
+C2_base_r2 wall_ms=18290 composer_cpu_ms=36210 sf_cpu_ms=18750 composer_pid=7172 sf_pid=7227 perf_lines=9
+C2_v0_r2 wall_ms=18280 composer_cpu_ms=36790 sf_cpu_ms=18720 composer_pid=7172 sf_pid=7227 perf_lines=9
+C3_base_r1 wall_ms=18320 composer_cpu_ms=36260 sf_cpu_ms=18710 composer_pid=7172 sf_pid=7227 perf_lines=9
+C3_v0_r1 wall_ms=18260 composer_cpu_ms=36200 sf_cpu_ms=18990 composer_pid=7172 sf_pid=7227 perf_lines=9
+C3_base_r2 wall_ms=18280 composer_cpu_ms=36430 sf_cpu_ms=18750 composer_pid=7172 sf_pid=7227 perf_lines=9
+C3_v0_r2 wall_ms=18280 composer_cpu_ms=36290 sf_cpu_ms=19010 composer_pid=7172 sf_pid=7227 perf_lines=9
+C4_base_r1 wall_ms=18300 composer_cpu_ms=37030 sf_cpu_ms=19150 composer_pid=7172 sf_pid=7227 perf_lines=9
+C4_v0_r1 wall_ms=18390 composer_cpu_ms=36860 sf_cpu_ms=19240 composer_pid=7172 sf_pid=7227 perf_lines=9
+C4_base_r2 wall_ms=18300 composer_cpu_ms=36440 sf_cpu_ms=18940 composer_pid=7172 sf_pid=7227 perf_lines=9
+C4_v0_r2 wall_ms=18250 composer_cpu_ms=36170 sf_cpu_ms=18790 composer_pid=7172 sf_pid=7227 perf_lines=9
+C5_base_r1 wall_ms=18300 composer_cpu_ms=36410 sf_cpu_ms=18910 composer_pid=7172 sf_pid=7227 perf_lines=9
+C5_base_r2 wall_ms=18310 composer_cpu_ms=36320 sf_cpu_ms=18930 composer_pid=7172 sf_pid=7227 perf_lines=9
+12263
+C5_luma0_r1 wall_ms=18360 composer_cpu_ms=40230 sf_cpu_ms=18990 composer_pid=7172 sf_pid=12263 perf_lines=12
+C5_luma0_r2 wall_ms=18330 composer_cpu_ms=37030 sf_cpu_ms=19100 composer_pid=7172 sf_pid=12263 perf_lines=9
+C5_base_r3 wall_ms=18320 composer_cpu_ms=40360 sf_cpu_ms=19240 composer_pid=7172 sf_pid=15299 perf_lines=11
+DRIVER_DONE

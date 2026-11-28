@@ -1,0 +1,4 @@
+178
+
+e99622363a7256d8cfc0dda470c5efbb6a4cdb50cc936cbed9879bc3961e80ad  /vendor/lib64/hw/hwcomposer.mtk_common.so
+-rw-r--r-- 1 root root u:object_r:vendor_file:s0  2011000 2026-11-28 10:58 /data/adb/modules/b1051c-eink-compat/system/vendor/lib64/hw/hwcomposer.mtk_common.so
