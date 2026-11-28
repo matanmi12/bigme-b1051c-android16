@@ -1,5 +1,9 @@
 # b1051c-eink-compat
 
+## 0.1.58
+
+B6 Color: luminance-adaptive contrast in the color table. Midtones and shadows get more separation while highlights stay clean. On by default; set `vendor.debug.hwc.shim.con_b6 0` to get the 0.1.57 look.
+
 ## 0.1.57
 
 Text enhancement (optional, off by default): crisper, slightly darker text edges in HD 256 / Regal; colors and images untouched. It adds roughly 40 ms to a full-page refresh; enable with `vendor.debug.hwc.shim.text 50` (0-100).

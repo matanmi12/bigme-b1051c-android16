@@ -258,11 +258,13 @@ static uint64_t g_ct_waits, g_ct_fallbacks;   // stats: fence waits that blocked
 //                       soft-knee chroma compression for strong overshoot (table-build time only, 3D table path)
 //   lut_interp 0/1      the stock 3D LUT lookup: 0 = lut_map truncation (the behavior before this knob existed),
 //                       1 = tetrahedral interpolation of the 64^3 cube, channels within 1e-6 of 0/1 snapped to 0/1
-struct ColorParams { int sat, con, bri, mode, lb, lw, oks, okn, tone, lut, cal, gamut, lint; };
-static ColorParams g_cp_want = {0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0}, g_cp_built = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -2, -1, -1, -1};
+//   con_b6   0/1        contrast curve: 0 = the stock-port curve 1 - (1-c)^g, 1 = Bigme B6 Color 2.2.6 luminance-adaptive contrast
+//                       (shader code verbatim: gamma mixes baseGamma*1.5 -> baseGamma with luminance); needs the 3D table path
+struct ColorParams { int sat, con, bri, mode, lb, lw, oks, okn, tone, lut, cal, gamut, lint, conb6; };
+static ColorParams g_cp_want = {0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0}, g_cp_built = {-1, -1, -1, -1, -1, -1, -1, -1, -1, -2, -1, -1, -1, -1};
 // What this commit uses: g_cp_want, minus vivid in the fast modes (ROADMAP wave 3 step 1, 11a: Fast / Extreme / A2
 // without the 3D LUT; vendor.debug.hwc.shim.vivid_fast=1 keeps it). Set per vendor commit, read by the ink paths too.
-static ColorParams g_cp_eff = {0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0};
+static ColorParams g_cp_eff = {0, 0, 0, 0, 0, 0, 0, 0, 0, -1, 0, 0, 0, 0};
 static int g_vivid_fast = 0;
 // Dither knobs (research/phase-d/color/KERNEL-DITHER.md, HD256-SMOOTHING.md; all off by default):
 //   smooth 1       stock "HD 256" smoothing on our own pass in the 16-level modes (177, 180): Floyd-Steinberg per
@@ -628,6 +630,7 @@ static void refresh_knobs() {
     g_cp_want.cal  = clampi(prop_int("vendor.debug.hwc.shim.cal", 0), 0, 1000000);
     g_cp_want.gamut = clampi(prop_int("vendor.debug.hwc.shim.gamut", 0), 0, 1);
     g_cp_want.lint = clampi(prop_int("vendor.debug.hwc.shim.lut_interp", 0), 0, 1);
+    g_cp_want.conb6 = clampi(prop_int("vendor.debug.hwc.shim.con_b6", 0), 0, 1);
     g_smooth = prop_int("vendor.debug.hwc.shim.smooth", 0);
     g_text = clampi(prop_int("vendor.debug.hwc.shim.text", 0), 0, 100);
     g_fast_dither = clampi(prop_int("vendor.debug.hwc.shim.fast_dither", -1), -1, 8);
@@ -707,7 +710,7 @@ static uint8_t   g_q6[256];       // 8-bit value -> nearest 6-bit lattice index
 static int clampi(int v, int lo, int hi) { return v < lo ? lo : (v > hi ? hi : v); }
 static float clampf01(float v) { return v < 0.0f ? 0.0f : (v > 1.0f ? 1.0f : v); }
 
-static bool color_3d(const ColorParams& p) { return p.sat > 0 || p.oks != 0 || p.tone != 0 || p.lut == 1 || p.cal > 0; }
+static bool color_3d(const ColorParams& p) { return p.sat > 0 || p.oks != 0 || p.tone != 0 || p.lut == 1 || p.cal > 0 || (p.conb6 && p.con > 0 && p.mode != 2); }
 
 static bool color_active() {
     const ColorParams& p = g_cp_eff;
@@ -952,8 +955,15 @@ static void process_px(const ColorParams& p, float c[3]) {
     if (p.cal > 0 && g_cal_ok) { cal_map(c); return; }
     if (p.mode != 2) {
         if (p.con > 0) {
+            if (p.conb6) {   // Bigme B6 Color 2.2.6 shader, verbatim
+                float lum = c[0] * 0.2126f + c[1] * 0.7152f + c[2] * 0.0722f;
+                float baseGamma = fmaxf(0.5f, 1.0f - p.con * 0.01f);
+                float a = baseGamma * 1.5f, adj = a + (baseGamma - a) * lum;
+                for (int k = 0; k < 3; k++) c[k] = clampf01(1.0f - powf(1.0f - c[k], adj));
+            } else {
             float g = 1.001f - p.con / 100.0f;
             for (int k = 0; k < 3; k++) c[k] = 1.0f - powf(1.0f - c[k], g);
+            }
         }
         if (p.bri > 0) {
             float g = 1.001f - p.bri / 100.0f;
@@ -1044,8 +1054,8 @@ static void build_tables() {
     }
     g_use3d = t->use3d; g_ctab = t->ctab; memcpy(g_c1d, t->c1d, sizeof(g_c1d));
     g_cp_built = p;
-    LOGI("colour tables: vivid=%d contrast=%d brightness=%d mode=%d levels=%d/%d ok_sat=%d(n%d) tone=%d lut=%d cal=%d%s gamut=%d lut_interp=%d path=%s (%" PRIu64 " ms)",
-         p.sat, p.con, p.bri, p.mode, p.lb, p.lw, p.oks, p.okn, p.tone, p.lut, p.cal, p.cal > 0 && !g_cal_ok ? "(not loaded)" : "", p.gamut, p.lint,
+    LOGI("colour tables: vivid=%d contrast=%d brightness=%d mode=%d levels=%d/%d ok_sat=%d(n%d) tone=%d lut=%d cal=%d%s gamut=%d lut_interp=%d conb6=%d path=%s (%" PRIu64 " ms)",
+         p.sat, p.con, p.bri, p.mode, p.lb, p.lw, p.oks, p.okn, p.tone, p.lut, p.cal, p.cal > 0 && !g_cal_ok ? "(not loaded)" : "", p.gamut, p.lint, p.conb6,
          g_use3d ? "3D-LUT" : "1D-curve", (now_ns() - t0) / 1000000);
 }
 
