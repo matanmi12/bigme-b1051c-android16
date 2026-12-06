@@ -7,6 +7,8 @@
     <uses-permission android:name="android.permission.WRITE_SECURE_SETTINGS" />
     <!-- "pictures from a folder" under /sdcard/Pictures; a single picked picture is copied into the app's own dir -->
     <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+    <!-- InKognito style: the page (no text) is also set as Android's lock wallpaper, so the lock screen after a wake shows it -->
+    <uses-permission android:name="android.permission.SET_WALLPAPER" />
     <!-- power while asleep (0.2.0): Wi-Fi state, and alarms that fire on time while the tablet sleeps (the grant is
          given with appops, as root, when an alarm is first armed) -->
     <uses-permission android:name="android.permission.ACCESS_WIFI_STATE" />
@@ -31,6 +33,10 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The less common settings (shutdown picture, power while asleep, background apps, settings file). -->
+        <activity android:name=".MoreActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|density|keyboardHidden" />
 
         <!-- Started by the ROM provisioning and by adb: clears Android 15's "stopped" state without a window and
              renders the first frame. -->

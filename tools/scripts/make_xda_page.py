@@ -47,7 +47,9 @@ def card(i, head, text):
             f'<button data-t="s{i}">Copy</button></div>{note}'
             f'<pre id="s{i}" dir="ltr">{html.escape(text)}</pre></section>')
 
-full = "\n\n".join(t.replace("\n\n@@SHOTS@@\n\n", "\n\n") for _, t in sections)
+# the marker can also end a section (after strip() there is no blank line behind it): drop both forms, or the
+# "whole post" text carries a literal @@SHOTS@@ line (seen in the beta 1 page, 2026-11-12)
+full = "\n\n".join(t.replace("\n\n@@SHOTS@@\n\n", "\n\n").replace("@@SHOTS@@", "").strip() for _, t in sections)
 cards = "\n".join(card(i, h, t) for i, (h, t) in enumerate(sections))
 page = f"""<!doctype html>
 <html lang="he" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">

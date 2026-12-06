@@ -6,14 +6,21 @@ InKognito is a custom Android 16 build for the **Bigme B1051C Pro**, the 10.3" K
 (MediaTek MT6877, Wi-Fi only). It puts a clean, current Android on the tablet and adds the e-ink layer a
 generic Android image is missing on this panel: e-ink refresh modes, color handling, pen and touch tuning,
 front light control and the magnetic cover. It also comes with a reading-first setup: KOReader, a simple
-launcher and Google Play (or, if you prefer, no Google at all).
+launcher and, if you want it, Google Play (added on your own computer, see below; the download has no Google files).
 
-> **This is InKognito 1.0** (`InKognito-B1051CPro-v1.0-20261128`), the first stable release.
+> **This is InKognito 1.1** (`InKognito-B1051CPro-v1.1-20261206`), the second stable release.
 > **Please note:** a fresh install from zero (data wipe) of this exact build has **not been re-tested**. The full
 > install path (install, first start, `restore-stock`) was last run on a real tablet on 2026-11-11 (alpha 7).
-> Updates from beta 1 and the developer's daily use over several weeks are the basis of this release. The
-> image without Google has not been run on a tablet either. The installer always backs up first; only install it
+> The update path of this exact build was not flash-tested either; the changes in it ran on the developer's
+> tablet as app and module updates. The Google apps download built into the installer (`--gapps`) has not been run on a
+> tablet. The image without Google has not been run on a tablet either. The installer always backs up first; only install it
 > if you are comfortable going back with that backup. See [KNOWN-ISSUES.md](KNOWN-ISSUES.md).
+>
+> The display module 0.1.60 in it (color tables loaded from files) was checked on one tablet only, as an update from 0.1.59: both tables loaded and the colors looked the same by eye. A clean install of v1.1 and `install --gapps` have not been tested.
+>
+> **Already running InKognito?** Display module 0.1.60 loads the stock color tables from files on the tablet. Without them
+> colors are paler until you run `python inkognito.py luts --backup <your backup folder> --push` once (details in
+> [INSTALL.md](INSTALL.md), section 11, and [CHANGELOG.md](CHANGELOG.md)).
 
 ---
 
@@ -44,7 +51,7 @@ launcher and Google Play (or, if you prefer, no Google at all).
 ### Look and feel
 - An InKognito theme for the notification shade and Quick Settings (light and dark), with cold/warm light
   sliders right in the shade.
-- **Lawnchair 15 Beta 3** as the home screen, with the InKognito icon pack (Bigme-style icons),
+- **Lawnchair 15 Beta 3** as the home screen, with the InKognito icon pack (our own icons),
   a transparent navigation row on the home screen and spray-paint style navigation buttons.
 - A patched Launcher3QuickStep with a Recents (stash) fix and a **Clear all** button that is there as soon as
   Recents opens, next to Screenshot and Split screen.
@@ -55,14 +62,16 @@ launcher and Google Play (or, if you prefer, no Google at all).
 ### Keyboard
 - **HeliBoard 4.2**, an open-source keyboard without internet permission, with an e-ink look: white keys with a
   black outline, no key pop-ups, light and dark.
-- **Swipe typing** in the download with Google (it uses Google's swipe library from MindTheGapps).
+- **Swipe typing** when you add the Google apps (it uses Google's swipe library, taken from the MindTheGapps download the installer fetches).
 - It follows your system languages. A Hebrew dictionary is included (HeliBoard has none built in).
 - Handwriting is not part of it: install Gboard from the Play Store if you want it.
 
 ### Apps and services
 - **KOReader 2026.07.1** with Bigme e-ink patches, plus the derainbowify and ZenOS UI plugins.
-- **MindTheGapps 16 core** (Google Play services, Play Store, Google Services Framework) and the
-  **Google Setup Wizard**, or a second system image without any Google apps.
+- **Google apps, optional and not in the download:** `python inkognito.py install --gapps` (or `gapps` later)
+  fetches **MindTheGapps 16** from its official release page, checks its SHA-256 and builds the module on your computer:
+  Google Play services, Play Store, Google Services Framework and the **Google Setup Wizard**. Without it you get
+  Android's own setup and no Google at all.
 - **InKognito Setup**: after the first setup, switch off the parts you don't want (KOReader, Lawnchair, the icon
   pack) and they are removed.
 - **Magisk 30.7** (root).
@@ -97,8 +106,8 @@ _Screenshots will be added here._
 
 | File | What it is |
 |---|---|
-| `system.img` | TrebleDroid Android 16 GSI (`android_16.0.0_r1`, `ci-20250617`, arm64 bvS userdebug) with the InKognito layer and Google Play built in. Written to `system_<slot>` inside `super`. |
-| `system-nogapps.img` | The same without any Google apps or services. |
+| `system.img` | TrebleDroid Android 16 GSI (`android_16.0.0_r1`, `ci-20250617`, arm64 bvS userdebug) with the InKognito layer. It contains no Google apps or services. Written to `system_<slot>` inside `super`. |
+| `gapps-module/` | Our own skeleton of the Google apps module (module scripts, properties, no Google file). `inkognito.py` fills it from the MindTheGapps download on your computer. |
 | `kit/` | InKognito's own parts for the boot image (Magisk 30.7 files, the charging-screen setting) and the boot logo pictures. |
 | `inkognito.py` | The installer (install, update, restore-stock, backup, prepare). Python, standard library only. |
 | `flash-inkognito.sh`, `flash-inkognito.bat` | Short front ends for macOS/Linux and Windows. |

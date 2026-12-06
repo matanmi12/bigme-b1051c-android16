@@ -48,10 +48,9 @@ final class ShadeStyler implements ViewTreeObserver.OnPreDrawListener {
     static final int BUILD = Build.CODE;
     static final String KEY_THEME = "b1051c_shade_theme";
     static final String KEY_STROKE = "b1051c_shade_stroke";
-    /** Lock screen (ROADMAP wave 3 §7, owner 2026-10-21): SystemUI's ScrimController keeps a 20 % black scrim over the
-     *  wallpaper on the keyguard, which turned the cream wallpaper light grey. 0 = Android's scrim, 1 = none (the
-     *  wallpaper as it is; default), 2 = the page colour (cream / black) opaque. Never touches the bouncer. */
-    static final String KEY_LOCK = "b1051c_lock_scrim";
+    // Lock screen (ROADMAP wave 3 §7, owner 2026-10-21): SystemUI's ScrimController keeps a 20 % black scrim over the
+    // wallpaper on the keyguard, which turned the cream wallpaper light grey. Since 0.4.11 the bare lock screen
+    // always gets no scrim (the old setting b1051c_lock_scrim is ignored). Never touches the bouncer.
 
     private static final String[] TILE_FIELDS = {"colorActive", "colorInactive", "colorUnavailable",
             "colorLabelActive", "colorLabelInactive", "colorLabelUnavailable", "colorSecondaryLabelActive",
@@ -75,7 +74,7 @@ final class ShadeStyler implements ViewTreeObserver.OnPreDrawListener {
     float stroke;
     /** InKognito colours in effect (palette setting on and a style mode). */
     boolean inkPalette;
-    private int pref, strokePref = -1, palettePref = 1, lockPref = 1, lockStyle = 1;
+    private int pref, strokePref = -1, palettePref = 1, lockStyle = 1;
     private final LockStyler lock;
     private final android.app.KeyguardManager keyguardManager;
     private boolean keyguardLocked;
@@ -138,7 +137,6 @@ final class ShadeStyler implements ViewTreeObserver.OnPreDrawListener {
         cr.registerContentObserver(Settings.Secure.getUriFor(Palette.KEY), false, obs);
         cr.registerContentObserver(Settings.Secure.getUriFor(Palette.KEY_TUNE_LIGHT), false, obs);
         cr.registerContentObserver(Settings.Secure.getUriFor(Palette.KEY_TUNE_DARK), false, obs);
-        cr.registerContentObserver(Settings.Secure.getUriFor(KEY_LOCK), false, obs);
         cr.registerContentObserver(Settings.Secure.getUriFor(LockStyler.KEY), false, obs);
         cr.registerContentObserver(Settings.Secure.getUriFor(TileTaps.KEY), false, obs);
         root.getViewTreeObserver().addOnPreDrawListener(this);
@@ -168,7 +166,6 @@ final class ShadeStyler implements ViewTreeObserver.OnPreDrawListener {
         try {
             pref = Settings.Secure.getInt(cr, KEY_THEME, 0);
             strokePref = Settings.Secure.getInt(cr, KEY_STROKE, -1);
-            lockPref = Settings.Secure.getInt(cr, KEY_LOCK, 1);
             lockStyle = Settings.Secure.getInt(cr, LockStyler.KEY, 1);
             boolean tf = Settings.Secure.getInt(cr, TileTaps.KEY, 1) != 0;
             if (!tf && tapFix) taps.detachAll();
@@ -237,9 +234,9 @@ final class ShadeStyler implements ViewTreeObserver.OnPreDrawListener {
             // its own scrim so the wallpaper/clock look is untouched
             boolean shadeOpen = onScreen(root.findViewById(idQsPanel)) || onScreen(root.findViewById(idQqsPanel));
             int behind = shadeOpen && mode != 0 ? SCRIM_PAGE : SCRIM_NONE;
-            // the bare lock screen: no 20 % grey over the wallpaper (or the page colour), never on the bouncer
+            // the bare lock screen: no 20 % grey over the wallpaper, never on the bouncer
             boolean bareLock = !shadeOpen && mode != 0 && keyguardLocked() && !onScreen(root.findViewById(idBouncer));
-            if (bareLock && lockPref != 0) behind = lockPref == 2 ? SCRIM_PAGE : SCRIM_CLEAR;
+            if (bareLock) behind = SCRIM_CLEAR;
             styleScrim(root.findViewById(idScrimBehind), behind);
             styleScrim(root.findViewById(idScrimNotif), shadeOpen && mode != 0 ? SCRIM_PAGE : SCRIM_NONE);
             if (lock != null) lock.frame(bareLock && lockStyle != 0, tok);

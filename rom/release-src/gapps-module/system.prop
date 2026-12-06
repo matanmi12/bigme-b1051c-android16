@@ -1,0 +1,7 @@
+# b1051c-gapps (InKognito ROM build): Google Setup Wizard properties, loaded by Magisk before zygote.
+# Setup can be skipped (Google sign-in and network are optional). The GSI already sets this; restated on purpose.
+ro.setupwizard.mode=OPTIONAL
+# Non-Pixel ("baseline") Setup Wizard flow, as on GMS partner devices.
+setupwizard.feature.baseline_setupwizard_enabled=true
+# Light Setup Wizard theme (readable on e-ink, independent of the night mode at first boot).
+setupwizard.theme=glif_v4_light

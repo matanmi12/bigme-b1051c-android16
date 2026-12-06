@@ -1,17 +1,18 @@
 #!/usr/bin/env python3
-"""Build one RRO per app that replaces its launcher icon with a Bigme icon (roadmap: Bigme icons, 2026-10-18).
+"""Build one RRO per app that replaces its launcher icon with an icon of the InKognito set (work/icons-inkognito-min; since
+2026-11-28 never a Bigme drawing, see guard()). Originally "Bigme icons", 2026-10-18.
 
 For each target APK: read the icon resources the launcher can use (application icon/roundIcon and those of
 LAUNCHER activities/aliases), find every configuration they exist in, and override each one with an
-adaptive icon: white background + the Bigme vector scaled to 70 of the 72 visible dp (its own squircle ring
-then sits just inside the launcher's icon mask). PNG-only Bigme icons are inset the same way.
+adaptive icon: white background + the set's vector scaled to 70 of the 72 visible dp (its own squircle ring
+then sits just inside the launcher's icon mask). PNG-only icons are inset the same way.
 
   build_icon_overlays.py --choices choices.json --apks DIR --out DIR --key K.pk8 --cert C.x509.pem [--runtime]
 
-choices.json: {"<package>": "<path to Bigme icon .xml or .png>"}; DIR/<package>.apk = the installed APK.
+choices.json: {"<package>": "<path to the set icon .xml or .png>"}; DIR/<package>.apk = the installed APK.
 Default output = static overlays for a Magisk module (/system/product/overlay); --runtime = mutable overlays
 to install in /data (only allowed when signed with the target's certificate).
-Bigme icons are proprietary: keep the output out of the public repo (see work/icons-bigme/README.txt).
+The icons are our own artwork (MIT); the output may be staged. Inputs under work/icons-bigme are refused.
 """
 import argparse, json, os, re, shutil, subprocess, sys
 
@@ -20,6 +21,17 @@ BT = SDK + "/build-tools/36.0.0"
 AJ = SDK + "/platforms/android-35/android.jar"
 AAPT2 = BT + "/aapt2"
 VISIBLE, LAYER, ICON = 72.0, 108.0, 70.0   # adaptive icon geometry (dp)
+
+
+CAL = "com.google.android.calendar"
+FORBIDDEN = "/work/icons-bigme"
+
+
+def guard(path):
+    """The icon set is work/icons-inkognito-min only: refuse any input under work/icons-bigme (Bigme's proprietary art)."""
+    if FORBIDDEN in os.path.realpath(path) + "/" or FORBIDDEN in os.path.abspath(path) + "/":
+        sys.exit("refusing input under work/icons-bigme: " + path)
+    return path
 
 
 def run(*a):
@@ -95,7 +107,7 @@ def dynamic_icon_arrays(apk):
 
 
 def foreground_xml(src):
-    """The Bigme icon as a 108dp foreground layer, scaled to ICON dp and centred."""
+    """The set icon as a 108dp foreground layer, scaled to ICON dp and centred."""
     off = (LAYER - ICON) / 2
     if src.endswith(".png"):
         pct = off / LAYER * 100
@@ -120,7 +132,7 @@ ADAPTIVE = ('<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/an
             '</adaptive-icon>\n')
 
 
-def build(pkg, src, apk, out, key, cert, runtime):
+def build(pkg, src, apk, out, key, cert, runtime, days=None):
     ids = launcher_icon_ids(apk)
     res = resources(apk)
     # An RRO can't help when (a) the target declares <overlayable> (only listed resources may be overlaid;
@@ -143,6 +155,12 @@ def build(pkg, src, apk, out, key, cert, runtime):
     targets = [res[i] for i in sorted(follow_refs(res, ids)) if res[i][0] in ("drawable", "mipmap")]
     if not targets:
         print(f"{pkg}: no launcher icon resource found — skipped"); return None
+    return emit(pkg, src, targets, dynamic_icon_arrays(apk), out, key, cert, runtime, days if pkg == CAL else None)
+
+
+def emit(pkg, src, targets, dyn, out, key, cert, runtime, days=None):
+    """Write + build + sign the RRO. targets = [(type, name, [config, ...])] of launcher icon resources, dyn = {array: size},
+    days = optional {1..31: icon file} (dated calendar icons: each array slot gets its own day drawable)."""
     work = os.path.join(out, "src", pkg)
     shutil.rmtree(work, ignore_errors=True)
     os.makedirs(os.path.join(work, "res", "drawable"))
@@ -159,13 +177,18 @@ def build(pkg, src, apk, out, key, cert, runtime):
             d = os.path.join(work, "res", typ + "-" + cfg)
             os.makedirs(d, exist_ok=True)
             open(os.path.join(d, name + ".xml"), "w").write(ADAPTIVE)
-    dyn = dynamic_icon_arrays(apk)
     if dyn:
         os.makedirs(os.path.join(work, "res", "values"), exist_ok=True)
         os.makedirs(os.path.join(work, "res", "drawable-v26"), exist_ok=True)
         open(os.path.join(work, "res", "drawable-v26", "b1051c_icon.xml"), "w").write(ADAPTIVE)
+        item = lambda i: "<item>@drawable/b1051c_icon_d%d</item>" % (i + 1) if days else "<item>@drawable/b1051c_icon</item>"
+        if days:
+            for d, f in sorted(days.items()):
+                open(os.path.join(work, "res", "drawable", "b1051c_icon_d%d_fg.xml" % d), "w").write(foreground_xml(f))
+                open(os.path.join(work, "res", "drawable-v26", "b1051c_icon_d%d.xml" % d), "w").write(
+                    ADAPTIVE.replace("b1051c_icon_fg", "b1051c_icon_d%d_fg" % d))
         open(os.path.join(work, "res", "values", "b1051c_dynamic_icons.xml"), "w").write(
-            "<resources>\n" + "".join('  <array name="%s">%s</array>\n' % (n, "".join("<item>@drawable/b1051c_icon</item>" for _ in range(k)))
+            "<resources>\n" + "".join('  <array name="%s">%s</array>\n' % (n, "".join(item(i) for i in range(k)))
                                        for n, k in sorted(dyn.items())) + "</resources>\n")
         targets = targets + [("array", n, ["dynamic x%d" % k]) for n, k in sorted(dyn.items())]
     opkg = "org.b1051c.icon." + re.sub(r"[^A-Za-z0-9_.]", "_", pkg)
@@ -192,14 +215,17 @@ def main():
     ap.add_argument("--choices", required=True); ap.add_argument("--apks", required=True)
     ap.add_argument("--out", required=True); ap.add_argument("--key", required=True); ap.add_argument("--cert", required=True)
     ap.add_argument("--runtime", action="store_true")
+    ap.add_argument("--days", help="dir with cal_1..31.xml: dated icons for the Google Calendar dynamic-icon arrays")
     a = ap.parse_args()
     os.makedirs(a.out, exist_ok=True)
     choices = json.load(open(a.choices))
+    days = {n: guard(os.path.join(a.days, "cal_%d.xml" % n)) for n in range(1, 32)} if a.days else None
     built = []
     for pkg, src in sorted(choices.items()):
+        guard(src)
         apk = os.path.join(a.apks, pkg + ".apk")
         if not os.path.exists(apk): print(f"{pkg}: not installed (no APK) — skipped"); continue
-        r = build(pkg, src, apk, a.out, a.key, a.cert, a.runtime)
+        r = build(pkg, src, apk, a.out, a.key, a.cert, a.runtime, days)
         if r: built.append(r)
     print(f"built {len(built)} overlay(s) in {a.out}")
 

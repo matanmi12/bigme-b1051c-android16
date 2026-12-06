@@ -32,7 +32,7 @@ public class SleepReceiver extends BroadcastReceiver {
         new Thread(() -> {
             android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
             try {
-                if (sleep) { Power.onSleep(app); return; }
+                if (sleep) { Power.onSleep(app); Renderer.applyPendingLockWallpaper(app); return; }
                 if (wake) Power.onWake(app);
                 if (Intent.ACTION_BOOT_COMPLETED.equals(a)) Power.onBoot(app);
                 if (cover) {

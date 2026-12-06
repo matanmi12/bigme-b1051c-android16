@@ -11,7 +11,7 @@ public class TileText extends TileService {
         Object own = Tiles.foregroundField(this, Profiles.F_BLACK);
         String note = own == null ? null : Tiles.foregroundName(this) + " keeps its own text setting (" + own
                 + "). This choice is for all other apps.";
-        Tiles.choose(this, "Darker text", note, Eink.TEXT_NAMES, Eink.stepIndex(Eink.TEXT_VALUES, current()), i -> {
+        Tiles.choose(this, "Darker text", note, Eink.TEXT_TITLES, Eink.TEXT_SUBS, Eink.stepIndex(Eink.TEXT_VALUES, current()), i -> {
             Eink.prefs(this).edit().putInt("level_black", Eink.TEXT_VALUES[i]).apply();
             Profiles.apply(this, AppProfileService.currentPackage(), false);
             update();

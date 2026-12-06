@@ -1,0 +1,6 @@
+id=b1051c-gapps
+name=Minimal Google apps (MindTheGapps subset) + Google Setup Wizard
+version=16.0.0-arm64-20260915-local1
+versionCode=5
+author=matanmi12
+description=Built on your own computer by inkognito.py from the MindTheGapps release you downloaded from its official site (nothing from Google is in the InKognito download). Google Play services, Google Services Framework, Google Play Store, Google Setup Wizard, Android Switch (GoogleRestore), their privapp/default-permissions/sysconfig XMLs, the MTG GmsOverlay and GmsSettingsProviderOverlay, and MindTheGapps' libjni_latinimegoogle.so (gesture typing for the HeliBoard keyboard). Subset of MindTheGapps-16.0.0-arm64-20260915_222150 (github.com/MindTheGapps/16.0.0-arm64). No Google launcher. Hides AOSP Provision while active. Disable: touch /data/adb/modules/b1051c-gapps/disable

@@ -11,10 +11,16 @@ public class TileColour extends TileService {
         String own = Tiles.foregroundPreset(this), note = null;
         if (own != null) note = Tiles.foregroundName(this) + " keeps its own colors (" + own
                 + "). This choice is for all other apps.";
-        Tiles.choose(this, "Color", note, Eink.PROFILE_NAMES, current(), i -> {
+        Tiles.choose(this, "Color", note, Eink.PROFILE_NAMES, presetSubs(), current(), i -> {
             Eink.selectProfile(this, i);
             update();
         });
+    }
+
+    private static String[] presetSubs() {
+        String[] s = new String[Eink.PROFILE_NAMES.length];
+        for (int i = 0; i < s.length; i++) s[i] = Eink.presetSub(i);
+        return s;
     }
 
     private int current() { return Eink.clamp(Eink.prefs(this).getInt("profile", 0), 0, Eink.PROFILE_NAMES.length - 1); }

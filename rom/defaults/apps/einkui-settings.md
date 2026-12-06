@@ -15,8 +15,8 @@ so a fresh device needs **no** `b1051c_*` key set for the ROM look. Live values 
 | `b1051c_shade_debug` | int | ShadeStyler.debug | `0` | unset | **never set** (1 = verbose view log) |
 | `b1051c_fl_cold` | int, raw 0..222 | LightSliders (observer) | `0` | `0` (light switched off for the night: owner state) | **do not seed**: E-Ink Control publishes it |
 | `b1051c_fl_warm` | int, raw 0..222 | LightSliders (observer) | `0` | `0` (owner state) | **do not seed** |
-| `b1051c_lock_style` | int | LockStyler (0.4.6+) | `1` = InKognito lock screen (Lilita One clock, own date line, corner shortcut hidden); `0` = Android's | unset (= 1) | **do not set** |
-| `b1051c_lock_scrim` | int | ShadeStyler (0.4.3+) | `1` = nothing over the wallpaper; `2` = the page colour; `0` = Android's 20 % shade | `1` (set by the owner's app, = default) | **do not set** |
+| `b1051c_lock_style` | int | LockStyler (0.4.6+) | `1` = InKognito lock screen (Lilita One clock, own date line, corner shortcut hidden; since 0.4.11 the small clock is 64 px and the date line 34 px on the 1860 px page, anchored at 332,53 like the Lock & Sleep picture, both with a 6 px page-color outline); `0` = Android's | unset (= 1) | **do not set** |
+| `b1051c_lock_scrim` | int | ShadeStyler (0.4.3+; **ignored since 0.4.11**) | formerly `1` = nothing over the wallpaper, `2` = page color, `0` = Android's 20 % shade. Now the bare lock screen always gets no scrim, whatever the value | `1` | **do not set** |
 
 ## Notes for the integrator
 

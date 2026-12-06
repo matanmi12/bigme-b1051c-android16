@@ -1,5 +1,5 @@
 {
- "version": "InKognito-B1051CPro-v1.0-20261128",
+ "version": "InKognito-B1051CPro-v1.1-20261206",
  "entries": [
   {
    "dest": "magisk/magisk",
@@ -62,9 +62,9 @@
    "note": "= live /data/adb/magisk/stub.apk"
   },
   {
-   "dest": "modules/10-b1051c-eink-compat-v0.1.57.zip",
-   "src": "work/module/b1051c-eink-compat-v0.1.57.zip",
-   "sha256": "7dbf4c77bf4d92bc"
+   "dest": "modules/10-b1051c-eink-compat-v0.1.60.zip",
+   "src": "work/module/b1051c-eink-compat-v0.1.60.zip",
+   "sha256": "f5301fc9aa101616"
   },
   {
    "dest": "modules/20-b1051c-launcher3-v0.2.7.zip",
@@ -82,16 +82,10 @@
    "sha256": "ddcb9b82d7436272"
   },
   {
-   "dest": "modules/50-b1051c-icons-v0.1.9-rom1.zip",
-   "src": "work/rom/modules/b1051c-icons-v0.1.9-rom1.zip",
-   "sha256": "c5305bf7472f7b7b",
-   "note": "ROM variant: 0.1.9 without the overlays for apps the developer installed for themselves"
-  },
-  {
-   "dest": "modules/60-b1051c-gapps-suw3.zip",
-   "src": "work/rom/modules/b1051c-gapps-suw3.zip",
-   "note": "suw2 + MindTheGapps libjni_latinimegoogle.so (gesture typing library for HeliBoard); left out of the no-Google image",
-   "sha256": "8713bbf7d6715146"
+   "dest": "modules/50-b1051c-icons-v0.1.10-rom1.zip",
+   "src": "work/rom/modules/b1051c-icons-v0.1.10-rom1.zip",
+   "sha256": "643179515719055c",
+   "note": "ROM variant 0.1.10: InKognito own-artwork icon set (update-icons.py --rom-offline), no overlays for apps the developer installed for themselves"
   },
   {
    "dest": "modules/70-b1051c-heliboard-v0.2.1.zip",
@@ -106,19 +100,19 @@
   },
   {
    "dest": "apps/org.b1051c.einkctl.apk",
-   "src": "work/app/einkctl-0.15.26.apk",
-   "sha256": "8590243bcd73db59"
+   "src": "work/app/einkctl-0.16.0.apk",
+   "sha256": "42dc3b9afe1f9b92"
   },
   {
    "dest": "apps/org.b1051c.einkui.apk",
-   "src": "work/app/einkui-0.4.10.apk",
-   "sha256": "cb4ff334775ac3e7"
+   "src": "work/app/einkui-0.4.11.apk",
+   "sha256": "61be8cd88800bcd9"
   },
   {
    "dest": "apps/org.b1051c.sleep.apk",
-   "src": "work/app/sleep-0.2.6.apk",
-   "sha256": "9d188f250b617857",
-   "note": "Lock & Sleep: lock-screen look, sleep picture (shim standby frame, time of sleep, KOReader cover), shutdown picture choice, power while asleep (Wi-Fi, power-off), apps kept out of the background, settings file"
+   "src": "work/app/sleep-0.3.3.apk",
+   "sha256": "d92a0c4b5f77f08b",
+   "note": "Lock & Sleep: lock picture (InKognito picture / folder / KOReader cover with date, battery, time of sleep, or Android's lock screen), lock screen notifications, screen timeout, shutdown picture choice, power while asleep (Wi-Fi, power-off), apps kept out of the background, settings file"
   },
   {
    "dest": "apps/org.b1051c.overlay.launcher.apk",
@@ -127,8 +121,8 @@
   },
   {
    "dest": "apps/org.b1051c.iconpack.apk",
-   "src": "work/icons-bigme/iconpack/BigmeIconPack-rom-beta1.apk",
-   "sha256": "374920dcf990ed3f",
+   "src": "work/rom/iconpack/InKognitoIconPack-rom-20261128-lc.apk",
+   "sha256": "038dd25035b280a7",
    "note": "ROM pack (build-iconpack.py --rom): system + ROM apps and a fixed list of widely used apps; never built from user-installed apps"
   },
   {

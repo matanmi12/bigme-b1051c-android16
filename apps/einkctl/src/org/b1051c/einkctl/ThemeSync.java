@@ -299,7 +299,10 @@ final class ThemeSync {
         // from the wallpaper unless color_source is "preset" (also with the setting empty or without color_source)
         String m = monetSource();
         if (!"preset".equals(m)) Log.w(T, "theme sync: Monet source " + m + " (not pinned); this set may re-seed the system colors");
-        if (!Eink.setWallpaper(c, name, "both")) return false;
+        // InKognito lock style: Lock & Sleep owns the lock wallpaper (the same picture as the sleep frame) and
+        // re-renders on the THEME relay, so only the home wallpaper is set here (unset b1051c_lock_style = 1)
+        boolean lockOwned = android.provider.Settings.Secure.getInt(c.getContentResolver(), "b1051c_lock_style", 1) == 1;
+        if (!Eink.setWallpaper(c, name, lockOwned ? "home" : "both")) return false;
         p.edit().putString(S_WP_NAME, name).putInt(S_WP_ID, wallpaperId(c)).apply();
         return true;
     }

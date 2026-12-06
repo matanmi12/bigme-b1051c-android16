@@ -47,6 +47,45 @@ sp vendor.debug.hwc.shim.scroll_clean 2
 # system, vendor domain; sepolicy.rule) only reads it. Pre-created so the labels are right from the first boot.
 mkdir -p /data/vendor/b1051c/sleep && chown root:root /data/vendor/b1051c /data/vendor/b1051c/sleep \
   && chmod 0755 /data/vendor/b1051c /data/vendor/b1051c/sleep && restorecon -R /data/vendor/b1051c 2>/dev/null
+# Stock color LUTs g_c001 / g_c002 (Bigme's data: NOT shipped in this module, never published). The installer
+# (inkognito.py luts --push) puts them on the tablet from the user's own firmware: adb pushes them to the drop box
+# below, this step checks them (size + SHA-256 of the tested firmware B1051C_R_4.9.0), keeps a private copy in
+# /data/adb/b1051c/lut (survives module updates and ROM updates) and installs them for the composer, which reads
+# /data/vendor/b1051c/color/g_c00N.rgb (vendor_data_file, readable by the composer: sepolicy.rule). Missing or wrong
+# files are not an error: the shim skips the stock-LUT stage and logs one warning (the colors are a little less saturated).
+# Test hook: LUT_ROOT=<dir> prefixes every path (host test, dev-tests/test_lut_module.py).
+LUT_ROOT=${LUT_ROOT:-}
+LUT_DROP=$LUT_ROOT/data/local/tmp/b1051c-lut; LUT_KEEP=$LUT_ROOT/data/adb/b1051c/lut; LUT_DST=$LUT_ROOT/data/vendor/b1051c/color
+lut_ok() {   # file, expected sha256: exactly 786432 bytes and the right hash
+  [ -f "$1" ] && [ "$(wc -c < "$1" 2>/dev/null | tr -d ' ')" = 786432 ] && [ "$(sha256sum "$1" 2>/dev/null | cut -c1-64)" = "$2" ]
+}
+lut_install() {
+  mkdir -p "$LUT_DST" "$LUT_KEEP" 2>/dev/null
+  chown root:root "$LUT_ROOT/data/vendor/b1051c" "$LUT_DST" 2>/dev/null; chmod 0755 "$LUT_DST" 2>/dev/null; chmod 0700 "$LUT_KEEP" 2>/dev/null
+  have=0
+  for n in 1 2; do
+    case $n in 1) want=b618749fb44c40ec6c389055987e7f8401720c902bbcdad4db5c41343dfa8a8f;; 2) want=e71c4c8fc34b66a41f3123e53cd332a86a1ce177089d39ae1614808741a37ebb;; esac
+    f=g_c00$n.rgb
+    if [ -f "$LUT_DROP/$f" ]; then       # a new copy from the installer: only a verified file replaces the kept one
+      if lut_ok "$LUT_DROP/$f" $want; then cp "$LUT_DROP/$f" "$LUT_KEEP/$f.new" && mv "$LUT_KEEP/$f.new" "$LUT_KEEP/$f" \
+        && log -t b1051c-compat "color LUT $f: installed from the drop box"
+      else log -t b1051c-compat "color LUT $f in the drop box is not the stock B1051C_R_4.9.0 table: ignored"; fi
+      rm -f "$LUT_DROP/$f"
+    fi
+    if lut_ok "$LUT_KEEP/$f" $want; then
+      lut_ok "$LUT_DST/$f" $want || { cp "$LUT_KEEP/$f" "$LUT_DST/$f.new" && mv "$LUT_DST/$f.new" "$LUT_DST/$f"; }
+      chown root:root "$LUT_DST/$f" 2>/dev/null; chmod 0644 "$LUT_DST/$f" 2>/dev/null
+      have=$((have+1))
+    else
+      rm -f "$LUT_DST/$f"                # never leave a wrong file where the composer reads it
+    fi
+  done
+  rmdir "$LUT_DROP" 2>/dev/null
+  restorecon -R "$LUT_DST" 2>/dev/null
+  [ $have = 2 ] || log -t b1051c-compat "color LUTs: $have of 2 present; stock-LUT stage skipped (send them with: python inkognito.py luts --push)"
+}
+lut_install
+
 # Boot display (2026-10-19 boot captures, research/phase-c/20261019-140815-boot-capture):
 #  - SurfaceFlinger reads the phh backpressure switches once, at start; service.sh set them only after boot, so the
 #    boot SF always ran with backpressure (= the Mali wedge; "one SF restart clears it" was the restart reading them).

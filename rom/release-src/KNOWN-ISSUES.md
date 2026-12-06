@@ -1,20 +1,26 @@
-# Known issues: InKognito 1.0
+# Known issues: InKognito 1.1
 
-Release `InKognito-B1051CPro-v1.0-20261128`. This list will change as testers report back.
+Release `InKognito-B1051CPro-v1.1-20261206`. This list will change as testers report back.
 
 ## Status of this release
 
 - **A fresh install from zero (data wipe) of this exact build has not been re-tested; the full install path was
-  last tested on 2026-11-11 (alpha 7). Updates from beta 1 and the owner's daily use over several weeks are the
-  basis of this release.** On 2026-11-11 a full install (with the data erase), its first start with Google setup
-  and InKognito Setup, and `restore-stock` were run on a real tablet (the developer's), and the problems that
-  run found were fixed afterwards. `update` has run on a real tablet with alpha 5, alpha 6, alpha 7 (not
-  published), beta 1 and this release's changes (the developer has used them daily for several weeks). The fix
-  for the first start of a fresh install has not been confirmed on a second clean install, which is why the
-  restart after setup is still asked for. The installer always backs up first; keep that backup.
-- **Not yet run on a tablet:** the image without Google (`system-nogapps.img`, Android's own setup instead of
-  Google's), and a tablet whose bootloader is already stuck on the hidden dm-verity warning (see "Hidden
+  last tested on 2026-11-11 (alpha 7). The update path (`update`, flashing this exact build) was not flash-tested
+  either.** The changes in this release ran on the developer's tablet as app and module updates (E-Ink Control
+  0.16.0 was checked there as an app update); they were not run as a flashed image. On 2026-11-11 a full install
+  (with the data erase), its first start with Google setup and InKognito Setup, and `restore-stock` were run on a
+  real tablet (the developer's), and the problems that run found were fixed afterwards. `update` has run on a
+  real tablet with alpha 5, alpha 6, alpha 7 (not published), beta 1 and the 1.0 changes. The fix for the first
+  start of a fresh install has not been confirmed on a second clean install, which is why the restart after
+  setup is still asked for. The installer always backs up first; keep that backup.
+- **Not yet run on a tablet:** the install without Google (Android's own setup instead of
+  Google's) of this exact build, and `gapps` on a started tablet, and a tablet whose bootloader is already stuck on the hidden dm-verity warning (see "Hidden
   power-off warning" below).
+- **Not tested:** a clean install of this exact build; `install --gapps`; the color tables from files with a clean install of this build. Display module 0.1.60 was checked on one tablet only, as an update from 0.1.59 (2026-12-06): both tables loaded, same look by eye. The `install --gapps` path has not been tested.
+- **Existing tablets and the color tables.** Display module 0.1.60 loads the stock color tables from files that you send once
+  with `python inkognito.py luts --backup <folder> --push` (INSTALL.md, section 11). Until then colors are paler
+  (the stock-table step is skipped). The command needs the backup folder of your first `install`, a stock system image or the stock
+  table files, adb, and one restart.
 - The installer is also run end to end against a simulated tablet before every release: a disk image laid out
   like the B1051C Pro and filled from a stock 4.9.0 backup, with a stand-in for mtkclient.
 - The boot image the installer builds holds the same kernel, device tree and ramdisk contents as the one on the
@@ -68,9 +74,10 @@ Release `InKognito-B1051CPro-v1.0-20261128`. This list will change as testers re
 
 ## Keyboard
 
-- **Swipe typing only in the download with Google.** HeliBoard has no swipe library of its own; the one it uses
-  is Google's and comes with the Google apps. In the download without Google there is no swipe typing unless
-  you load a library yourself in HeliBoard's settings.
+- **Swipe typing only with the Google apps added.** HeliBoard has no swipe library of its own; the one it uses
+  is Google's (`libjni_latinimegoogle.so`) and is part of the MindTheGapps download that `install --gapps` /
+  `gapps` fetches. Without the Google apps there is no swipe typing unless you load a library yourself in
+  HeliBoard's settings.
 - **No handwriting.** Install Gboard from the Play Store if you want handwriting.
 - **No word suggestions in some text fields.** Fields that ask the keyboard for no suggestions get none. The
   search field in Settings is one of them. Try a normal text field before you assume a problem.
@@ -84,11 +91,18 @@ Release `InKognito-B1051CPro-v1.0-20261128`. This list will change as testers re
 
 ## Google
 
-- **Not Play Protect certified** (`system.img`). InKognito is based on a GSI. If Google sign-in or the Play Store complains,
+- **Not Play Protect certified** (with the Google apps added). InKognito is based on a GSI. If Google sign-in or the Play Store complains,
   register the tablet's GSF Android ID at <https://www.google.com/android/uncertified>. You can skip sign-in
   during setup and do it later.
-- Only the MindTheGapps core (Play services, Play Store, Google Services Framework) and the Google Setup
-  Wizard are included. Install other Google or Amazon apps from the Play Store.
+- The Google apps are not in the download: `install --gapps` / `gapps` downloads MindTheGapps from its official
+  release page (about 490 MB; needs internet) and builds the module on your computer. If the download or its
+  SHA-256 check fails, nothing is changed on the tablet and you can install without Google and add it later.
+  Only the MindTheGapps core (Play services, Play Store, Google Services Framework) and the Google Setup
+  Wizard are used. Install other Google or Amazon apps from the Play Store.
+- **Adding Google apps after Android's setup is finished** does not show Google setup unless you pass
+  `--reopen-setup`; add the account in Settings instead. The path with `gapps` on a started tablet has not yet been
+  run on real hardware (only its steps against a mock); the module itself is byte-for-byte the one earlier releases
+  carried.
 
 ## Security
 

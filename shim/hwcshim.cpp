@@ -80,6 +80,7 @@
 //   Time of sleep (Lock & Sleep 0.2.0; module 0.1.48): clock.bin next to the frame holds the app's glyphs for
 //   "0-9 : AM PM" and an empty box of the frame; the shim writes the local time into that box at OFF.
 //   vendor.debug.hwc.shim.standby_clock  1 (default) -> draw it; 0 = leave the box empty
+//   (module 0.1.59: clock.bin may be "B1SLPCK2": the time is drawn with the same glow + outline as the text before it)
 //
 // No STL, no libc++: the only DT_NEEDED are liblog, libdl, libc.
 
@@ -108,7 +109,12 @@
 #include <math.h>
 #include <linux/dma-buf.h>
 
-#include "lut_data.h"   // stock Bigme 3D LUTs g_c001 / g_c002 (colour pipeline)
+// The stock Bigme 3D LUTs g_c001 / g_c002 are NOT compiled in (2026-11-28): they are read at run time from
+// /data/vendor/b1051c/color/g_c00{1,2}.rgb, which the installer / module provide from the user's own firmware
+// (research/phase-d/color/LUT-AT-INSTALL.md). Without them the stock-LUT stage is skipped.
+#ifdef B1051C_LUT_DATA_LINKED
+#error "lut_data.h must not be part of the shipped shim: the LUTs are loaded from files"
+#endif
 
 #define TAG "hwcshim"
 #define LOGI(...) __android_log_print(ANDROID_LOG_INFO, TAG, __VA_ARGS__)
@@ -454,7 +460,9 @@ static Standby g_standby;           // under g_standby_lock
 // glyph table, 8-bit coverage per glyph (box height, page orientation). At OFF the shim writes the local time into
 // the box, from the frame's own pixels under it (saved at load), so each sleep starts from a clean box.
 #define CLOCK_MAGIC "B1SLPCK1"
+#define CLOCK2_MAGIC "B1SLPCK2"
 #define CLOCK_MAX_GLYPHS 16
+#define CLOCK_FILE_MAX (2u << 20)
 struct ClockHdr {
     char magic[8]; uint32_t seq;   // the frame counter this file belongs to
     uint32_t flags;                // bit 0: 24-hour; bit 1: rot 90 (else SurfaceFlinger's ROT_270)
@@ -466,9 +474,29 @@ struct ClockHdr {
 struct ClockGlyph { uint8_t ch, pad[3]; int32_t adv_q6, left, w; };   // advance in 1/64 px; bitmap x = pen + left
 static_assert(sizeof(ClockHdr) == 64, "clock.bin header");
 static_assert(sizeof(ClockGlyph) == 16, "clock.bin glyph");
+// "B1SLPCK2" (module 0.1.59, Lock & Sleep 0.3.2): the time gets the same glow + outline as the text before it. Header of
+// 72 B = the CK1 fields up to fg, then hc (halo colour, bytes R,G,B,A: the page colour), then box_x/y/w/h (the box
+// INCLUDES the halo padding), x0, nglyph, hpad (the padding the app measured, informational), reserved. Glyph table as
+// in CK1 (16 B each; `left` is negative by about hpad, `w` = the cell width = advance + 2 * hpad). Then, per glyph and in
+// table order, two planes of w * box_h bytes, page-oriented 8-bit alpha: the HALO plane (glow + crisp stroke, one plane,
+// halo colour) and the FILL plane (the glyph, text colour). The shim composites ALL halos of the string src-over onto
+// the saved frame pixels first (the same arithmetic as the app drawing the glow passes: the app's own glow left of the
+// box is continued without a seam), then all fills. The file length must equal the sum exactly.
+struct ClockHdr2 {
+    char magic[8]; uint32_t seq, flags;
+    int32_t off_s, off2_s;
+    int64_t trans_s;
+    uint32_t fg, hc;
+    int32_t box_x, box_y, box_w, box_h, x0, nglyph, hpad, reserved;
+};
+static_assert(sizeof(ClockHdr2) == 72, "clock.bin v2 header");
+struct ClockParsed {               // result of clock_parse: pointers point into the file buffer
+    int ver; ClockHdr h; uint32_t hc; int32_t hpad;
+    ClockGlyph g[CLOCK_MAX_GLYPHS]; const uint8_t* bits[CLOCK_MAX_GLYPHS]; const uint8_t* hbits[CLOCK_MAX_GLYPHS];
+};
 struct Clock {
-    bool valid = false; ClockHdr h; ClockGlyph g[CLOCK_MAX_GLYPHS]; const uint8_t* bits[CLOCK_MAX_GLYPHS];
-    uint8_t* file = nullptr;       // the whole file; bits[] point into it
+    bool valid = false; ClockParsed p;
+    uint8_t* file = nullptr;       // the whole file; p.bits / p.hbits point into it
     uint8_t* bg = nullptr;         // the frame under the box, page order, 4 B/px
     int draws = 0;
 };
@@ -756,6 +784,99 @@ static void srgb_from_oklab(const float lab[3], float c[3]) {
     c[0] = clampf01(srgb_enc(clampf01(r))); c[1] = clampf01(srgb_enc(clampf01(g))); c[2] = clampf01(srgb_enc(clampf01(b)));
 }
 
+// ---- stock 3D LUTs g_c001 / g_c002, loaded at run time -------------------------------------------------------
+// 2 x 512*512*3 bytes, top-down RGB (the stock 512x512 32-bpp BMPs without the header, rows flipped, alpha dropped),
+// 64x64x64 cube as 8x8 tiles of 64x64. Not part of the shim binary: /data/vendor/b1051c/color/g_c001.rgb / g_c002.rgb
+// are copied there from the user's own firmware (module post-fs-data.sh). A file with the wrong size or SHA-256 is
+// treated like a missing one (the stock-LUT stage is skipped, one warning); nothing here can crash the composer.
+#define LUT_BYTES ((size_t)512 * 512 * 3)
+static const char* const kLutPath[2] = {"/data/vendor/b1051c/color/g_c001.rgb", "/data/vendor/b1051c/color/g_c002.rgb"};
+static const uint8_t kLutSha[2][32] = {   // SHA-256 of the layout above, firmware B1051C_R_4.9.0
+    {0xb6,0x18,0x74,0x9f,0xb4,0x4c,0x40,0xec,0x6c,0x38,0x90,0x55,0x98,0x7e,0x7f,0x84,0x01,0x72,0x0c,0x90,0x2b,0xbc,0xda,0xd4,0xdb,0x5c,0x41,0x34,0x3d,0xfa,0x8a,0x8f},
+    {0xe7,0x1c,0x4c,0x8f,0xc3,0x4b,0x66,0xa4,0x1f,0x31,0x23,0xe5,0x3c,0xd3,0x32,0xa8,0x6a,0x1c,0xe1,0x77,0x08,0x9d,0x39,0xae,0x16,0x14,0x80,0x87,0x41,0xa3,0x7e,0xbb}};
+static uint8_t* g_lut_buf;                // 2 * LUT_BYTES, allocated at the first load
+static const uint8_t* g_lut_c1;           // NULL = not loaded (stage skipped)
+static const uint8_t* g_lut_c2;
+static uint64_t g_lut_try_ns;             // last attempt (monotonic); 0 = never
+static int g_lut_logged;                  // bit 0 / 1: file 0 / 1 failure already logged
+
+static void lut_sha256(const uint8_t* d, size_t n, uint8_t out[32]) {
+    static const uint32_t K[64] = {
+        0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,
+        0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,
+        0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,
+        0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,
+        0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,
+        0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2};
+    uint32_t h[8] = {0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19};
+    auto rotr = [](uint32_t x, int k) { return (x >> k) | (x << (32 - k)); };
+    auto block = [&](const uint8_t* b) {
+        uint32_t w[64];
+        for (int i = 0; i < 16; i++) w[i] = (uint32_t)b[4*i] << 24 | (uint32_t)b[4*i+1] << 16 | (uint32_t)b[4*i+2] << 8 | b[4*i+3];
+        for (int i = 16; i < 64; i++) {
+            uint32_t s0 = rotr(w[i-15], 7) ^ rotr(w[i-15], 18) ^ (w[i-15] >> 3), s1 = rotr(w[i-2], 17) ^ rotr(w[i-2], 19) ^ (w[i-2] >> 10);
+            w[i] = w[i-16] + s0 + w[i-7] + s1;
+        }
+        uint32_t a = h[0], bb = h[1], c = h[2], dd = h[3], e = h[4], f = h[5], g = h[6], hh = h[7];
+        for (int i = 0; i < 64; i++) {
+            uint32_t t1 = hh + (rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i];
+            uint32_t t2 = (rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22)) + ((a & bb) ^ (a & c) ^ (bb & c));
+            hh = g; g = f; f = e; e = dd + t1; dd = c; c = bb; bb = a; a = t1 + t2;
+        }
+        h[0] += a; h[1] += bb; h[2] += c; h[3] += dd; h[4] += e; h[5] += f; h[6] += g; h[7] += hh;
+    };
+    size_t full = n / 64;
+    for (size_t i = 0; i < full; i++) block(d + 64 * i);
+    uint8_t tail[128]; size_t rem = n - full * 64;
+    memcpy(tail, d + full * 64, rem); tail[rem] = 0x80;
+    size_t tl = rem < 56 ? 64 : 128;
+    memset(tail + rem + 1, 0, tl - rem - 1);
+    uint64_t bits = (uint64_t)n * 8;
+    for (int i = 0; i < 8; i++) tail[tl - 1 - i] = (uint8_t)(bits >> (8 * i));
+    for (size_t i = 0; i < tl; i += 64) block(tail + i);
+    for (int i = 0; i < 8; i++) { out[4*i] = (uint8_t)(h[i] >> 24); out[4*i+1] = (uint8_t)(h[i] >> 16); out[4*i+2] = (uint8_t)(h[i] >> 8); out[4*i+3] = (uint8_t)h[i]; }
+}
+
+// Load (or retry, at most every 10 s) the LUT files. Returns true when the set of usable LUTs changed. Called from
+// build_tables only (under g_map_lock, before any worker reads g_lut_c1/2).
+static bool lut_load() {
+    uint64_t t = now_ns();
+    if (g_lut_c1 && g_lut_c2) return false;
+    if (g_lut_try_ns && t - g_lut_try_ns < 10000000000ull) return false;
+    g_lut_try_ns = t ? t : 1;
+    if (!g_lut_buf) g_lut_buf = (uint8_t*)malloc(2 * LUT_BYTES);
+    if (!g_lut_buf) return false;
+    bool changed = false;
+    for (int i = 0; i < 2; i++) {
+        const uint8_t*& slot = i ? g_lut_c2 : g_lut_c1;
+        if (slot) continue;
+        uint8_t* dst = g_lut_buf + (size_t)i * LUT_BYTES;
+        const char* why = nullptr;
+        struct stat st; memset(&st, 0, sizeof(st));
+        int fd = open(kLutPath[i], O_RDONLY | O_CLOEXEC);
+        if (fd < 0) why = strerror(errno);
+        else if (fstat(fd, &st) != 0 || (size_t)st.st_size != LUT_BYTES) why = "wrong size";
+        else {
+            size_t got = 0;
+            while (got < LUT_BYTES) { ssize_t n = read(fd, dst + got, LUT_BYTES - got); if (n <= 0) break; got += (size_t)n; }
+            if (got != LUT_BYTES) why = "short read";
+            else {
+                uint8_t sum[32]; lut_sha256(dst, LUT_BYTES, sum);
+                if (memcmp(sum, kLutSha[i], 32) != 0) why = "SHA-256 mismatch (not the stock B1051C_R_4.9.0 table)";
+            }
+        }
+        if (fd >= 0) close(fd);
+        if (why) {
+            if (!(g_lut_logged & (1 << i))) { LOGW("lut: %s not loaded (%s, %lld B): stock-LUT stage skipped", kLutPath[i], why, (long long)st.st_size); g_lut_logged |= 1 << i; }
+            continue;
+        }
+        slot = dst; changed = true; g_lut_logged &= ~(1 << i);
+        LOGI("lut: %s loaded", kLutPath[i]);
+    }
+    return changed;
+}
+static inline bool lut_wanted(const ColorParams& p) { return p.lut == 1 || (p.lut == -1 && p.sat > 0); }
+
 // lutMap(): 64x64x64 cube laid out as 8x8 tiles of 64x64 (blue selects the tile), nearest sample in
 // red/green (Skia image-shader eval, no filtering) and a linear mix between the two blue tiles.
 static void lut_map(const uint8_t* lut, float c[3]) {
@@ -995,8 +1116,8 @@ static void process_px(const ColorParams& p, float c[3]) {
         if (p.tone != 0) lab[0] = clampf01(0.5f + (lab[0] - 0.5f) * (1.0f + p.tone / 100.0f));
         srgb_from_oklab(lab, c);
     }
-    bool lut = p.lut == 1 || (p.lut == -1 && p.sat > 0);
-    if (lut) { if (p.lint) lut_map_tetra(p.mode == 2 ? kLutC002 : kLutC001, c); else lut_map(p.mode == 2 ? kLutC002 : kLutC001, c); }
+    const uint8_t* lutd = p.mode == 2 ? g_lut_c2 : g_lut_c1;   // NULL (file missing / wrong) = the stage is skipped
+    if (lut_wanted(p) && lutd) { if (p.lint) lut_map_tetra(lutd, c); else lut_map(lutd, c); }
 }
 
 // Two table sets are kept: the fast modes drop the 3D stages (color_select), so an app with a keyboard, or two
@@ -1024,6 +1145,7 @@ static void build_tables() {
     uint64_t t0 = now_ns();
     for (int v = 0; v < 256; v++) g_q6[v] = (uint8_t)((v * 63 + 127) / 255);
     cal_load(p.cal);
+    if (lut_wanted(p) && lut_load()) for (int i = 0; i < 2; i++) g_tabs[i].valid = false;   // LUT arrived after tables were built
     TableSet* t = nullptr;
     for (int i = 0; i < 2; i++) if (g_tabs[i].valid && memcmp(&g_tabs[i].p, &p, sizeof(p)) == 0) t = &g_tabs[i];
     if (t) {
@@ -1054,8 +1176,8 @@ static void build_tables() {
     }
     g_use3d = t->use3d; g_ctab = t->ctab; memcpy(g_c1d, t->c1d, sizeof(g_c1d));
     g_cp_built = p;
-    LOGI("colour tables: vivid=%d contrast=%d brightness=%d mode=%d levels=%d/%d ok_sat=%d(n%d) tone=%d lut=%d cal=%d%s gamut=%d lut_interp=%d conb6=%d path=%s (%" PRIu64 " ms)",
-         p.sat, p.con, p.bri, p.mode, p.lb, p.lw, p.oks, p.okn, p.tone, p.lut, p.cal, p.cal > 0 && !g_cal_ok ? "(not loaded)" : "", p.gamut, p.lint, p.conb6,
+    LOGI("colour tables: vivid=%d contrast=%d brightness=%d mode=%d levels=%d/%d ok_sat=%d(n%d) tone=%d lut=%d%s cal=%d%s gamut=%d lut_interp=%d conb6=%d path=%s (%" PRIu64 " ms)",
+         p.sat, p.con, p.bri, p.mode, p.lb, p.lw, p.oks, p.okn, p.tone, p.lut, lut_wanted(p) && !(p.mode == 2 ? g_lut_c2 : g_lut_c1) ? "(no stock LUT file)" : "", p.cal, p.cal > 0 && !g_cal_ok ? "(not loaded)" : "", p.gamut, p.lint, p.conb6,
          g_use3d ? "3D-LUT" : "1D-curve", (now_ns() - t0) / 1000000);
 }
 
@@ -2547,6 +2669,53 @@ static void clock_free_locked() {
     g_clock.file = nullptr; g_clock.bg = nullptr; g_clock.valid = false;
 }
 
+// Validate a clock.bin image of `len` bytes for frame #seq (pure: no globals, no allocation, no IO). Every offset and
+// size is bounds-checked against `len` before it is used; nullptr = accepted, else the reason it is ignored.
+static const char* clock_parse(const uint8_t* f, size_t len, int seq, ClockParsed* o) {
+    memset(o, 0, sizeof(*o));
+    if (len < 8) return "too short";
+    size_t hsz;
+    if (memcmp(f, CLOCK_MAGIC, 8) == 0) { o->ver = 1; hsz = sizeof(ClockHdr); }
+    else if (memcmp(f, CLOCK2_MAGIC, 8) == 0) { o->ver = 2; hsz = sizeof(ClockHdr2); }
+    else return "bad magic";
+    if (len < hsz) return "short header";
+    ClockHdr& h = o->h;
+    if (o->ver == 1) memcpy(&h, f, sizeof(h));
+    else {
+        ClockHdr2 h2; memcpy(&h2, f, sizeof(h2));
+        memcpy(h.magic, h2.magic, 8); h.seq = h2.seq; h.flags = h2.flags; h.off_s = h2.off_s; h.off2_s = h2.off2_s;
+        h.trans_s = h2.trans_s; h.fg = h2.fg; h.box_x = h2.box_x; h.box_y = h2.box_y; h.box_w = h2.box_w; h.box_h = h2.box_h;
+        h.x0 = h2.x0; h.nglyph = h2.nglyph; h.reserved = 0;
+        o->hc = h2.hc; o->hpad = h2.hpad;
+        if (h2.hpad < 0 || h2.hpad > 128) return "halo padding";
+    }
+    if ((int)h.seq != seq) return "written for another frame";
+    if (h.nglyph < 1 || h.nglyph > CLOCK_MAX_GLYPHS) return "glyph table";
+    size_t need = hsz + (size_t)h.nglyph * sizeof(ClockGlyph);
+    if (need > len) return "glyph table";
+    if (h.box_w < 1 || h.box_h < 1 || h.box_w > PAGE_W || h.box_h > 512 || h.box_x < 0 || h.box_y < 0
+        || h.box_x > PAGE_W || h.box_y > PAGE_H || h.box_x + h.box_w > PAGE_W || h.box_y + h.box_h > PAGE_H
+        || h.x0 < -PAGE_W || h.x0 > 2 * PAGE_W) return "box outside the page";   // bounds first: no int overflow
+    memcpy(o->g, f + hsz, (size_t)h.nglyph * sizeof(ClockGlyph));
+    size_t at = need;
+    for (int i = 0; i < h.nglyph; i++) {
+        const ClockGlyph& g = o->g[i];
+        if (g.w < 1 || g.w > 1024 || g.left < -512 || g.left > 512 || g.adv_q6 < 0 || g.adv_q6 > 1024 * 64) return "glyph size";
+        size_t sz = (size_t)g.w * (size_t)h.box_h;   // <= 1024 * 512
+        if (at > len || sz > len - at) return "glyph bitmaps truncated";
+        if (o->ver == 2) {              // CK2: the halo plane comes first, then the fill plane
+            if (sz > len - at) return "halo bitmaps truncated";
+            o->hbits[i] = f + at;
+            at += sz;
+            if (sz > len - at) return "glyph bitmaps truncated";
+        }
+        o->bits[i] = f + at;
+        at += sz;
+    }
+    if (at != len) return "trailing bytes";
+    return nullptr;
+}
+
 // clock.bin for frame #seq, right after the frame itself was loaded. Caller holds g_standby_lock. No file = no time.
 static void clock_load_locked(int seq) {
     clock_free_locked();
@@ -2561,7 +2730,7 @@ static void clock_load_locked(int seq) {
         return;
     }
     struct stat st; memset(&st, 0, sizeof(st));
-    if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < (off_t)sizeof(ClockHdr) || st.st_size > (1 << 20)) {
+    if (fstat(fd, &st) != 0 || !S_ISREG(st.st_mode) || st.st_size < (off_t)sizeof(ClockHdr) || st.st_size > (off_t)CLOCK_FILE_MAX) {
         LOGW("standby clock: %s is not a clock file (%lld B)", path, (long long)st.st_size);
         close(fd);
         return;
@@ -2576,50 +2745,45 @@ static void clock_load_locked(int seq) {
     }
     close(fd);
     if (!f || got != len) { free(f); LOGW("standby clock: short read of %s", path); return; }
-    ClockHdr h; memcpy(&h, f, sizeof(h));
-    const char* bad = nullptr;
-    size_t need = sizeof(ClockHdr) + (size_t)(h.nglyph > 0 ? h.nglyph : 0) * sizeof(ClockGlyph);
-    if (memcmp(h.magic, CLOCK_MAGIC, 8) != 0) bad = "bad magic";
-    else if ((int)h.seq != seq) bad = "written for another frame";
-    else if (h.nglyph < 1 || h.nglyph > CLOCK_MAX_GLYPHS || need > len) bad = "glyph table";
-    else if (h.box_w < 1 || h.box_h < 1 || h.box_w > PAGE_W || h.box_h > 512 || h.box_x < 0 || h.box_y < 0
-             || h.box_x > PAGE_W || h.box_y > PAGE_H || h.box_x + h.box_w > PAGE_W || h.box_y + h.box_h > PAGE_H
-             || h.x0 < -PAGE_W || h.x0 > 2 * PAGE_W) bad = "box outside the page";   // bounds first: no int overflow
-    if (!bad) {
-        memcpy(g_clock.g, f + sizeof(ClockHdr), (size_t)h.nglyph * sizeof(ClockGlyph));
-        size_t at = need;
-        for (int i = 0; i < h.nglyph && !bad; i++) {
-            const ClockGlyph& g = g_clock.g[i];
-            if (g.w < 1 || g.w > 1024 || g.left < -512 || g.left > 512 || g.adv_q6 < 0 || g.adv_q6 > 1024 * 64) {
-                bad = "glyph size";
-                break;
-            }
-            size_t sz = (size_t)g.w * h.box_h;
-            if (at + sz > len) { bad = "glyph bitmaps truncated"; break; }
-            g_clock.bits[i] = f + at;
-            at += sz;
-        }
-        if (!bad && at != len) bad = "trailing bytes";
-    }
-    if (bad) { free(f); LOGW("standby clock: %s ignored (%s)", path, bad); return; }
+    ClockParsed* cp = (ClockParsed*)malloc(sizeof(ClockParsed));
+    if (!cp) { free(f); return; }
+    const char* bad = clock_parse(f, len, seq, cp);
+    if (bad) { free(cp); free(f); LOGW("standby clock: %s ignored (%s)", path, bad); return; }
+    const ClockHdr& h = cp->h;
     uint8_t* bg = (uint8_t*)malloc((size_t)h.box_w * h.box_h * 4);
-    if (!bg) { free(f); return; }
+    if (!bg) { free(cp); free(f); return; }
     dmabuf_sync(g_standby.fd, DMA_BUF_SYNC_START | DMA_BUF_SYNC_READ);
     for (int y = 0; y < h.box_h; y++)
         for (int x = 0; x < h.box_w; x++)
             memcpy(bg + ((size_t)y * h.box_w + x) * 4, g_standby.map + clock_raw_off(h.flags, h.box_x + x, h.box_y + y), 4);
     dmabuf_sync(g_standby.fd, DMA_BUF_SYNC_END | DMA_BUF_SYNC_READ);
-    g_clock.h = h; g_clock.file = f; g_clock.bg = bg; g_clock.valid = true;
-    LOGI("standby clock: %d glyphs for #%d, box [%d,%d %dx%d] x0=%d %s", h.nglyph, seq, h.box_x, h.box_y, h.box_w, h.box_h,
-         h.x0, (h.flags & 1) ? "24h" : "12h");
+    g_clock.p = *cp; g_clock.file = f; g_clock.bg = bg; g_clock.valid = true;
+    free(cp);
+    LOGI("standby clock: CK%d, %d glyphs for #%d, box [%d,%d %dx%d] x0=%d %s", g_clock.p.ver, h.nglyph, seq, h.box_x, h.box_y,
+         h.box_w, h.box_h, h.x0, (h.flags & 1) ? "24h" : "12h");
+}
+
+// One glyph plane (w * box_h bytes of 8-bit alpha) composited src-over in colour c at pen position gx, clipped to the box.
+static void clock_plane(uint8_t* m, const ClockHdr& h, const uint8_t* plane, int w, int gx, const uint32_t c[3]) {
+    for (int y = 0; y < h.box_h; y++) {
+        const uint8_t* row = plane + (size_t)y * w;
+        for (int x = 0; x < w; x++) {
+            uint32_t a = row[x];
+            int px = gx + x;
+            if (!a || px < h.box_x || px >= h.box_x + h.box_w) continue;
+            uint8_t* d = m + clock_raw_off(h.flags, px, h.box_y + y);
+            for (int k = 0; k < 3; k++) d[k] = (uint8_t)((d[k] * (255 - a) + c[k] * a + 127) / 255);
+        }
+    }
 }
 
 // Write the local time into the frame's box, just before the sleep commit. Caller holds g_standby_lock.
 static void clock_draw_locked(const char* why) {
-    if (!g_clock.valid || (int)g_clock.h.seq != g_standby.loaded_seq || !g_standby.valid) return;
+    if (!g_clock.valid || (int)g_clock.p.h.seq != g_standby.loaded_seq || !g_standby.valid) return;
     if (!prop_int("vendor.debug.hwc.shim.standby_clock", 1)) return;
     uint64_t t0 = now_ns();
-    const ClockHdr& h = g_clock.h;
+    const ClockParsed& cp = g_clock.p;
+    const ClockHdr& h = cp.h;
     int64_t t = (int64_t)time(nullptr);
     time_t lt = (time_t)(t + ((h.trans_s && t >= h.trans_s) ? h.off2_s : h.off_s));
     struct tm tm; memset(&tm, 0, sizeof(tm));
@@ -2628,35 +2792,28 @@ static void clock_draw_locked(const char* why) {
     if (h.flags & 1) snprintf(s, sizeof(s), "%02d:%02d", tm.tm_hour, tm.tm_min);
     else snprintf(s, sizeof(s), "%d:%02d %s", (tm.tm_hour + 11) % 12 + 1, tm.tm_min, tm.tm_hour < 12 ? "AM" : "PM");
     const uint32_t fc[3] = {h.fg & 0xff, (h.fg >> 8) & 0xff, (h.fg >> 16) & 0xff};
+    const uint32_t hcol[3] = {cp.hc & 0xff, (cp.hc >> 8) & 0xff, (cp.hc >> 16) & 0xff};
+    int gi[16], gx[16], n = 0;       // glyph index and bitmap x of each character (pen positions first)
+    int64_t pen = (int64_t)h.x0 * 64;
+    for (const char* c = s; *c && n < 16; c++) {
+        int k = -1;
+        for (int i = 0; i < h.nglyph; i++) if (cp.g[i].ch == (uint8_t)*c) { k = i; break; }
+        if (k < 0) continue;
+        gi[n] = k; gx[n] = (int)((pen + 32) / 64) + cp.g[k].left;
+        pen += cp.g[k].adv_q6;
+        n++;
+    }
     uint8_t* m = g_standby.map;
     dmabuf_sync(g_standby.fd, DMA_BUF_SYNC_START | DMA_BUF_SYNC_RW);
     for (int y = 0; y < h.box_h; y++)   // the previous sleep's time goes first
         for (int x = 0; x < h.box_w; x++)
             memcpy(m + clock_raw_off(h.flags, h.box_x + x, h.box_y + y), g_clock.bg + ((size_t)y * h.box_w + x) * 4, 4);
-    int64_t pen = (int64_t)h.x0 * 64;
-    int n = 0;
-    for (const char* c = s; *c; c++) {
-        int gi = -1;
-        for (int i = 0; i < h.nglyph; i++) if (g_clock.g[i].ch == (uint8_t)*c) { gi = i; break; }
-        if (gi < 0) continue;
-        const ClockGlyph& g = g_clock.g[gi];
-        int gx = (int)((pen + 32) / 64) + g.left;
-        for (int y = 0; y < h.box_h; y++) {
-            const uint8_t* row = g_clock.bits[gi] + (size_t)y * g.w;
-            for (int x = 0; x < g.w; x++) {
-                uint32_t a = row[x];
-                int px = gx + x;
-                if (!a || px < h.box_x || px >= h.box_x + h.box_w) continue;
-                uint8_t* d = m + clock_raw_off(h.flags, px, h.box_y + y);
-                for (int k = 0; k < 3; k++) d[k] = (uint8_t)((d[k] * (255 - a) + fc[k] * a + 127) / 255);
-            }
-        }
-        pen += g.adv_q6;
-        n++;
-    }
+    if (cp.ver == 2)                    // every halo first (they overlap between neighbours), then every fill
+        for (int i = 0; i < n; i++) clock_plane(m, h, cp.hbits[gi[i]], cp.g[gi[i]].w, gx[i], hcol);
+    for (int i = 0; i < n; i++) clock_plane(m, h, cp.bits[gi[i]], cp.g[gi[i]].w, gx[i], fc);
     dmabuf_sync(g_standby.fd, DMA_BUF_SYNC_END | DMA_BUF_SYNC_RW);
     g_clock.draws++;
-    LOGI("standby clock (%s): \"%s\" drawn, %d glyphs, %" PRIu64 " us", why, s, n, (now_ns() - t0) / 1000);
+    LOGI("standby clock (%s): \"%s\" drawn (CK%d), %d glyphs, %" PRIu64 " us", why, s, cp.ver, n, (now_ns() - t0) / 1000);
 }
 
 // Load frame #seq from the file into our buffer. Caller holds g_standby_lock.

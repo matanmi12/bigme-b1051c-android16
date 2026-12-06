@@ -44,7 +44,7 @@ License details for each part are in [LICENSES.md](LICENSES.md). The license tex
   (`tools/hwcshim`) that makes the Bigme e-ink display work under a GSI. InKognito's display shim started as a
   port of it to the B1051C Pro. The original design and code are its author's.
 - **Bigme** made the B1051C Pro and its stock firmware. This release reuses parts of that firmware (the stock
-  kernel, the boot logo partition, the color lookup tables, the stock icons). See LICENSES.md.
+  kernel and the boot logo partition, both taken from your own tablet); the color lookup tables are only copied from your own tablet's firmware on your computer, they are not in the release. See LICENSES.md.
 
 ## Fonts and icons
 
@@ -53,6 +53,10 @@ License details for each part are in [LICENSES.md](LICENSES.md). The license tex
   E-Ink Control.
 - **Material Design icons** by Google (https://github.com/google/material-design-icons): Quick Settings tile
   glyphs in E-Ink Control.
+- **InKognito icons** (icons module 0.1.10 and the icon pack): our own drawings in the InKognito style, not extracted from
+  Bigme's firmware. Logos of third-party apps (Google and others) are drawn as recognizable marks and remain the
+  trademarks of their owners. The calendar page shape shares its basic geometry (two rounded rectangles) with the
+  calendar glyph of Bigme's stock launcher icons.
 - Fonts that ship inside ZenOS: **Readerly** and **Libron** by Nico Verbruggen
   (https://github.com/nicoverbruggen/readerly, https://github.com/nicoverbruggen/libron; based on Newsreader by
   the Newsreader Project Authors), **Hyperreadable** by Mad Simple (https://github.com/MadSimple/hyperreadable),

@@ -4,12 +4,9 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.SharedPreferences;
 import android.os.Bundle;
-import android.view.Gravity;
 import android.view.View;
-import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
-import android.widget.Switch;
 import android.widget.TextView;
 import java.util.ArrayList;
 import java.util.List;
@@ -21,7 +18,7 @@ import org.json.JSONObject;
  * activity, which root and this app may start); afterwards a manual tool (settings screen, System). Apply removes the
  * switched-off parts as root, off the UI thread, then shows what worked. Keep everything / Apply mark setup done
  * (prefs file "setup": not in the settings export, so an import on another tablet never skips it) and write the
- * choices to /data/adb/b1051c/setup-choices.json. Same look as MainActivity: no animations, outlines, large targets.
+ * choices to /data/adb/b1051c/setup-choices.json. Same look as the rest of the app (Ui cards and chips): no animations, outlines, large targets.
  */
 public class SetupActivity extends Activity {
     static final String KO = "org.koreader.launcher", LAWN = "app.lawnchair", ICONS = "org.b1051c.iconpack";
@@ -53,7 +50,7 @@ public class SetupActivity extends Activity {
     private Ink.Pal pal;
     private LinearLayout root;
     private boolean hasKo, hasLawn, hasIconApp, hasIconModule, busy, homeChanged;
-    private Switch keepKo, keepLawn, keepIcons;
+    private Ui.Card keepKo, keepLawn, keepIcons;
 
     // No uiMode in the manifest configChanges (as MainActivity): Android's Dark theme recreates the screen.
     @Override
@@ -66,7 +63,7 @@ public class SetupActivity extends Activity {
         sv.setBackgroundColor(pal.paper);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(20);
+        int pad = Ui.dp(this, 18);
         root.setPadding(pad, pad, pad, pad);
         sv.setOnApplyWindowInsetsListener((v, ins) -> {
             android.graphics.Insets bars = ins.getInsets(android.view.WindowInsets.Type.systemBars()
@@ -77,9 +74,9 @@ public class SetupActivity extends Activity {
         sv.addView(root);
         setContentView(sv);
 
-        header(getString(R.string.setup_title));
-        note(getString(R.string.setup_intro));
-        TextView checking = note(getString(R.string.setup_checking));
+        root.addView(Ui.header(this, pal, getString(R.string.setup_title), "‹ Back", this::finish, true));
+        TextView intro = Ui.note(this, pal, getString(R.string.setup_checking));
+        root.addView(intro);
         // the icon module lives in /data/adb (root only); a module already marked for removal counts as gone
         new Thread(() -> {
             boolean ko = installed(KO), lawn = installed(LAWN), iconApp = installed(ICONS);
@@ -88,7 +85,7 @@ public class SetupActivity extends Activity {
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
                 hasKo = ko; hasLawn = lawn; hasIconApp = iconApp; hasIconModule = module;
-                root.removeView(checking);
+                intro.setText(getString(R.string.setup_intro));
                 build();
             });
         }).start();
@@ -96,23 +93,35 @@ public class SetupActivity extends Activity {
 
     private void build() {
         if (hasKo || hasLawn || hasIconApp || hasIconModule) {
-            section(getString(R.string.setup_section_apps));
-            if (hasKo) { keepKo = check(getString(R.string.setup_koreader), true, null); note(getString(R.string.setup_koreader_note)); }
-            if (hasLawn) { keepLawn = check(getString(R.string.setup_lawnchair), true, null); note(getString(R.string.setup_lawnchair_note)); }
-            if (hasIconApp || hasIconModule) { keepIcons = check(getString(R.string.setup_icons), true, null); note(getString(R.string.setup_icons_note)); }
+            root.addView(Ui.label(this, pal, getString(R.string.setup_section_apps)));
+            List<View> cards = new ArrayList<>();
+            if (hasKo) { keepKo = keepCard(R.string.setup_koreader, R.string.setup_koreader_note); cards.add(keepKo); }
+            if (hasLawn) { keepLawn = keepCard(R.string.setup_lawnchair, R.string.setup_lawnchair_note); cards.add(keepLawn); }
+            if (hasIconApp || hasIconModule) { keepIcons = keepCard(R.string.setup_icons, R.string.setup_icons_note); cards.add(keepIcons); }
+            root.addView(Ui.grid(this, 2, 10, 84, cards.toArray(new View[0])));
         } else {
-            note(getString(R.string.setup_nothing));
+            root.addView(Ui.note(this, pal, getString(R.string.setup_nothing)));
         }
         // the Quick Settings tile's code (TileAntiShake): the pref, then Eink.applyImage
-        section(getString(R.string.setup_section_display));
-        check(getString(R.string.setup_antishake), p.getBoolean("anti_flicker", false), v -> {
-            p.edit().putBoolean("anti_flicker", v).apply();
-            Eink.applyImage(this);
-        });
-        note(getString(R.string.setup_antishake_note));
+        root.addView(Ui.label(this, pal, getString(R.string.setup_section_display)));
+        root.addView(Ui.row(this, 10, 52, Ui.chip(this, pal, getString(R.string.setup_antishake),
+                p.getBoolean("anti_flicker", false), v -> {
+                    p.edit().putBoolean("anti_flicker", v).apply();
+                    Eink.applyImage(this);
+                })));
+        root.addView(Ui.note(this, pal, getString(R.string.setup_antishake_note)));
 
-        button(getString(R.string.setup_keep_all), false, v -> keepAll());
-        button(getString(R.string.setup_apply), true, v -> apply());
+        root.addView(Ui.row(this, 10, 56,
+                Ui.pillButton(this, pal, getString(R.string.setup_keep_all), this::keepAll),
+                Ui.primaryButton(this, pal, getString(R.string.setup_apply), this::apply)), Ui.lp(this, 0, 16));
+    }
+
+    /** A selectable part: selected = keep it (the default), a tap switches it off / on; read on Apply. */
+    private Ui.Card keepCard(int name, int sub) {
+        Ui.Card c = Ui.card(this, pal, getString(name), getString(sub), true, () -> {});
+        c.setOnClickListener(v -> c.set(!c.isOn()));
+        c.subLines(2);
+        return c;
     }
 
     private boolean installed(String pkg) {
@@ -124,7 +133,7 @@ public class SetupActivity extends Activity {
         }
     }
 
-    private static boolean off(Switch s) { return s != null && !s.isChecked(); }
+    private static boolean off(Ui.Card s) { return s != null && !s.isOn(); }
 
     private void keepAll() {
         if (busy) return;
@@ -298,99 +307,5 @@ public class SetupActivity extends Activity {
                 android.util.Base64.NO_WRAP);
         return "mkdir -p " + CHOICES.substring(0, CHOICES.lastIndexOf('/')) + " && echo " + b64 + " | base64 -d > "
                 + CHOICES + ".tmp && chmod 0644 " + CHOICES + ".tmp && mv -f " + CHOICES + ".tmp " + CHOICES;
-    }
-
-    // ---- tiny UI helpers (MainActivity's, same look) ------------------------------------------------
-    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
-
-    /** Board 05 identity line, then the title in the wordmark face (MainActivity.header). */
-    private void header(String t) {
-        TextView brand = new TextView(this);
-        android.text.SpannableStringBuilder s = new android.text.SpannableStringBuilder("InKognito");
-        int split = getResources().getInteger(R.integer.brand_split);
-        s.setSpan(new android.text.style.ForegroundColorSpan(pal.brandInk), 0, split, 0);
-        s.setSpan(new android.text.style.ForegroundColorSpan(pal.brandOgnito), split, 9, 0);
-        s.append("  ·  Less bloat. More ink.");
-        s.setSpan(new android.text.style.ForegroundColorSpan(pal.muted), 9, s.length(), 0);
-        s.setSpan(new android.text.style.RelativeSizeSpan(0.7f), 9, s.length(), 0);
-        brand.setText(s);
-        brand.setTextSize(20);
-        brand.setTypeface(Ink.display(this));
-        root.addView(brand);
-        TextView tv = text(t, 36, false);
-        tv.setTextColor(pal.display);
-        tv.setTypeface(Ink.display(this));
-        tv.setPadding(0, dp(2), 0, dp(10));
-    }
-
-    /** Riveted steel band, then the section title (board 05). */
-    private void section(String t) {
-        View band = new View(this);
-        band.setBackground(new Ink.RivetBand(this, pal));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(10));
-        lp.topMargin = dp(18);
-        root.addView(band, lp);
-        TextView tv = text(t, 22, true);
-        tv.setTextColor(pal.heading);
-        tv.setPadding(0, dp(12), 0, dp(6));
-    }
-
-    private TextView note(String t) {
-        TextView tv = text(t, 15, false);
-        tv.setTextColor(pal.muted);
-        tv.setTypeface(Ink.mutedFont(this));
-        tv.setPadding(0, dp(4), 0, dp(12));
-        return tv;
-    }
-
-    private TextView text(String t, int sp, boolean bold) {
-        TextView tv = new TextView(this);
-        tv.setText(t);
-        tv.setTextSize(sp);
-        tv.setTextColor(pal.ink);
-        tv.setTypeface(Ink.font(this, bold ? 600 : 400));
-        root.addView(tv);
-        return tv;
-    }
-
-    private interface BoolCb { void on(boolean v); }
-
-    /** On/off row: text left, badge toggle right (MainActivity.check); cb may be null (read on Apply). */
-    private Switch check(String t, boolean val, BoolCb cb) {
-        Switch c = new Switch(this);
-        c.setText(t);
-        c.setTextSize(18);
-        c.setTextColor(pal.ink);
-        c.setTypeface(Ink.font(this, 400));
-        c.setTrackDrawable(Ink.switchTrack(this, pal));
-        c.setThumbDrawable(Ink.switchThumb(this, pal));
-        c.setTrackTintList(null);
-        c.setThumbTintList(null);
-        c.setSwitchMinWidth(dp(58));
-        c.setSwitchPadding(dp(16));
-        c.setShowText(false);
-        c.setChecked(val);
-        c.setPadding(dp(4), dp(12), dp(4), dp(12));
-        if (cb != null) c.setOnCheckedChangeListener((b, v) -> cb.on(v));
-        root.addView(c, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT));
-        return c;
-    }
-
-    /** Pill button with an ink outline; primary = bordeaux with cream text (MainActivity.button). */
-    private void button(String t, boolean primary, View.OnClickListener l) {
-        Button b = new Button(this);
-        b.setText(t);
-        b.setTextSize(18);
-        b.setAllCaps(false);
-        b.setTypeface(Ink.font(this, 600));
-        b.setTextColor(primary ? pal.onPrimary : pal.ink);
-        b.setBackground(Ink.pill(this, pal, primary ? pal.primary : pal.card, 999));
-        b.setStateListAnimator(null);
-        b.setGravity(Gravity.CENTER);
-        b.setOnClickListener(l);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(60));
-        lp.setMargins(0, dp(8), 0, dp(10));
-        root.addView(b, lp);
     }
 }

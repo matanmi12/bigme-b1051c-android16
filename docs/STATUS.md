@@ -1,9 +1,209 @@
-# Project status — Bigme B1051C Pro → Android 16 (updated 2026-11-28)
+# Project status — Bigme B1051C Pro → Android 16 (updated 2026-12-06)
 
 Plan: `~/.claude/plans/pasted-content-id-25ff-bigme-mellow-sutton.md` (approved; **Revision 2** at its top).
 Phase C procedure: `docs/PHASE-C-RUNBOOK.md`. Key evidence: `research/hidden-verity-warning-2026-10-17.md`,
 `research/codex-recovery-2026-10-17/RECOVERY.md`. Day-by-day log: `research/phase-c/settings-changes.log`.
 Feature plan: `docs/ROADMAP.md` (waves 0–8 → soak → Phase E ROM); owner test log: `docs/FEATURE-TESTS.md`.
+
+## 2026-12-06 morning — device step done, docs finalized, v1.1 rebuilt and re-committed, STILL NOT PUBLISHED
+- **Device step done:** eink-compat 0.1.60 installed as an update on the owner's tablet (one reboot); both color tables loaded from files (sha256 matched the pins), composer stable, no related SELinux denials. Details: `docs/RESULT-0.1.60-device.md`. The owner looked at the panel: color "pretty much identical" to 0.1.59; accepted. That is ONE tablet, update path only: a clean install of v1.1 and `install --gapps` remain untested.
+- **Docs:** the morning-check placeholder lines were replaced with a short statement (module 0.1.60 checked on one tablet as an update from 0.1.59; clean install and `--gapps` untested) in release-src README/CHANGELOG/KNOWN-ISSUES/XDA-POST and the release notes. Backups in `work/rom/release-src-bak-20261206-final/`.
+- **Privacy fix:** a private package of the owner's second accessibility service had reached the staged STATUS.md and the first local commit (not pushed). `tools/scripts/pii_scan.py` (kind `owner_app`) and `tools/scripts/stage_public.py` (generic redaction, case-insensitive) now cover it; the private STATUS keeps the original text. Local commit 212a775 and branch `prep-v1.1-20261205` must NEVER be pushed (see `docs/PUBLISH-v1.1.md`).
+- **Final build:** `release/InKognito-B1051CPro-v1.1-20261206.zip` 1112746281 B, sha256 f172ad3c96aad35e3257b7036e63b840af8ee790149922ded7bff943eb9b23cc (system.img d1dbe91eca61f776... unchanged; module zip f5301fc9...; HeliBoard tarball 2ce8ea0e...). Superseded zips kept as `.old-night1` / `.old-night2`. Public clone: new branch `release-v1.1-20261206` from main abc8336, one commit (hash in `docs/PUBLISH-v1.1.md` of the private tree), NOT pushed.
+- **Still open (owner):** (1) LICENSES/CREDITS icon wording; (2) icon look-alikes and the calendar page geometry (research/ICONS-INKOGNITO.md); (3) publish go/no-go and order (docs/PUBLISH-v1.1.md). Not tested: clean install of v1.1, `install --gapps`, icons on a flashed image, DPI reset path.
+
+## 2026-12-06 night — v1.1-20261206 built and staged, NOT PUBLISHED
+- **Built (host only, no device, nothing pushed/uploaded):** `work/rom/payload.json` = v1.1-20261206: eink-compat **0.1.60** (`work/module/b1051c-eink-compat-v0.1.60.zip`,
+  f5301fc9aa10161699d48cfc46d6ad5d83f66ce7fcd023311a6d627eae2170dd, vc 61, color tables from files), icons module 0.1.10-rom1 (643179515719055c; payload dest renamed to
+  `modules/50-b1051c-icons-v0.1.10-rom1.zip`, nothing read the old name), InKognito icon pack `-lc` (038dd25035b280a7), einkctl 0.16.0 (42dc3b9a), Lock & Sleep 0.3.3, einkui 0.4.11.
+  Backup `payload.json.bak-20261206-pre-0160`. Old `out/payload` -> `out/payload.old-20261205`, old `out/v1.1` -> `out/v1.1.old-20261205`.
+- **Artifacts (`release/`):** `InKognito-B1051CPro-v1.1-20261206.zip` 1112746223 B, sha256 ab2f3a2833c1299f475d208e2bfe2c93d7882f1b497f0683efe7de5e97fcb2ca (system.img d1dbe91eca61f776...);
+  `b1051c-eink-compat-v0.1.60.zip` (byte-identical to the work/module zip); `HeliBoard-4.2-source.tar.gz` (2ce8ea0e..., same file v1.0 attached); `RELEASE-NOTES-v1.1-20261206.md`.
+  The stale `...20261205.zip` is still there beside them (not a release). (That night zip was superseded the next morning, see the 2026-12-06 morning entry; its docs had morning-check placeholder lines.)
+- **Checks run:** build-rom payload scan clean; image built and read back; release step dev-tests 169 passed; inkognito.py py_compile + `--help` ok; every payload src exists with matching sha; LUT-window scan
+  (82 windows of Bigme's tables, raw + hex/decimal text forms) over the unpacked release, system.img (raw), the payload dumped from system.img and all zips/apks inside: 0 hits (positive control: the 0.1.59 module zip hits);
+  `work/shim/check_no_lut.py` ok on the 0.1.60 .so and on the staged hwcshim.cpp; pii_scan --strict (owner_app..gmail) 0 hits on the unpacked release and on the staging tree `work/stage-public-20261206`.
+- **Docs:** CHANGELOG, INSTALL (section 11: prominent note for existing users, `luts` command), KNOWN-ISSUES, README, XDA-POST (was still a beta 1 draft; now 1.1), CREDITS, LICENSES (icon wording), updates json/md 0.1.60 (v1.1-20261206 asset URL).
+  Backups `*.bak-20261206-docs` next to each. No icons update json exists (icons module has no updateJson).
+- **Real behavior vs what the docs say about the color files:** installer `install` saves `<backup>/color-luts` (never fatal) and tells the user to run `luts --backup ... --push`; `luts --push` writes to the drop box `/data/local/tmp/b1051c-lut`; the module's post-fs-data `lut_install` (next start) verifies size + SHA-256, keeps a copy in `/data/adb/b1051c/lut` and installs `/data/vendor/b1051c/color/g_c00N.rgb`. Without files: one log line, stock-LUT stage skipped. The installer text says "a little less saturated", INSTALL says "pastels and skin tones are paler"; the docs now say paler. `update` makes only a 1 MiB super head, so its backup cannot supply the tables.
+- **Untested:** the 0.1.60 module on the tablet (morning runbook), a clean install of this build, `install --gapps`, the icons on a flashed image, the DPI reset path.
+- **Open owner decisions:** (1) icon look-alikes (Photos / Play Store / Settings gear / Lock & Sleep look like Bigme's) and the calendar page geometry shared with Bigme's glyph (research/ICONS-INKOGNITO.md); (2) the new LICENSES/CREDITS wording about the icons (old text said extracted Bigme icons; the new text says own drawings, third-party logos remain trademarks, calendar shape shares geometry; no license is claimed for the icons; the "Bigme-derived data" phrase for the shim and the squircle-mask sentence were also changed); (3) the second accessibility-service package was NOT found in `backups/device-snapshot-20261205-eve/` (nor in any settings-secure backup), so it was not in the redaction list that night (resolved on the morning of 12-06: the owner named it, it is now in pii_scan and stage_public); (4) go/no-go for publishing.
+- **Public clone:** local branch `prep-v1.1-20261206` from main abc8336, one commit, NOT pushed (the old parked branch `prep-v1.1-20261205` untouched). Publish order and rollback: `docs/PUBLISH-v1.1.md`.
+
+## 2026-12-05 evening — InKognito v1.1 PREPARED, NOT PUBLISHED (owner: wait for the LUT-from-files work)
+- **State:** `work/rom/payload.json` = v1.1-20261205 with E-Ink Control 0.16.0 (42dc3b9a), Lock & Sleep 0.3.3, einkui 0.4.11,
+  eink-compat 0.1.59. Pack built and verified (35/35 payload files identical inside system.img, dev-tests 169 passed) but never
+  booted or flashed: `release/InKognito-B1051CPro-v1.1-20261205.zip` (a114c9ba). **This zip is NOT a release: do not upload it.**
+  Nothing was pushed; no GitHub release, tag or asset exists for v1.1.
+- **Why not published:** release-src (installer `luts` command, INSTALL, credits/LICENSES "color tables not distributed") already
+  describes the LUT-from-files stream, but the shipped module 0.1.59 still embeds the tables and reads no files.
+- **Owner decisions (5.12):** (1) wait until the LUT-from-files module is finished and tested on the tablet, then release v1.1 with
+  everything; (2) release it as a regular release, latest (single zip, Google apps via `install --gapps`, a path never run on a
+  tablet: say so in the notes); (3) publish the 42 brand-art PNGs + ART-LICENSE.md (CC BY 4.0) with that release.
+- **Public clone:** `~/Desktop/bigme-b1051c-android16` main = origin/main (abc8336). The prepared commit 6ddcfa8 is parked on the
+  local branch `prep-v1.1-20261205` (art and LUT-file sources held back, STATUS redacted by hand). Redo staging at release time.
+- **Carry over to the real release:** rebuild after the LUT module lands (new module version, new payload sha, new date in the name
+  if not 5.12); `work/rom/updates/b1051c-eink-compat.json` already says 0.1.59 with a v1.1 asset URL in the private tree only;
+  add the owner's second accessibility-service package to the staging redaction list; attach the HeliBoard source tarball to the
+  new release; einkctl 0.15.27 content (IconFrames, icon stream) is inside 0.16.0 and was never reviewed; icons module 0.1.10 is
+  not in the payload. Draft notes: `release/RELEASE-NOTES-v1.1-20261205.md`. Owner confirmed the 0.16.0 UI on the panel (5.12).
+- **Icon switch (owner approved 5.12, done night 5/6.12):** `payload.json` now points at icons module 0.1.10-rom1 and the pack
+  `InKognitoIconPack-rom-20261128-lc.apk` (the one on the tablet, vc 29931630); backup `payload.json.bak-20261205-pre-icons`. Staged and
+  strict-scanned in `work/rom/out/payload-icons-20261205`; `out/payload` and the release zip are NOT rebuilt yet, so the zip above still carries
+  the old icons. Details and open points (calendar-page geometry, look-alikes, LICENSES wording): `research/ICONS-INKOGNITO.md`.
+
+## 2026-12-05 — E-Ink Control 0.16.0 (vc79): tabbed card UI in the Lock & Sleep style (LIVE on the tablet, NOT in payload.json, NOT published)
+- **What:** E-Ink Control redesigned (presentation only; pref keys, `Eink.apply*`, `Profiles`, services and the tiles' behavior are
+  unchanged). Six tabs under the header (Light, Refresh, Color, Motion, Apps, System; last tab in the new pref `ui_tab`), two
+  columns, selection = cards (`Ui.card`, selected = on-fill + thick outline), switches = chips, actions = pill buttons, no ripple /
+  animation / shadow. Per-app profile editor is now its own screen, InKognito Setup and the tile pick dialogs use the same cards.
+  Build: `VERSION_NAME=0.16.0 VERSION_CODE=79 work/app/einkctl/build.sh`, APK `work/app/einkctl-0.16.0.apk` (badging 0.16.0 / 79),
+  installed with `adb install -r` (no reboot). `work/rom/payload.json` is still on einkctl 0.15.28; nothing published.
+- **Files added** (`work/app/einkctl/src/org/b1051c/einkctl/`): `Ui.java` (cards, chips, grids with equal rows and no orphan cell,
+  sliders, tabs, test card `SampleView`, `toggleCard`), `TabLight/TabRefresh/TabColor/TabMotion/TabApps/TabSystem.java`,
+  `ProfileActivity.java` (registered in the manifest, not exported). `MainActivity` is now the shell (header, tabs, insets, DPI
+  countdown), `SetupActivity` and `Tiles.choose` use `Ui`.
+- **Polish round (same day):** odd last cell spans the full row (3 columns: 3 + 2); chips and pills on one line with auto-size
+  (16 sp down to 10-12 sp); equal row heights per grid; shorter subtitles ("Some ghosting", "Black and white", "Follows theme" ...),
+  "A2 (black/white)" / "Same as the app" / "Same as typing" split into title + subtitle; test card brand bars = teal, gold, steel,
+  bordeaux from the palette; Refresh slider "Every N updates while dark"; Light preset cards taller.
+- **Owner requests folded in:** (1) System tab: the "Boot the other system" button and its dialog are gone and the status note is
+  only the "Running: ..." line (no DSU on this tablet); `Eink.bootOtherSystem`, `runningDsu`, `dsuStatus` and `TileRom` untouched; Tools
+  pills are a 2x2 grid. (2) "Accept e-ink broadcasts" chip is now a full-width toggle card "Refresh requests from apps" /
+  "Tasker and e-ink apps can refresh the screen" (same pref `compat_broadcasts`, default true). (3) DPI default is no longer the stale
+  300: `Eink.dpiDefault()` reads `DisplayMetrics.DENSITY_DEVICE_STABLE` (350 on this tablet; fallback 300). The label says
+  "(default 350)", the button "Reset to 350 dpi"; `setDpi` runs `wm density reset` only for the device default, so 300 is a normal value.
+  **The reset path is code only, NOT exercised** (the owner's 408 must stay); only the label and button text were seen on screen.
+- **Verified on the tablet (408 dpi, adb):** all 6 tabs + profile + Setup + tile dialog in light and dark (`work/design/einkctl016/`,
+  status bar cropped); Profile editor: Refresh mode / Colors preset / Full refresh every N lists show all options, a pick writes the
+  `profile:<pkg>` JSON (`{"refresh":178,"preset":"Magazine","n":5}`), Reset removes the key; Refresh mode tile dialog opens
+  (`cmd statusbar click-tile` with the shade expanded); Export writes `Android/data/org.b1051c.einkctl/files/einkctl-settings.json`,
+  Import of that file leaves the prefs identical; Dark theme via `cmd uimode night yes` (ThemeSync: flag dark, wallpaper and keyboard
+  theme 4) and back to light with wallpaper md5 and keyboard theme 3 identical to before. Prefs diff vs
+  `backups/einkctl-prefs-pre-0.16.0.xml`: only `ui_tab` and ThemeSync's `state_wp_id` (38 -> 46, bookkeeping of the wallpaper swap).
+- **Not verified:** the owner's eye on the panel (e-ink refresh behavior of the new layout), Setup page buttons (Apply / Keep
+  everything not pressed), the DPI reset path, fresh install without old prefs, DPI other than 408, Dark theme through the QS tile
+  itself (the same uiMode switch was set with `cmd uimode`). Slip: one tap of Export landed on the open tile dialog and set the
+  refresh mode to Extreme for a few minutes; it was set back to Regal through the tile and the prefs equal the start values.
+- **Round 3 (same day, owner requests, presentation only; same 0.16.0 / vc79 APK overwritten):**
+  - *Tile dialogs* (`Tiles.choose(..., subs, ...)`): the same one-line subtitles as in the app, one source in `Eink.java`
+    (`MODE_TITLES/MODE_SUBS`, `lightSub`, `presetSub`/`valuesSub`, `SAT_TITLES/SAT_SUBS`, `TEXT_TITLES/TEXT_SUBS`) used by the tab
+    cards, the profile editor and the tiles. Refresh: Auto "Chosen per content", HD 256 "Best quality", Fast "Some ghosting",
+    Extreme "More ghosting", Regal "GU16", A2 "Black and white", Pen "Ink layer". Light: "cold X · warm Y" (real values), Custom
+    "Your own mix". Color: "vivid V · contrast C" from `Eink.PRESETS` (stock sys.maga_* / sys.comic_* / sys.video_*), Custom "Your
+    sliders". Color boost: Off/Low/Normal/High with "0 % / 30 % / 60 % / 100 %". Darker text: Off/Darker/Darkest with "Level 0 / 20 / 40".
+    Back and a tap outside close the dialog (checked on the device with a real tap on the tile and with `cmd statusbar click-tile`);
+    no code fix was needed (the dialog is a focusable QS_DIALOG window). The earlier "Back does nothing" was a Back sent in the 1-3 s
+    before SystemUI attaches the dialog window; `setCancelable/setCanceledOnTouchOutside(true)` are now explicit.
+  - *Uniform text size per group* (`Ui.Card.unify`, run by `EqualRows` = every grid and the tab row): all card titles in a group use
+    the largest size at which every title fits on one line (never below 13 sp), subtitles likewise (13 down to 10); pills (`pillButton`)
+    in a grid share one size too. Shortened where 13 sp was not enough: Motion "Scroll refresh" Redraw / Full / Off with subtitles "No
+    flash" / "With flash" (scroll_clean 1 = GC16 flash) / "Vendor only" (0); System "Wallpaper follows" / "Keyboard follows" are chips
+    "Wallpaper" / "Keyboard" under "Follow Dark theme"; Tools pill "InKognito Setup" is "Setup"; Light: On / Follow brightness are two
+    full-width chips.
+  - *Color tab*: left = test card, Darker text, Bold text + Save preset, note; right = Color preset cards (2 columns, with values),
+    Vivid, Contrast, Brightness, Color boost. Fits without scrolling at 408 dpi with 6 cards; with 8 or more it scrolls (page ScrollView).
+  - *Saved color presets in the Color tab* (`TabColor`): user presets (`presets` pref, unchanged format) appear as cards after Custom
+    with "vivid V · contrast C" (hidden if it does not fit on one line). Tapping one loads it into the global Custom slot: writes
+    `vivid/contrast/cbright/ok_sat/level_black`, `selectProfile(4)`, `Profiles.apply`, and moves all five sliders. The highlight is the
+    UI-only string pref `ui_color_preset` (cleared by any slider move or a built-in preset; ignored if the stored values no longer
+    match). Built-ins show their values and the global Color boost / Darker text; moving any of the five sliders switches to Custom
+    (for Color boost / Darker text this also writes vivid/contrast/cbright from the shown values and selects Custom, so a built-in's
+    color table such as Comic's is dropped, as with the other sliders). Save preset: dialog unchanged, afterwards the card appears
+    highlighted, toast `Saved "<name>"`. `ui_color_preset` is exported and imported like any string pref (importAll accepts unknown
+    string keys; a stale name is ignored by the validity check). Profiles has no remove function for user presets: none added, deleting
+    is not possible in the app yet.
+  - *Apps tab*: columns = clamp(floor(screen width dp / 165), 3, 5) (4 at 408 dpi, 5 at 350), gap 8 dp, titles up to 2 lines at 15 sp,
+    summary up to 2 lines with ellipsis, last row not stretched.
+  - *Profile editor*: Color boost and Darker text now use title + subtitle like the tile dialog (Normal / 60 %, Darker / Level 20); the
+    5-option field is laid out in 3 columns so the page still fits without scrolling at 408 dpi.
+  - *Verified*: all 6 tabs, profile, Setup in light; tile dialogs Refresh mode / Light preset / Color / Color boost in light, Back closes
+    each (focus returns to E-Ink Control); dark: Color, Apps, System, Motion tabs and the Refresh mode dialog; KOReader user preset
+    loaded (sliders and prefs match), built-in tap, slider move -> Custom, test preset saved and visible, then removed again.
+    Prefs equal the pre-0.16.0 backup except `ui_tab` and `state_wp_id`. **Not seen on screen:** the Darker text tile dialog (the tile is
+    not in the shade; same code as Color boost), dark profile / Setup pages after round 3.
+  - *Slips (restored):* stray taps on the Color tab (layout shifted by the accessibility banner after an install) moved sliders; and a
+    `force-stop` of the app made Android drop the E-Ink Control accessibility service from `enabled_accessibility_services`; it was set
+    back to `<owner-a11y-app>:org.b1051c.einkctl/org.b1051c.einkctl.AppProfileService`
+    (the order of the entries before the slip is unknown). Do not force-stop the app on this tablet.
+- **Round 4 (same day):**
+  - *Color boost / Darker text regression fixed:* they only write `ok_sat` / `level_black` and apply (as in 0.15.28); a selected built-in
+    preset or Custom stays. Only a highlighted saved preset gives way to Custom (`ui_color_preset` cleared, profile already 4).
+    Tab note: "Moving Vivid, Contrast or Brightness switches to Custom." Checked: Comic stays Comic after moving Color boost.
+  - *Odd pref values / highlight (reproduced, fixed):* `Ui.Slider` saves a non-touch change (keyboard / TalkBack) 400 ms later; that
+    pending save could run AFTER a preset card was tapped and call the Custom handler, so the loaded saved preset lost its highlight
+    (sliders and prefs showed the preset, highlight went to Custom). Reproduced with DPAD_RIGHT on a focused slider followed within
+    400 ms by a card tap (log: `loadUser` then `toCustom`). Fix: `Slider.setValue()` cancels the pending save; `showValues` uses it
+    for all five sliders. Re-run: no `toCustom` after `loadUser`, highlight kept. Touch drags save on release (no pending save), so the
+    odd values seen in round 3 were most likely the owner's own input on the tablet at the same time.
+  - *Preset subtitles:* from `Eink.PRESETS` only: non-zero sliders, else the suggested refresh mode, else "No enhancement": Default
+    "No enhancement", Magazine "vivid 70", Comic "vivid 90 · contrast 90", Video "Extreme refresh", Custom "Your sliders". Same
+    strings in the Color tile dialog.
+  - *Delete preset* (Color tab, left column, own row, same size as the pills): `Profiles.removeUserPreset(name)` rewrites `presets`
+    without the entry and removes only the `preset` field from every `profile:*` that names it (key removed if it was the only field),
+    then `Profiles.apply`; `Profiles.presetUsers` counts them for the dialog. Enabled only while a saved preset is highlighted
+    (disabled look otherwise). Confirm dialog: `Delete "<name>"?`, "Apps that use it: N. They go back to the global colors." (N = 0:
+    "Apps that use it: 0."), Delete / Cancel; afterwards `ui_color_preset` cleared, profile 4 and values kept (Custom highlighted),
+    grid rebuilt, toast `Deleted "<name>"`. Verified with "zz-test" assigned to Chrome (dialog said 1; Chrome's `profile:` key gone,
+    `presets` back to KOReader only, other profiles untouched). The owner's "KOReader" was not touched. `presets` is rewritten by
+    org.json (no spaces), so its text differs from older hand-written JSON; the content is the same.
+  - *State notes:* prefs were restored to the owner's values found at the start of round 3 (profile 4, vivid 90, contrast 90,
+    cbright 0, level_black 0 present, ok_sat absent, `presets` text original) with the app's own Import (no force-stop); round 3's
+    "restore to the pre-0.16.0 backup" had overwritten those (owner may have changed them on purpose). `enabled_accessibility_services`
+    now `<owner-a11y-app>:org.b1051c.einkctl/org.b1051c.einkctl.AppProfileService`, equal to
+    the value read earlier in round 1-2 (same order).
+- **Round 5 (verification only, 05.12):** one fix: the Refresh mode tile dialog with the "keeps its own mode" note cut the Pen card; the cards and the note title are now compact (Tiles.java grid 2,8,56, card padding 5 dp, note title padding) and the card list scrolls, so Pen shows in full after a swipe (shot tile-dialog-note-light-scrolled.png). Same 0.16.0 / vc79, APK rebuilt and reinstalled.
+  - Verified on the tablet: deleted preset gone from the Colors preset list, Color tile dialog and Export, Import restores prefs (A); pick path closes the dialog without a change in Refresh / Light preset / Color (B); Dark theme through the real QS tile recreates without crash and returns to light (C); DPI Reset: "Go back" gives Override 408 and "DPI: 408 (default 350)", Keep gives no override and "DPI: 350 (default)"; at 350 all six tabs, profile and setup fit without scrolling and Apps shows 5 columns (shots *-350-light.png); 300 is a real value (DPI_MIN 100, DPI_MAX 500, steps of 10; only the default value means "wm density reset"); 408 restored (D); SetupActivity read: Keep everything removes nothing, writes setup-choices.json (action keep) and the "setup" prefs (setup_done, setup_time), pressed once with both files backed up and restored byte for byte (E); keyboard slider: DPAD saves after 400 ms and applies to the light hardware, step is max/20 = 11 on the 0..222 slider, so a right/left pair does not return to the same value (F).
+  - Not verified: Darker text and Color boost tiles are not in sysui_qs_tiles (click-tile opened Color boost; TileText did not open); clean install and the look on the panel (G).
+  - Final state equals the starting snapshot except state_wp_id and ui_tab.
+- **Known:** the Color tab with many saved presets scrolls (ScrollView fallback); headings in the dark palette are bordeaux-lift on black.
+
+## 2026-12-05 — Lock & Sleep 0.3.3 (vc14), einkui 0.4.11 (vc36), E-Ink Control 0.15.28 (vc78), eink-compat 0.1.59 (vc60)
+- **State at the end of the day:** all four are LIVE on the owner's tablet and listed in `work/rom/payload.json`; nothing is
+  published (no GitHub push, no release, `rom/updates` untouched, no ROM pack built). **Next (owner):** more updates in a new
+  session first, then ONE rebuild of the ROM pack and the GitHub upload, each with the owner's specific OK.
+  Waiting for the owner's eye on the panel: FEATURE-TESTS 41-45 (glow strength already approved on screenshots).
+- **Installed on the tablet (adb install -r, no reboot; SystemUI reloaded the plugin: `EinkUI: build 36 attached (0.4.11)`):**
+  `work/app/sleep-0.3.1.apk` (0.3.0 first), `work/app/einkui-0.4.11.apk`, `work/app/einkctl-0.15.28.apk`.
+- **0.3.1 (vc12), three fixes, installed with adb install -r:**
+  - *Live lock wallpaper was cropped even with Fit.* Cause: SystemUI's ImageWallpaper shows a static wallpaper zoomed by
+    the framework dimen `config_wallpaperMaxScale` = 1.1 about the center (measured 1.100, offset 0; the stored crop hint
+    was already the whole 1860x2480 bitmap, so it is not a crop hint problem; `config_alwaysScaleWallpaper` false). An app
+    cannot turn it off, so `Renderer.setLockWallpaper` now draws the page inset by 1/zoom (zoom read from the resource,
+    fallback 1.1) on the page color. Measured live lock vs sleep preview: Fit cover edges x 55..1804 vs 56..1803, best
+    alignment offset 0,0 px in both Fit and Fill; the plugin clock block did not move.
+  - *Main page layout:* left column 45% = larger preview + Show chips + Notifications (+ hint); right = Lock picture,
+    Picture, context line + buttons, Fill. In Android style the Show/Notifications block moves to the right column.
+    Folder buttons no longer clip ("Choose folder..." single line).
+  - *Always the small lock clock in InKognito style:* Android's `lockscreen_use_double_line_clock` is set to 0 when the style
+    is InKognito (startup, style card, every render) and the previous value (state_dl_prev, "-" = was unset) is restored
+    / deleted when the style switches to Android's lock screen. Verified: with notifications hidden the large "12" clock
+    appeared before; with the key at 0 the small clock sits at the sleep text anchor. Not in Backup, no UI.
+- **Unified "Lock picture":** one choice for the lock screen and the sleep frame. InKognito = your picture + date/time
+  (same block at 332,53 on the page), Android's lock screen = wallpaper + date + battery. The scrim option is gone
+  (old exports with `b1051c_lock_scrim` / mode "off" still import: off becomes lock style 0 + mode picture).
+- **Lock wallpaper = the same picture as the sleep frame** (no gray scrim). It changes once per sleep cycle (pending at
+  the SLEEP relay, applied at wake). ThemeSync (einkctl) now sets only the home wallpaper in InKognito style.
+- **UI:** card UI, live preview, More page (shutdown, Wi-Fi, power off, background apps, settings file), centered chips,
+  new "Notifications" Show/Hide row (Android's `lock_screen_show_notifications`, also in export/import).
+- **Outlined small text + glow:** 64 px clock and 34 px date line, 6 px stroke in the page color plus a soft halo
+  (18 px stroke, blur 14 px, drawn twice, page color) behind texts over a picture; the sleep frame and the live
+  lock screen use the same numbers. The live date line uses the sleep Renderer's 8 px gap.
+- **Stage 3 done (same day, live on the tablet, not published): eink-compat 0.1.59 (vc60) + Lock & Sleep 0.3.2 (vc13).**
+  The time of sleep is drawn by the shim with the same glow + outline + fill as line 2 (clock.bin "B1SLPCK2": halo + fill plane
+  per glyph; CK1 still read); no plate with module >= 60 (49..59 keep CK1 + plate). Zip `work/module/b1051c-eink-compat-v0.1.59.zip`
+  (md5 88f1ae96...), shim source `backups/hwcshim-0.1.59-clock2.cpp` (+ same patch in work/shim/hwcshim.cpp, LUT code untouched).
+  Checked: pixel-identical replica, parser fuzz (ASAN), 4 real sleep cycles with `drawn (CK2)`, 12h/24h/dark, negative files.
+  NOT checked: the panel itself (owner's eye). Docs: research/phase-d/color/pipeline-v2/MODULE-0.1.59.md, research/phase-c/DEVICE-LOG-20261205-clock2.md.
+  Slip: screen_off_timeout was set to 600000 without reading the old value.
+- **Lock & Sleep 0.3.3 (vc14):** Screen timeout card on the More page (Settings.System screen_off_timeout; 30 s to 30 min; written directly or via root; in the settings file as "system"). Installed with adb install -r; `work/app/sleep-0.3.3.apk`.
+- **payload.json updated (same day):** eink-compat 0.1.57 -> 0.1.59 (so B6 contrast of 0.1.58 comes along), einkctl 0.15.26 -> 0.15.28
+  (skips 0.15.27 from another session; 0.15.28 was built from the current source, its 0.15.27 content was not reviewed),
+  einkui 0.4.10 -> 0.4.11, sleep 0.2.6 -> 0.3.3; old hashes were checked against the old files before the swap.
+- **Not verified:** settings export/import of the new keys on the device (notifications via debug import only, screen timeout not at all),
+  Screen timeout with a non-listed value, More page in the Dark theme, folder mode with real pictures in 0.3.1+, a clean install.
+- **Known:** Hebrew dates fall back to a system font (Lilita One has no Hebrew); the More grid has 5 cards (one empty cell);
+  the screen sleeps ~10-15 s after an adb wake on the keyguard (Android's keyguard timer, not investigated).
 
 ## 2026-11-28 — InKognito 1.0 (first stable release)
 - **Released:** `InKognito-B1051CPro-v1.0-20261128` (GitHub release v1.0-20261128, not a pre-release; owner approved:

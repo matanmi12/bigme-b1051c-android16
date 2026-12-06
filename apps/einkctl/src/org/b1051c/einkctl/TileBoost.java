@@ -11,7 +11,7 @@ public class TileBoost extends TileService {
         Object own = Tiles.foregroundField(this, Profiles.F_SAT);
         String note = own == null ? null : Tiles.foregroundName(this) + " keeps its own boost (" + own
                 + " %). This choice is for all other apps.";
-        Tiles.choose(this, "Color boost", note, Eink.SAT_NAMES, Eink.stepIndex(Eink.SAT_VALUES, current()), i -> {
+        Tiles.choose(this, "Color boost", note, Eink.SAT_TITLES, Eink.SAT_SUBS, Eink.stepIndex(Eink.SAT_VALUES, current()), i -> {
             Eink.prefs(this).edit().putInt("ok_sat", Eink.SAT_VALUES[i]).apply();
             Profiles.apply(this, AppProfileService.currentPackage(), false);
             update();

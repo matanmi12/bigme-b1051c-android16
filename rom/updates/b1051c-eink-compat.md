@@ -1,5 +1,21 @@
 # b1051c-eink-compat
 
+## 0.1.60
+
+**Read before you update: the module no longer contains the two stock color tables of the firmware (they are Bigme's). It loads them from files on the tablet.** If you update without sending the files, the stock-table step of the color pipeline is skipped and colors are paler (pastels, skin tones) until you do. Nothing breaks; the log shows one warning.
+
+Send the files once, from your own stock backup, with the tablet connected over USB (USB debugging on), then restart the tablet once:
+
+`python inkognito.py luts --backup <the backup folder made by "install"> --push`
+
+(or `luts --system-img <stock system image> --push`, or `luts --bmp-dir <folder with your stock g_c001 and g_c002 files> --push`; `inkognito.py` is in the InKognito download). The command checks both tables against the SHA-256 of firmware B1051C_R_4.9.0 and refuses anything else. At the next start the module checks the files again, keeps its own copy and installs it for the display layer; the copy stays through later module and ROM updates. Easiest order: send the files first, then update the module, then restart once.
+
+Everything else is 0.1.59 (the time of sleep drawn with outline and glow, B6 contrast, color pipeline v2).
+
+## 0.1.59
+
+The time of sleep on the sleep screen is drawn with the same outline and soft glow as the date line, so it stays readable over a picture. Works with Lock & Sleep 0.3.2 or newer; with older versions of that app nothing changes. Display, color and refresh behavior are the same as in 0.1.58.
+
 ## 0.1.58
 
 B6 Color: luminance-adaptive contrast in the color table. Midtones and shadows get more separation while highlights stay clean. On by default; set `vendor.debug.hwc.shim.con_b6 0` to get the 0.1.57 look.

@@ -1,6 +1,6 @@
-# Installing InKognito 1.0 on the Bigme B1051C Pro
+# Installing InKognito 1.1 on the Bigme B1051C Pro
 
-Release `InKognito-B1051CPro-v1.0-20261128`. This guide takes you from a stock B1051C Pro to InKognito. Plan for
+Release `InKognito-B1051CPro-v1.1-20261206`. This guide takes you from a stock B1051C Pro to InKognito. Plan for
 about an hour the first time, most of it for the backup.
 
 **Before you start, know this:**
@@ -8,9 +8,9 @@ about an hour the first time, most of it for the backup.
 - **Everything on the tablet's internal storage is erased**: apps, books, notes, settings. Copy what you want
   to keep to your computer or to the microSD card first. The microSD card is not touched.
 - **A fresh install of this exact build has not been re-tested.** The full install path (install, first start,
-  `restore-stock`) was last run on a real tablet on 2026-11-11 (alpha 7). Updates from beta 1 and the developer's
-  daily use over several weeks are the basis of this release. The image without Google has not been run on a
-  tablet. The installer always makes a backup first and checks every write; keep that backup.
+  `restore-stock`) was last run on a real tablet on 2026-11-11 (alpha 7). The update path of this exact build was
+  not flash-tested; its changes ran on the developer's tablet as app and module updates. The image without Google
+  has not been run on a tablet. The installer always makes a backup first and checks every write; keep that backup.
 - Only for the **B1051C Pro on firmware B1051C_R_4.9.0**. The installer checks this and stops otherwise.
 
 **Disclaimer.** InKognito is provided "as is", without warranty of any kind. You install it at your own risk.
@@ -30,7 +30,7 @@ Linux; on Windows use `flash-inkognito.bat` where a step says `bash flash-inkogn
 | 3 | Turn on **USB debugging** and **OEM unlocking**. Bigme hides the Build number, so use Activity Launcher ([details](#3-turn-on-usb-debugging-and-oem-unlocking)). Connect the cable, run `adb devices`, and tap Allow on the tablet. | One line that ends in `device` |
 | 4 | Unlock the bootloader: `adb reboot bootloader`, then `fastboot flashing unlock` ([details](#4-unlock-the-bootloader)). This erases the tablet. Do not root it. Afterwards turn on USB debugging again (step 3). | The tablet starts stock Android again, and `adb devices` shows `device`. |
 | 5 | Charge the tablet to 50% or more and free about 20 GB on the computer ([details](#5-charge-the-tablet-and-free-disk-space)). | |
-| 6 | Unzip the download and open a terminal in the unzipped folder ([details](#6-download-and-unzip)): `cd InKognito-B1051CPro-v1.0-20261128` | |
+| 6 | Unzip the download and open a terminal in the unzipped folder ([details](#6-download-and-unzip)): `cd InKognito-B1051CPro-v1.1-20261206` | |
 | 7 | Dry run ([details](#7-dry-run)): `bash flash-inkognito.sh --dry-run` | A list of every step. Nothing is run on the tablet. |
 | 8 | Install ([details](#8-install)): `bash flash-inkognito.sh` and, at the summary, type `FLASH`. | A progress line during the backup (about 12.5 GB) and each write, then the installer's closing message with what to do next. |
 | 9 | If the screen stays dark or shows the charging picture, hold power for 3 to 5 seconds. Then wait about 5 minutes ([details](#9-the-first-start)). | The tablet restarts once by itself, then setup appears. After setup: the home screen and **InKognito Setup**. |
@@ -174,19 +174,38 @@ screen may not display it. That is normal.
 
 ## 6. Download and unzip
 
-The release comes as **two downloads**. Pick one:
-
-- `InKognito-B1051CPro-v1.0-20261128-gapps.zip`: with Google Play (Play Store, Play services, Google setup).
-  The system image inside is `system.img`.
-- `InKognito-B1051CPro-v1.0-20261128-nogapps.zip`: without any Google apps or services; Android's own short
-  setup runs instead. The system image inside is `system-nogapps.img`.
+The release is **one zip** with one system image, `system.img`. It contains **no Google apps or services**.
 
 Check the download against its `.sha256` file if you like, then unzip it. Keep all files together; the installer
-checks the system image and the kit against `SHA256SUMS` before it starts. (`SHA256SUMS` lists both images; the
-one you did not download is simply not checked.)
+checks the system image, the kit and `gapps-module/` against `SHA256SUMS` before it starts.
 
-With one image in the folder the installer uses it. If you put both images in one folder, it asks which one you
-want, or pass `--variant gapps` / `--variant nogapps`.
+### Google apps (optional)
+
+Google's apps are not in our download. If you want Google Play, add **`--gapps`** to `install` (or run
+`python inkognito.py gapps` later). Your computer then downloads **MindTheGapps 16** (about 490 MB, official source:
+<https://github.com/MindTheGapps/16.0.0-arm64/releases/tag/MindTheGapps-16.0.0-arm64-20260915_222150>), checks it
+against the SHA-256 pinned in the installer (`d60f550e4dc96606644fbbf886a9892d1391a607225e861ceaef27bd999bc6a3`),
+and builds the `b1051c-gapps` module from it, with our own module skeleton, on your computer. You need an internet
+connection and about 1.5 GB of free space for this (the download stays in a cache folder, `~/.inkognito-cache` or
+`%LOCALAPPDATA%\InKognito-cache`, so it is fetched once).
+
+- **Fresh install:** `python inkognito.py install --gapps`. The module is built first (nothing is written if that
+  fails), then the system is installed as usual. When the tablet has started and shows its first setup screen,
+  connect it with USB debugging on and run `python inkognito.py gapps`. It sends the module over adb, installs it
+  with Magisk and restarts the tablet; Google setup then replaces Android's own setup.
+- **Add Google later:** `python inkognito.py gapps` on a running InKognito tablet (needs root over adb, which
+  InKognito's Magisk provides). If Android's setup is already finished, Google setup does not appear; add the
+  account in Settings, or pass `--reopen-setup` to see it once.
+- **Update** of a tablet that already has the Google apps: nothing to do, the module stays. `update --gapps` only
+  prepares a fresh module; use `gapps --reinstall` to replace the installed one.
+- **No internet, or the check fails:** the installer says so and stops before writing anything. Download the
+  file in a browser from the address above and pass it with `--gapps-zip FILE` (same SHA-256 check), or install without
+  `--gapps` and add Google later. Installing without Google never needs the internet.
+- Without the Google apps there is no swipe typing (the swipe library is Google's, part of that download).
+- Play Store may say the device is not certified: register its Android ID once at
+  <https://www.google.com/android/uncertified> (see KNOWN-ISSUES.md).
+- Legal: we do not redistribute Google's files. Your computer downloads them from MindTheGapps, who repackage them.
+  Their use is subject to Google's terms; see LICENSES.md.
 
 ## 7. Dry run
 
@@ -244,7 +263,7 @@ Options (after `install`):
 |---|---|
 | `--dry-run` | Prints every step and command; runs neither mtkclient nor adb. With `--backup` it also checks that backup and builds the images, offline. |
 | `--backup FOLDER` | Where to put the backup. If the folder already holds a backup made by this installer, it is reused after checking that it still matches the tablet. |
-| `--variant gapps` / `nogapps` | Which system image (see step 6). |
+| `--gapps` | Also download MindTheGapps and build the Google apps module (see step 6). `--gapps-zip FILE` uses a copy you downloaded; `--gapps-cache DIR` picks the cache folder. |
 | `--no-logo` | Keep your current boot logo. |
 | `--skip-adb` | The tablet does not start Android, or adb is not available. Skips the Android-side checks (firmware, screen, battery), so make sure of those yourself. You then start the tablet into mtkclient by hand (power button, see above). |
 | `--slot a` / `--slot b` | Extra safety check: stop unless this is the active slot. |
@@ -260,8 +279,8 @@ The first start takes about **5 minutes**. Do not interrupt it.
 1. **Boot logo.** Android formats the freshly erased data partition.
 2. **The first start installs the InKognito layer and then restarts the tablet by itself**, before any setup
    screen appears. This is expected.
-3. **Second start:** the boot animation, then **Google setup** (with `system.img`) or Android's own short setup
-   (with `system-nogapps.img`).
+3. **Second start:** the boot animation, then Android's own short setup (Google setup instead once the Google apps
+   module is installed with `gapps`).
 4. While you go through setup, the rest is installed and configured in the background: E-Ink Control, the e-ink
    shade theme, Lawnchair, KOReader, Magisk and the icon pack.
 5. After setup you land on the **Lawnchair** home screen, and the **InKognito Setup** screen opens once.
@@ -289,10 +308,15 @@ read it without root with `adb logcat -d -s InKognito`; the result of the last r
   you don't want and tap Apply. KOReader, the Lawnchair home screen (Android's own home screen takes over) and the
   InKognito icon pack can be removed; Anti-shake can be switched on. "Keep everything" changes nothing.
 - **Restart once** after InKognito Setup (section 9, step 6).
+- **Color tables:** InKognito does not contain the two lookup tables of the stock firmware (they are Bigme's). The
+  installer saved them from your backup (`<backup folder>/color-luts`). With USB debugging on, send them to the tablet
+  before the restart above: `bash flash-inkognito.sh luts --backup <backup folder> --push` (Windows:
+  `flash-inkognito.bat luts --backup <backup folder> --push`). The tablet checks and keeps them. Without them the
+  colors still work, but pastels and skin tones are paler.
 - **USB debugging** is on, and the tablet asks "Allow USB debugging?" the first time a computer connects. Only
   allow your own computer: an allowed computer can get a root shell (`adb root`, userdebug build). Turn it off in
   Developer options when you do not need it.
-- **Keyboard:** HeliBoard, with swipe typing in the download with Google. For handwriting, install Gboard from
+- **Keyboard:** HeliBoard, with swipe typing once the Google apps are added. For handwriting, install Gboard from
   the Play Store. Details in [KNOWN-ISSUES.md](KNOWN-ISSUES.md).
 - **Google says the device is not certified:** see [Troubleshooting](#google-says-the-device-is-not-certified).
 - E-Ink Control is where the refresh modes, color modes, per-app profiles and the front light live. Its Quick
@@ -314,9 +338,27 @@ stay removed. Keep the backup from your first install: it is still your way back
 
 `update` refuses to run on a tablet that does not have InKognito, and `install` refuses to run on one that does.
 
-**From beta 1 to 1.0** your apps, settings and books stay; nothing needs to be redone by hand.
+**Color tables on an existing tablet (important when you update to 1.1 or to display module 0.1.60):** from display
+module 0.1.60 on, InKognito does not contain the stock color tables; it needs them on the tablet once. If you update the
+display module through the Magisk app, or flash this release over an older one, and have not sent the tables, **colors are
+paler** (pastels, skin tones) until you do. Nothing breaks and the log shows one warning. Send them with the tablet
+connected, USB debugging on, adb installed:
 
-**From alpha 6 to 1.0** your apps, settings and books stay. What changes by itself:
+```
+bash flash-inkognito.sh luts --backup <the backup folder made by "install"> --push       # macOS / Linux
+flash-inkognito.bat luts --backup <the backup folder made by "install"> --push           # Windows
+```
+
+then restart the tablet once. You need the backup folder of your first `install` (the small partial backup that `update`
+makes does not contain the stock system). Without it: `luts --system-img <a stock system image> --push`, or
+`luts --bmp-dir <folder with your stock g_c001 and g_c002 files> --push`. The command checks both tables against the
+SHA-256 of firmware B1051C_R_4.9.0 and refuses others. At the next start the tablet checks them again, keeps its own copy and
+installs it for the display layer; they stay through later module and ROM updates. Easiest order: send the tables
+first, then update, then restart once.
+
+**From 1.0 or beta 1 to 1.1** your apps, settings and books stay; nothing needs to be redone by hand.
+
+**From alpha 6 to 1.1** your apps, settings and books stay. What changes by itself:
 
 - Phone and Messaging are switched off (the tablet has no SIM slot). Settings › Apps brings them back.
 - The keyboard becomes HeliBoard, but only if your default keyboard was still Android's own (AOSP) keyboard. If

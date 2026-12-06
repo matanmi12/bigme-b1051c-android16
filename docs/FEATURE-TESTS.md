@@ -186,3 +186,44 @@
 | 36 | **שידורי e-ink מאפליקציות אחרות (35 א, תחילת גל 6)** (E-Ink Control 0.15.22) | אם יש לך Tasker או אפליקציה שנבנתה ל-Bigme: `com.xrz.GlobalRefresh` או `EINK_FORCE_CLEAR` = ריענון מלא אחד; `EINK_REFRESH_SPEED_CLEAR/BALANCED/SMOOTH/FAST` = Regal / HD 256 / Fast / Extreme לאפליקציה שעל המסך עד שעוברים אפליקציה. ההגדרות השמורות לא משתנות. מתג במסך Refresh: "Accept e-ink broadcasts from other apps" | **נבדק ב-adb** (FAST → 179, מעבר אפליקציה → 180; שני GlobalRefresh → ריענון אחד) |
 | 37 | **לחיצה ארוכה ב-taskbar** (מודול launcher3 0.2.5, 09.11) | בתוך אפליקציה: כפתור ה-all apps בשורת הכפתורים, ואז לחיצה ארוכה על אפליקציה. נפתח תפריט (App info, Split screen, קיצורים), בלי קריסה ובלי מסך תקוע. גרירה של האפליקציה לחצי המסך פותחת מסך מפוצל | **נבדק ב-adb** (09.11, תפריט + גרירה), בבדיקה אצלך |
 | 16.3 | **בהירות אוטומטית** | אין חיישן אור ביחידה הזו. ב-I2C אין שבב ALS, ו-"LIGHT" ברשימה של MTK לא שולח ערכים. לא מממשים | **נסגר** (29.10) |
+| 41 | **Lock picture אחיד** (Lock & Sleep 0.3.0, einkui 0.4.11) | Lock & Sleep ← "Lock picture": InKognito. להרדים ולהעיר: מסך הנעילה מראה את אותה תמונה (כריכה, קובץ או תג) כמו על הפאנל, בלי כיסוי אפור. בתיקייה: התמונה של מסך הנעילה מתחלפת רק בהרדמה, לא בכל יקיצה | **נבדק ב-adb** (screencap, מצב folder ו-cover). חסר המבט שלך על הפאנל |
+| 42 | **טקסט קטן עם קו מתאר וזוהר** (0.3.0 / 0.4.11) | על הפאנל ועל מסך הנעילה: שעה (64 px) ומתחתיה תאריך, עם קו מתאר וזוהר רך בצבע הדף (קרם, בשחור במצב כהה) מאחורי הטקסט. הבלוק של מסך הנעילה והבלוק של תמונת השינה באותו מקום (נמדד: סטייה עד 2 px). לשפוט: האם הזוהר מספיק, או גדול מדי, על כריכה עמוסה | **נבדק ב-screencap**. הזוהר: stroke 18 px, blur 14 px |
+| 43 | **מצב כהה** | להפעיל Dark theme: דף ה-Lock & Sleep ודף More קריאים, הכרטיס הנבחר בזהב עם טקסט שחור, ומסך הנעילה נשאר עם התמונה (רק הטפט של המסך הראשי מתחלף) | **נבדק ב-screencap** |
+| 44 | **Notifications: Show / Hide** | Lock & Sleep ← Notifications ← Hide: התראות לא מופיעות במסך הנעילה אחרי יקיצה (השעון נהיה גדול כשאין התראות). Show מחזיר. הפאנל בשינה אף פעם לא מראה התראות | **נבדק ב-adb** (הערך 0 והתראת USB נעלמה, הוחזר ל-1) |
+| 45 | **ייבוא קובץ הגדרות ישן** | קובץ ייצוא מגרסה 0.2.x (עם `b1051c_lock_scrim` ו-mode "off") מיובא בלי שגיאה: Lock picture = Android's lock screen ו-mode = picture | **נבדק ב-adb** (דרך DebugReceiver IMPORT, אותו קוד כמו הכפתור). payload.json לא עודכן; שלב 3 (שעה עם קו מתאר ב-eink-compat) עוד לא נעשה |
+
+## 05.12: E-Ink Control 0.16.0, עיצוב מחדש בלשוניות (vc79, מותקן, לא ב-payload.json, לא פורסם)
+| # | מה | איך לבדוק | מצב |
+|---|---|---|---|
+| 46 | **לשונית Light** | On / Follow brightness, ה-presets (Custom ברוחב מלא), שלושת המחוונים. בחירת preset מזיזה את המחוונים, הזזת מחוון עוברת ל-Custom. Night Light settings פותח את ההגדרות של Android | **נבדק ב-screencap**. חסר המבט שלך על הפאנל |
+| 47 | **לשונית Refresh** | דוגמת בדיקה, Clear screen, שני המחוונים ("Every N updates while dark"), 7 מצבי הרענון (Pen ברוחב מלא), הצ'יפים (Refresh button ברוחב מלא). לבחור מצב: הרענון מתחלף כמו קודם | **נבדק ב-screencap**, לא נלחץ מצב |
+| 48 | **לשונית Color** | שמאל: תמונת בדיקה, Darker text, Bold text, Save preset. ימין: כרטיסי presets עם הערכים ("vivid 90 · contrast 90"), ואחריהם ה-presets השמורים שלך (למשל KOReader), ואז Vivid / Contrast / Brightness / Color boost. האם הכול נכנס במסך בלי גלילה? | **נבדק ב-screencap** (נכנס עם 6 כרטיסים) |
+| 49 | **לשונית Motion** | While scrolling, Scroll refresh, Navigation buttons, Video, Keyboard typing / swipe (A2 + "Black and white", App mode + "Same as the app"), שלושת הצ'יפים. Scroll refresh: Redraw / Full / Off עם כותרות משנה ("No flash" / "With flash" / "Vendor only"). ההגדרות זהות לאלה של לפני העדכון | **נבדק ב-screencap**, לא נלחץ |
+| 50 | **לשונית Apps ועמוד הפרופיל** | לחיצה על אפליקציה פותחת את עורך הפרופיל (‹ Back חוזר). Refresh mode / Colors preset / Full refresh every N פותחים רשימה, בחירה נשמרת מיד, Reset מוחק את הפרופיל | **נבדק ב-adb** על Chrome (JSON נכתב ונמחק). לא נבדק על אפליקציה עם פרופיל קיים |
+| 51 | **עמוד InKognito Setup** | System ← InKognito Setup: כרטיסי KOReader / Lawnchair / icon pack, Anti-shake ברוחב מלא. Keep everything ו-Apply לא נלחצו | **נבדק ב-screencap בלבד** |
+| 52 | **דיאלוגי האריחים (Refresh mode, Light preset, Color, Color boost, Darker text)** | לפתוח כל אריח ב-QS: כל כרטיס עם כותרת משנה ("Chosen per content", "cold 212 · warm 175", "vivid 90 · contrast 90", "60 %", "Level 20"), הנוכחי נבחר, בחירה סוגרת ומחילה, Cancel, מקש Back ולחיצה מחוץ לדיאלוג סוגרים בלי לשנות | **נבדק ב-adb** (נפתח, נבחר Regal מחדש). בלחיצה אמיתית על האריח לא נוסה |
+| 53 | **מצב כהה** | Dark theme: כל הלשוניות, הפרופיל, Setup והדיאלוג קריאים, הנבחר בזהב עם טקסט שחור, הטפט והמקלדת מתחלפים וחוזרים | **נבדק** (cmd uimode, הכול חזר). דרך אריח ה-QS עצמו לא נוסה |
+| 54 | **System: אריח "Refresh requests from apps"** | הכרטיס ברוחב מלא (דולק = זהב / ירוק-כהה). לחיצה מכבה ומדליקה את קבלת השידורים (Tasker: `com.xrz.GlobalRefresh`), אותה הגדרה כמו המתג הישן | **נבדק ב-screencap** (המצב דולק). הלחיצה לא נוסתה |
+| 55 | **DPI ברירת מחדל 350** | System: "DPI: 408 (default 350)" והכפתור "Reset to 350 dpi". לחיצה עליו מחזירה ל-350 (ה-408 שלך ישתנה, ויש דיאלוג Keep). בחירת 300 במחוון היא ערך רגיל, לא איפוס | **הטקסט נבדק ב-screencap. נתיב האיפוס לא הורץ** (השארתי את ה-408) |
+| 56 | **Boot the other system הוסר** | ב-System אין כפתור הפעלה מחדש למערכת השנייה, והשורה "Dynamic system" נעלמה | **נבדק ב-screencap** |
+| 57 | **ייצוא וייבוא** | Export settings ואז Import settings (אישור): ההגדרות לא משתנות | **נבדק ב-adb**: prefs זהים לפני ואחרי |
+| 58 | **Apps: 4 עמודות** (5 ב-350 dpi) | כרטיסי האפליקציות ברוחב עמודה, שם עד שתי שורות, סיכום הפרופיל עד שתי שורות (שם ארוך או סיכום ארוך נחתכים ב-…), השורה האחרונה לא נמתחת | **נבדק ב-screencap** (4 עמודות ב-408). 5 עמודות לא נראו (לא שיניתי DPI) |
+| 59 | **Color: presets שמורים** | ללחוץ על KOReader: חמשת המחוונים מראים את הערכים השמורים והכרטיס נשאר מסומן. ללחוץ על preset מובנה: המחוונים מראים את ערכיו. להזיז מחוון (גם Color boost או Darker text): עובר ל-Custom. Save preset בשם חדש: הכרטיס מופיע מסומן והודעה `Saved "<name>"` | **נבדק ב-adb** (preset זמני נמחק מהקובץ אחרי הבדיקה). אין עדיין מחיקת preset באפליקציה |
+| 60 | **טקסט באותו גודל בכל קבוצה** | בכל גריד כל הכותרות באותו גודל (לא קטן מ-13sp), כולל שורת הלשוניות; בכפתורי Tools באותו גודל | **נבדק ב-screencap** |
+| 61 | **Profile: Color boost / Darker text** | באותו מבנה (Normal + "60 %", Darker + "Level 20"), העמוד נכנס בלי גלילה | **נבדק ב-screencap** |
+| 62 | **Color: Delete preset** | ב-Color: לבחור preset שמור (לא KOReader אם הוא בשימוש חשוב): הכפתור "Delete preset" פעיל; Custom או preset מובנה: כבוי. לחיצה: "Delete "<שם>"?" + "Apps that use it: N". אישור: הכרטיס נעלם, Custom מסומן, הערכים נשארים. אפליקציה שהשתמשה בו חוזרת לצבעים הגלובליים, ובעורך הפרופיל והאריח Color השם לא מופיע | **נבדק ב-adb** עם preset זמני (zz-test) על Chrome. KOReader לא נגעתי |
+| 63 | **Color boost / Darker text לא מעבירים ל-Custom** | כשמסומן Comic: להזיז Color boost או Darker text: Comic נשאר מסומן (ה-profile לא משתנה). Vivid / Contrast / Brightness כן מעבירים ל-Custom. כשמסומן preset שמור: הזזת Color boost מעבירה ל-Custom | **נבדק ב-adb** |
+| 64 | **כתוביות presets** | Default "No enhancement", Magazine "vivid 70", Comic "vivid 90 · contrast 90", Video "Extreme refresh" (גם בדיאלוג האריח Color) | **נבדק ב-screencap** |
+
+### סבב 5 (05.12): מה נבדק במכונה ומה נשאר לבעלים
+| # | מה | מצב |
+|---|---|---|
+| 46-49, 56, 60, 61, 64 | לשוניות, כתוביות, גדלי טקסט | נבדק ב-screencap. **נשאר לבעלים:** המבט על הפאנל |
+| 51 | InKognito Setup | **נבדק ב-adb**: Keep everything לא מסיר כלום (נכתבים setup-choices.json ו-prefs "setup", הוחזרו). Apply לא נלחץ. **נשאר לבעלים:** Apply אמיתי |
+| 52 | דיאלוגי האריחים | **נבדק ב-adb:** בחירה בפריט הנבחר סוגרת בלי שינוי (Refresh, Light preset, Color); הדיאלוג עם ההערה נגלל וכל 7 המצבים נראים. Color boost נפתח ב-click-tile. **נשאר לבעלים:** Darker text (האריח לא ברשימת האריחים) והוספה אמיתית של האריחים |
+| 53 | מצב כהה | **נבדק דרך אריח ה-QS עצמו**: בלי קריסה, חזרה מלאה לבהיר |
+| 55 | DPI 350 | **נבדק**: Go back משאיר 408, Reset ואז Keep נותן 350 ("DPI: 350 (default)"), הוחזר 408. 300 לא נבדק במכשיר (ערך חוקי לפי הקוד) |
+| 58 | Apps 5 עמודות | **נבדק ב-350 dpi**; כל הלשוניות נכנסות בלי גלילה |
+| 62 | מחיקת preset | **נבדק:** השם נעלם מרשימת Colors preset, מאריח Color ומה-Export; Import מחזיר |
+| F | מקלדת על מחוון | **נבדק**: DPAD נשמר ומוחל אחרי 400 ms (צעד 11 על מחוון 0..222) |
+| G | התקנה נקייה ומראה על הפאנל | **לא אפשרי כאן**, נשאר לבעלים |

@@ -8,10 +8,16 @@ public class TileLightPreset extends TileService {
 
     @Override
     public void onClick() {
-        Tiles.choose(this, "Light preset", null, Eink.LIGHT_NAMES, Eink.lightPreset(this), i -> {
+        Tiles.choose(this, "Light preset", null, Eink.LIGHT_NAMES, lightSubs(), Eink.lightPreset(this), i -> {
             Eink.selectLight(this, i);
             update();
         });
+    }
+
+    private static String[] lightSubs() {
+        String[] s = new String[Eink.LIGHT_NAMES.length];
+        for (int i = 0; i < s.length; i++) s[i] = Eink.lightSub(i);
+        return s;
     }
 
     private void update() {

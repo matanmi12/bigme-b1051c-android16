@@ -5,7 +5,11 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.res.ColorStateList;
+import android.graphics.Canvas;
+import android.graphics.Paint;
 import android.graphics.Typeface;
+import android.text.Layout;
+import android.text.TextPaint;
 import android.text.format.DateFormat;
 import android.util.Log;
 import android.view.Gravity;
@@ -25,6 +29,10 @@ import java.util.WeakHashMap;
  *  - the bottom-left shortcut hidden (nothing useful behind it on this tablet);
  *  - a page-colour pill behind the bottom indication ("Charged"): the wallpaper's paw prints sit right behind it
  *    (owner 2026-10-22, the "C" of "Charged" on a black print).
+ * Since 0.4.11 the small clock and the date line are sized and placed like the text block of the Lock & Sleep picture
+ * (page 1860 px wide: block at 332,53, clock 64 px, date 34 px, 8 px gap; see sleep Renderer) and carry the same
+ * outline (a real 6 px round-join stroke in the page colour under the fill in the display colour, drawn by our own
+ * views), because the same picture (a book cover) is the lock wallpaper. The large clock keeps its stock size/place.
  * Only on the bare lock screen: not with the shade open, not on the bouncer, not in the vanilla mode. Everything is
  * re-asserted on every frame (SystemUI re-applies its own colours on clock and theme changes) and undone when the
  * style is off or the plugin is destroyed. Settings.Secure b1051c_lock_style 0 = Android's, 1 = InKognito (default).
@@ -37,7 +45,53 @@ final class LockStyler {
     private final int idClock, idClockLarge, idStart, idDate, idIndication;
     private final float density;
     private Typeface display, text;
-    private TextView date;
+    // sleep picture's text block (sleep Renderer BLOCK_X/BLOCK_Y/GAP_PX, Scene sizes), on the 1860 px wide portrait page
+    private static final float PAGE_W = 1860f, BLOCK_X = 332f, BLOCK_Y = 53f, CLOCK_PX = 64f, DATE_PX = 34f, GAP_PX = 8f,
+            STROKE_PX = 6f, GLOW_STROKE_PX = 18f, GLOW_BLUR_PX = 14f;   // the halo of the sleep Renderer (page px)
+
+    /** A TextView that draws its text twice: a round-join stroke in `outline`, then the normal fill on top. Padding
+     *  keeps the stroke inside the view; single line, top-left (the only way this class uses it). */
+    private static final class Outlined extends TextView {
+        private int outline;
+        private float stroke;
+        Outlined(Context c) { super(c); }
+
+        /** Returns the padding in use (px). */
+        int style(int outlineColor, float strokePx) {
+            float gk = strokePx / STROKE_PX;   // window px per page px
+            int pad = (int) Math.ceil(Math.max(strokePx / 2f, GLOW_STROKE_PX * gk / 2f + GLOW_BLUR_PX * gk * 1.6f)) + 1;
+            if (outline != outlineColor || stroke != strokePx || getPaddingLeft() != pad) {
+                outline = outlineColor; stroke = strokePx;
+                setPadding(pad, pad, pad, pad);
+                invalidate();
+            }
+            return pad;
+        }
+
+        @Override protected void onDraw(Canvas cv) {
+            Layout l = getLayout();
+            if (l == null || stroke <= 0f) { super.onDraw(cv); return; }
+            TextPaint p = getPaint();
+            int oc = p.getColor(); Paint.Style os = p.getStyle(); float ow = p.getStrokeWidth(); Paint.Join oj = p.getStrokeJoin();
+            cv.save();
+            cv.translate(getCompoundPaddingLeft(), getExtendedPaddingTop());
+            float gk = stroke / STROKE_PX;
+            // soft halo in the outline (page) color, twice for density
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(GLOW_STROKE_PX * gk); p.setStrokeJoin(Paint.Join.ROUND); p.setColor(outline);
+            p.setMaskFilter(new android.graphics.BlurMaskFilter(GLOW_BLUR_PX * gk, android.graphics.BlurMaskFilter.Blur.NORMAL));
+            l.draw(cv);
+            l.draw(cv);
+            p.setMaskFilter(null);
+            p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(stroke); p.setStrokeJoin(Paint.Join.ROUND); p.setColor(outline);
+            l.draw(cv);
+            p.setStyle(Paint.Style.FILL); p.setStrokeWidth(ow); p.setStrokeJoin(oj); p.setColor(getCurrentTextColor());
+            l.draw(cv);
+            cv.restore();
+            p.setStyle(os); p.setColor(oc);
+        }
+    }
+
+    private Outlined date;
     private String dateText = "";
     private long dateAt;
     private boolean ticking;
@@ -104,7 +158,7 @@ final class LockStyler {
                 if (sb.getAlpha() != 0f) sb.setAlpha(0f);
                 hiddenStarts.put(sb, Boolean.TRUE);
             }
-            if (stock != null) { showClock(stock, tok.display); showDate(stock, tok.date); }
+            if (stock != null) { showClock(stock, tok.display, tok.page); showDate(stock, tok.date, tok.page); }
             else { hideClock(); hideDate(); }
             java.util.ArrayList<View> marks = new java.util.ArrayList<>();
             if (idIndication != 0) findAll(root, idIndication, marks);
@@ -146,11 +200,11 @@ final class LockStyler {
         return v.isAttachedToWindow();
     }
 
-    private TextView clock;
+    private Outlined clock;
 
-    private void showClock(TextView stock, int color) {
+    private void showClock(TextView stock, int color, int outline) {
         if (clock == null) {
-            clock = new TextView(sysui);
+            clock = new Outlined(sysui);
             clock.setId(View.generateViewId());
             if (display != null) clock.setTypeface(display);
             clock.setIncludeFontPadding(false);
@@ -160,14 +214,29 @@ final class LockStyler {
         }
         CharSequence t = stock.getText();
         if (t != null && !t.toString().contentEquals(clock.getText())) clock.setText(t.toString());
-        float px = stock.getTextSize();
+        boolean large = stock.getId() == idClockLarge;
+        float k = pageScale();
+        // small clock: the sleep picture's size (64 px on the page); large clock: as the stock one
+        float px = large ? stock.getTextSize() : CLOCK_PX * k;
         if (Math.abs(clock.getTextSize() - px) > 0.5f) clock.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, px);
         if (clock.getCurrentTextColor() != color) clock.setTextColor(color);
-        if (clock.getLineSpacingMultiplier() != 0.9f) clock.setLineSpacing(0f, 0.9f);
-        int[] loc = new int[2];
-        stock.getLocationInWindow(loc);
-        boolean large = stock.getId() == idClockLarge;
-        place(clock, large, loc[0], loc[1]);
+        float spacing = large ? 0.9f : 1f;
+        if (clock.getLineSpacingMultiplier() != spacing) clock.setLineSpacing(0f, spacing);
+        int pad = clock.style(outline, STROKE_PX * k);
+        if (large) {
+            int[] loc = new int[2];
+            stock.getLocationInWindow(loc);
+            place(clock, true, loc[0] - pad, loc[1] - pad);
+        } else {
+            // the block's anchor: the top of the font box (as the sleep picture lays it out) at the page's 332,53
+            place(clock, false, Math.round(BLOCK_X * k) - pad, Math.round(BLOCK_Y * k) - pad);
+        }
+    }
+
+    /** Window px per page px (the sleep picture is 1860 px wide in portrait; the window may be scaled). */
+    private float pageScale() {
+        int w = Math.min(root.getWidth(), root.getHeight());
+        return w > 0 ? w / PAGE_W : 1f;
     }
 
     private void hideClock() {
@@ -175,7 +244,7 @@ final class LockStyler {
     }
 
     /** Our view at (left, top) in the window (left ignored when centred), attached to the root once, shown. */
-    private void place(TextView v, boolean centred, int left, int top) {
+    private void place(View v, boolean centred, int left, int top) {
         FrameLayout.LayoutParams lp = v.getLayoutParams() instanceof FrameLayout.LayoutParams
                 ? (FrameLayout.LayoutParams) v.getLayoutParams()
                 : new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -192,13 +261,13 @@ final class LockStyler {
         if (v.getVisibility() != View.VISIBLE) v.setVisibility(View.VISIBLE);
     }
 
-    private void showDate(TextView clock, int color) {
+    private void showDate(TextView clock, int color, int outline) {
         if (date == null) {
-            date = new TextView(sysui);
+            date = new Outlined(sysui);
             date.setId(idDate);
             if (text != null) date.setTypeface(text);
-            date.setTextSize(19);
             date.setLetterSpacing(0.03f);
+            date.setIncludeFontPadding(false);   // the top of the layout = the font box's ascent, as in the sleep picture
             date.setSingleLine(true);
             date.setClickable(false);
             date.setFocusable(false);
@@ -215,14 +284,24 @@ final class LockStyler {
             if (!s.equals(dateText)) { dateText = s; date.setText(s); }
         }
         if (date.getCurrentTextColor() != color) date.setTextColor(color);
-        // under the clock: left-aligned to a small (top-left) clock, centred under a large one
-        int[] loc = new int[2];
-        clock.getLocationInWindow(loc);
         boolean large = clock.getId() == idClockLarge;
-        // under our clock once it has a size (its face is shorter than the stock one), else under the stock box
-        int h = this.clock != null && this.clock.getHeight() > 0 ? this.clock.getHeight() : clock.getHeight();
-        int top = loc[1] + h + Math.round(2 * density);
-        place(date, large, loc[0] + Math.round(3 * density), top);
+        float k = pageScale();
+        float dpx = large ? android.util.TypedValue.applyDimension(android.util.TypedValue.COMPLEX_UNIT_SP, 19f,
+                root.getResources().getDisplayMetrics()) : DATE_PX * k;   // large clock: the old 19 sp line
+        if (Math.abs(date.getTextSize() - dpx) > 0.5f) date.setTextSize(android.util.TypedValue.COMPLEX_UNIT_PX, dpx);
+        int pad = date.style(outline, STROKE_PX * k);
+        if (large) {
+            // centred under a large clock, as before
+            int[] loc = new int[2];
+            clock.getLocationInWindow(loc);
+            int h = this.clock != null && this.clock.getHeight() > 0 ? this.clock.getHeight() : clock.getHeight();
+            place(date, true, loc[0] + Math.round(3 * density) - pad, loc[1] + h + Math.round(2 * density) - pad);
+        } else {
+            // line 2 of the sleep block: under the clock's font box (descent) + 8 px, 3 px in from the clock
+            Paint.FontMetrics cfm = this.clock != null ? this.clock.getPaint().getFontMetrics() : new Paint.FontMetrics();
+            float top = BLOCK_Y * k + (cfm.descent - cfm.ascent) + GAP_PX * k;
+            place(date, false, Math.round((BLOCK_X + 3f) * k) - pad, Math.round(top) - pad);
+        }
         if (!ticking) {
             IntentFilter f = new IntentFilter(Intent.ACTION_TIME_TICK);
             f.addAction(Intent.ACTION_TIME_CHANGED);
@@ -262,7 +341,7 @@ final class LockStyler {
 
     void destroy() {
         restore();
-        for (TextView v : new TextView[] {date, clock})
+        for (TextView v : new Outlined[] {date, clock})
             if (v != null && v.getParent() != null) ((ViewGroup) v.getParent()).removeView(v);
         date = null; clock = null;
         if (ticking) { try { sysui.unregisterReceiver(tick); } catch (RuntimeException ignored) {} ticking = false; }

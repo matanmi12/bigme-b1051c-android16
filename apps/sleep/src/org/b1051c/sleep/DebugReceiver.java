@@ -6,7 +6,7 @@ import android.content.Intent;
 
 /** adb, as root (the shell user is ignored by a non-exported receiver):
  *  su -c 'am broadcast -n org.b1051c.sleep/.DebugReceiver -a org.b1051c.sleep.RENDER [--ez png true] [--ei rot 90] [--es theme light|dark]'
- *  ... -a org.b1051c.sleep.SET --es key K --es value V  (prefs: mode off|picture|folder, source builtin|file, file, folder,
+ *  ... -a org.b1051c.sleep.SET --es key K --es value V  (prefs: mode picture|folder|cover, source builtin|file, file, folder,
  *  scale fit|fill, show_date, show_battery, show_time, rot 270|90, wifi_sleep_min N, power_off_h N)  |  -a org.b1051c.sleep.NEXT
  *  |  -a org.b1051c.sleep.STATUS  |  -a org.b1051c.sleep.POWER --es what sleep|wake|wifi_off|power_off [--ez dry true]
  *  (power_off without dry=true really shuts the tablet down)  |  -a org.b1051c.sleep.COVER_IMPORT [--es title T]
@@ -98,7 +98,7 @@ public class DebugReceiver extends BroadcastReceiver {
                 + " cover=" + p.p.getString(Prefs.S_COVER_TITLE, "") + " restricted=" + Restrict.list(c)
                 + " | frame#" + p.p.getInt(Prefs.S_STANDBY, 0) + " last=" + p.p.getString(Prefs.S_LAST_FILE, "") + " at "
                 + p.p.getLong(Prefs.S_RENDERED_AT, 0) + " " + p.p.getLong(Prefs.S_LAST_MS, 0) + "ms err=" + p.p.getString(Prefs.S_LAST_ERROR, "")
-                + " | lock_style=" + Secure.getInt(c, Secure.LOCK_STYLE, 1) + " lock_scrim=" + Secure.getInt(c, Secure.LOCK_SCRIM, 1)
+                + " | lock_style=" + Secure.getInt(c, Secure.LOCK_STYLE, 1) + " lock_battery=" + Secure.getInt(c, Secure.LOCK_BATTERY, 1)
                 + " shutdown=" + Secure.getString(c, Secure.SHUTDOWN);
     }
 }

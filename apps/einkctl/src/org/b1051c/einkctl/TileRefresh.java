@@ -15,7 +15,7 @@ public class TileRefresh extends TileService {
             if (eff != global) note = who + " keeps its own mode (" + Eink.MODE_NAMES[Eink.modeIndex(eff)]
                     + "). This choice is for all other apps.";
         }
-        Tiles.choose(this, "Refresh mode", note, Eink.MODE_NAMES, Eink.modeIndex(global), i -> {
+        Tiles.choose(this, "Refresh mode", note, Eink.MODE_TITLES, Eink.MODE_SUBS, Eink.modeIndex(global), i -> {
             Eink.prefs(this).edit().putInt("mode", Eink.MODES[i]).apply();
             Eink.applyRefreshMode(this);
             update();

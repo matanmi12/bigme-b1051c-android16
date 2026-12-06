@@ -14,7 +14,8 @@ HOST="$(ls "$TC" | head -1)"
 CXX="$TC/$HOST/bin/clang++"
 [ -x "$CXX" ] || { echo "NDK clang++ not found at $CXX (set ANDROID_NDK_HOME)" >&2; exit 1; }
 
-OUT="$HERE/out"; mkdir -p "$OUT"
+PY="$(command -v /opt/homebrew/bin/python3.14 || command -v python3)"
+OUT="${OUT:-$HERE/out}"; mkdir -p "$OUT"   # OUT=<dir> builds somewhere else (dated local builds)
 SO="$OUT/hwcomposer.mtk_common.so"
 
 "$CXX" --target=aarch64-linux-android30 \
@@ -33,6 +34,8 @@ chmod 0644 "$SO"
 "$TC/$HOST/bin/llvm-strip" -o "${SO%.so}.stripped.so" "$SO"
 chmod 0644 "${SO%.so}.stripped.so"
 
+# The stock Bigme LUTs are loaded from files at run time (hwcshim.cpp lut_load): no LUT data may be linked (2026-11-28).
+"$PY" -I "$HERE/check_no_lut.py" "$SO" "${SO%.so}.stripped.so" || { echo "build check failed: LUT data in the shim" >&2; rm -f "$SO" "${SO%.so}.stripped.so"; exit 1; }
 echo "built $SO"
 "$TC/$HOST/bin/llvm-readelf" -d "$SO" | grep -E 'NEEDED|SONAME|FLAGS'
 "$TC/$HOST/bin/llvm-nm" -D --defined-only "$SO" | grep -E ' HMI$' || { echo "HMI not exported!" >&2; exit 1; }

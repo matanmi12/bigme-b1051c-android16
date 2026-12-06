@@ -9,8 +9,12 @@ rewrote the boot slot, which ended in a boot loop.
   python inkognito.py update         install a newer InKognito release over an older one (keeps your data)
   python inkognito.py restore-stock  put the stock firmware back from the backup made by "install"
   python inkognito.py backup         only make the backup
+  python inkognito.py luts           get the stock color tables out of your backup and onto the tablet (see INSTALL.md)
+  python inkognito.py gapps          add Google apps: download MindTheGapps from its official site, build the module here
   python inkognito.py prepare        offline: check a backup folder and build the images from it, touch nothing
 
+Google apps are not in the download. "install --gapps" (or "gapps" later) fetches MindTheGapps from its official
+release page, checks its SHA-256 and builds the module on your computer.
 Add --dry-run to any command to see every step and mtkclient command without running mtkclient or adb.
 Add --help after a command for its options. Read INSTALL.md first.
 
@@ -20,7 +24,7 @@ are added the way Magisk's own boot_patch.sh adds them. Licensed MIT, like the r
 """
 import argparse, datetime, gzip, hashlib, json, os, re, shlex, shutil, struct, subprocess, sys, threading, time, zlib
 
-RELEASE_NAME = "InKognito-B1051CPro-v1.0-20261128"
+RELEASE_NAME = "InKognito-B1051CPro-v1.1-20261206"
 HERE = os.path.dirname(os.path.abspath(__file__))
 KIT = os.path.join(HERE, "kit")
 
@@ -470,6 +474,233 @@ def misc_vab_status(b):
     return m[5]
 
 
+# ---- the stock color LUTs (g_c001 / g_c002), from the user's own firmware ---------------------------------------
+# InKognito's color pipeline uses two 3D lookup tables of the stock firmware. They are Bigme's data and are not in the
+# release: the shim reads /data/vendor/b1051c/color/g_c00{1,2}.rgb on the tablet, and this part gets them out of YOUR
+# stock firmware (the backup's super, an extracted system image, or the two BMP files) and onto your tablet.
+LUT_NAMES = ("g_c001", "g_c002")
+LUT_BYTES = 512 * 512 * 3               # raw RGB, top-down: the stock 512x512 32-bpp BMP without header and alpha
+LUT_SHA256 = ("b618749fb44c40ec6c389055987e7f8401720c902bbcdad4db5c41343dfa8a8f",     # firmware B1051C_R_4.9.0
+              "e71c4c8fc34b66a41f3123e53cd332a86a1ce177089d39ae1614808741a37ebb")
+LUT_DROP = "/data/local/tmp/b1051c-lut"  # adb push target; the module's post-fs-data.sh checks and installs from here
+
+
+def bmp_to_rgb(b):
+    """Stock LUT BMP (512x512, 32 bpp, no compression, bottom-up, BGRA) -> raw top-down RGB (786432 bytes)."""
+    if len(b) < 54 or b[:2] != b"BM":
+        raise Stop("not a BMP file")
+    off, = struct.unpack_from("<I", b, 10)
+    w, h, _planes, bpp, comp = struct.unpack_from("<iiHHI", b, 18)
+    if (w, abs(h), bpp, comp) != (512, 512, 32, 0) or len(b) < off + 512 * 512 * 4:
+        raise Stop("the file is not a 512x512 32-bit BMP LUT of the stock firmware")
+    out = bytearray(LUT_BYTES)
+    for y in range(512):
+        src = (511 - y if h > 0 else y) * 2048 + off
+        row = b[src:src + 2048]
+        out[y * 1536:(y + 1) * 1536:3] = row[2::4]
+        out[y * 1536 + 1:(y + 1) * 1536:3] = row[1::4]
+        out[y * 1536 + 2:(y + 1) * 1536:3] = row[0::4]
+    return bytes(out)
+
+
+class Ext4:
+    """Read-only ext4 (extents, no journal needed) over read(offset, size); enough to find and read one file."""
+    def __init__(self, read):
+        self.rd = read
+        sb = read(1024, 1024)
+        if len(sb) < 1024 or struct.unpack_from("<H", sb, 56)[0] != 0xEF53:
+            raise Stop("the system image is not an ext4 file system")
+        self.bs = 1024 << struct.unpack_from("<I", sb, 24)[0]
+        self.first_data = struct.unpack_from("<I", sb, 20)[0]
+        self.ipg = struct.unpack_from("<I", sb, 40)[0]
+        self.isize = struct.unpack_from("<H", sb, 88)[0] if struct.unpack_from("<I", sb, 76)[0] else 128
+        self.dsize = struct.unpack_from("<H", sb, 254)[0] if struct.unpack_from("<I", sb, 96)[0] & 0x80 else 32
+        if self.bs > 65536 or self.ipg == 0 or self.dsize < 32:
+            raise Stop("unusable ext4 superblock")
+
+    def inode(self, n):
+        g, i = divmod(n - 1, self.ipg)
+        gd = self.rd((self.first_data + 1) * self.bs + g * self.dsize, self.dsize)
+        tbl = struct.unpack_from("<I", gd, 8)[0] | (struct.unpack_from("<I", gd, 0x28)[0] << 32 if self.dsize >= 64 else 0)
+        raw = self.rd(tbl * self.bs + i * self.isize, 128)
+        mode, size_lo, flags = struct.unpack_from("<H", raw, 0)[0], struct.unpack_from("<I", raw, 4)[0], struct.unpack_from("<I", raw, 32)[0]
+        size = size_lo | (struct.unpack_from("<I", raw, 108)[0] << 32)
+        if not flags & 0x80000:
+            raise Stop("an inode without extents (old ext2/3 layout) is not supported")
+        return mode, size, raw[40:100]
+
+    def _extents(self, node, depth_left=8):
+        """[(logical block, length, physical block)] of an extent tree node, in order."""
+        magic, n, _mx, depth = struct.unpack_from("<HHHH", node, 0)
+        if magic != 0xF30A or depth_left < 0 or 12 + 12 * n > len(node):
+            raise Stop("damaged extent tree")
+        out = []
+        for k in range(n):
+            e = node[12 + 12 * k:24 + 12 * k]
+            if depth == 0:
+                lb, ln, hi, lo = struct.unpack("<IHHI", e)
+                out.append((lb, ln - 32768 if ln > 32768 else ln, (hi << 32) | lo))
+            else:
+                _lb, lo, hi = struct.unpack_from("<IIH", e, 0)
+                out += self._extents(self.rd(((hi << 32) | lo) * self.bs, self.bs), depth_left - 1)
+        return out
+
+    def read_inode(self, n, limit=None):
+        mode, size, blk = self.inode(n)
+        if limit is not None and size > limit:
+            raise Stop("file bigger than expected (%d bytes)" % size)
+        buf = bytearray(size)
+        for lb, ln, pb in self._extents(blk):
+            start = lb * self.bs
+            if start >= size:
+                continue
+            want = min(ln * self.bs, size - start)
+            buf[start:start + want] = self.rd(pb * self.bs, want)
+        return mode, bytes(buf)
+
+    def lookup(self, path):
+        n = 2
+        for part in [x for x in path.split("/") if x]:
+            mode, data = self.read_inode(n, 1 << 26)
+            if mode & 0xF000 != 0x4000:
+                raise Stop("%s: not a directory" % part)
+            pos, found = 0, None
+            while pos + 8 <= len(data):
+                ino, rec, nl = struct.unpack_from("<IHB", data, pos)
+                if rec < 8 or rec % 4:
+                    break
+                if ino and data[pos + 8:pos + 8 + nl] == part.encode():
+                    found = ino; break
+                pos += rec
+            if not found:
+                return None
+            n = found
+        return n
+
+    def read_file(self, path, limit=None):
+        n = self.lookup(path)
+        if n is None:
+            return None
+        mode, data = self.read_inode(n, limit)
+        return data if mode & 0xF000 == 0x8000 else None
+
+
+def luts_from_system(read):
+    """The two LUT BMPs out of a stock system image (read(offset, size)) -> [raw RGB, raw RGB]."""
+    fs = Ext4(read)
+    out = []
+    for name in LUT_NAMES:
+        bmp = None
+        for path in ("/system/etc/" + name, "/etc/" + name):         # system-as-root image, or a plain /system image
+            bmp = fs.read_file(path, 1 << 22)
+            if bmp is not None:
+                break
+        if bmp is None:
+            raise Stop("%s is not in the stock system image" % name)
+        out.append(bmp_to_rgb(bmp))
+    return out
+
+
+def luts_from_backup(bk):
+    """Stock LUTs from <backup>/super.bin: system_<active slot> of the backup (the stock firmware)."""
+    slot = misc_slot(bk.read("misc"))
+    parts, _ = lp_partitions(bk.super_head(), "ab".index(slot))
+    exts = parts.get("system_" + slot) or []
+    if not exts:
+        raise Stop("the backup's super has no system_%s" % slot)
+    with open(bk.f("super"), "rb") as fh:
+        def read(off, size):
+            out = bytearray()
+            for eo, el in exts:                      # the system image is the extents laid end to end
+                if off >= el:
+                    off -= el; continue
+                take = min(size - len(out), el - off)
+                fh.seek(eo + off); out += fh.read(take)
+                off = 0
+                if len(out) >= size:
+                    break
+            return bytes(out)
+        return luts_from_system(read)
+
+
+def luts_check(raws):
+    """Both tables are the ones this release was made for (same SHA-256 the shim pins)."""
+    for name, raw, want in zip(LUT_NAMES, raws, LUT_SHA256):
+        if len(raw) != LUT_BYTES or sha256(raw) != want:
+            raise Stop("%s of this firmware is not the table InKognito's color pipeline was made for (SHA-256 differs; "
+                       "firmware %s expected). The look would not be what was tested, so nothing is installed." % (name, EXPECT_FW))
+    return raws
+
+
+def luts_write(raws, outdir):
+    os.makedirs(outdir, exist_ok=True)
+    paths = []
+    for name, raw in zip(LUT_NAMES, raws):
+        p = os.path.join(outdir, name + ".rgb")
+        with open(p, "wb") as fh:
+            fh.write(raw)
+        paths.append(p)
+    return paths
+
+
+def cmd_luts(a):
+    """python inkognito.py luts (--backup FOLDER | --system-img FILE | --bmp-dir DIR) [--out DIR] [--push]"""
+    say("InKognito installer, %s: color tables from your own firmware" % RELEASE_NAME)
+    srcs = [x for x in (a.backup, a.system_img, a.bmp_dir) if x]
+    if len(srcs) != 1:
+        raise Stop("give exactly one source: --backup FOLDER (the backup made by install), --system-img FILE (a stock "
+                   "system image) or --bmp-dir DIR (a folder with the stock g_c001 and g_c002 files)")
+    if a.backup:
+        bk = Backup(a.backup)
+        for p in ("misc", "super"):
+            if not os.path.isfile(bk.f(p)):
+                raise Stop("the backup folder %s lacks %s.bin" % (bk.path, p))
+        step("Reading the stock color tables from the backup's system partition")
+        raws = luts_from_backup(bk)
+        outdir = a.out or os.path.join(bk.path, "color-luts")
+    elif a.system_img:
+        step("Reading the stock color tables from %s" % a.system_img)
+        with open(a.system_img, "rb") as fh:
+            def read(off, size):
+                fh.seek(off); return fh.read(size)
+            raws = luts_from_system(read)
+        outdir = a.out or os.path.join(os.getcwd(), "inkognito-color-luts")
+    else:
+        step("Converting the stock BMP files in %s" % a.bmp_dir)
+        raws = []
+        for name in LUT_NAMES:
+            f = os.path.join(a.bmp_dir, name + ".bmp")
+            if not os.path.isfile(f):
+                f = os.path.join(a.bmp_dir, name)
+            if not os.path.isfile(f):
+                raise Stop("%s(.bmp) not found in %s" % (name, a.bmp_dir))
+            with open(f, "rb") as fh:
+                raws.append(bmp_to_rgb(fh.read()))
+        outdir = a.out or os.path.join(os.getcwd(), "inkognito-color-luts")
+    luts_check(raws)
+    paths = luts_write(raws, outdir)
+    for p in paths:
+        note("%s  %s" % (sha256_file(p)[:16], p))
+    say("\nThe tables are checked (same SHA-256 as the tested firmware %s) and saved in %s" % (EXPECT_FW, outdir))
+    if not a.push:
+        src = ("--backup " + shlex.quote(a.backup)) if a.backup else ("--system-img " + shlex.quote(a.system_img)) if a.system_img \
+            else ("--bmp-dir " + shlex.quote(a.bmp_dir))
+        say("They stay on this computer. To put them on the tablet (USB debugging on):\n    python inkognito.py luts %s --push\n"
+            "then restart the tablet once." % src)
+        return
+    adb = a.adb or shutil.which("adb")
+    if not adb:
+        raise Stop("adb was not found. Install platform-tools (INSTALL.md, step 2).")
+    ad = Adb(adb, a.dry_run)
+    step("Sending the tables to the tablet (%s)" % LUT_DROP)
+    ad.run("shell", "mkdir", "-p", LUT_DROP)
+    for p in paths:
+        ad.run("push", p, LUT_DROP + "/" + os.path.basename(p))
+    say("\nDone. Restart the tablet ONCE (hold the power button, tap Restart). While it starts, the InKognito module\n"
+        "checks the two files, keeps a copy of its own and removes these. Without them the colors still work, a little\n"
+        "less saturated (the stock lookup table is skipped).")
+
+
 # =================================================================================================================
 # The backup folder: <part>.bin for every partition in BACKUP_PARTS, SHA256SUMS, backup.json
 # =================================================================================================================
@@ -549,13 +780,18 @@ class Adb:
     def __init__(self, exe, dry):
         self.exe, self.dry = exe, dry
 
-    def run(self, *args, check=True):
+    def run(self, *args, check=True, timeout=None):
         cmd = [self.exe] + list(args)
         if self.dry:
             say("    [dry-run] " + " ".join(shlex.quote(c) for c in cmd))
             return ""
-        p = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
-                           universal_newlines=True)
+        try:
+            p = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                               universal_newlines=True, timeout=timeout)
+        except subprocess.TimeoutExpired:
+            if check:
+                raise Stop("adb %s did not answer within %d s" % (" ".join(args), timeout))
+            return ""
         if check and p.returncode != 0:
             raise Stop("adb %s failed:\n%s" % (" ".join(args), p.stdout.strip()))
         return p.stdout.replace("\r", "")
@@ -958,6 +1194,10 @@ class Run:
         if not imgs:
             raise Stop("no system image next to the installer")
         want = self.a.variant
+        if len(imgs) == 1 and want:
+            note("--variant is not needed: this release has one system image (%s), without Google apps. Add Google "
+                 "apps with --gapps." % imgs[0])
+            return os.path.join(HERE, imgs[0])
         if want is None:
             if len(imgs) == 1:
                 want = "gapps" if imgs[0] == "system.img" else "nogapps"
@@ -1040,9 +1280,13 @@ Done. What happens next:
      for a minute or more.
   2. Google setup appears (without Google: Android's own setup), then InKognito Setup.
      If the tablet asks "Allow USB debugging?", tap Allow.
-  3. After InKognito Setup, restart the tablet ONCE: hold the power button, then tap Restart.
-  4. When you no longer need the computer, turn USB debugging off (Settings > System > Developer options).
-Keep the backup folder %s: it is your way back (python inkognito.py restore-stock --backup <folder>)."""
+  3. Colors: InKognito does not contain the stock firmware's two color tables (they are Bigme's). With the tablet
+     connected and USB debugging on, send them from your own backup:
+         python inkognito.py luts --backup %(bk)s --push
+     (Without this the colors still work, a little less saturated.)
+  4. After InKognito Setup (and step 3), restart the tablet ONCE: hold the power button, then tap Restart.
+  5. When you no longer need the computer, turn USB debugging off (Settings > System > Developer options).
+Keep the backup folder %(bk)s: it is your way back (python inkognito.py restore-stock --backup <folder>)."""
 
 
 def ask(prompt):
@@ -1074,6 +1318,426 @@ def hint(run, err):
     elif st == "written":
         say("Everything was written. Only the final restart did not happen: hold power for about 12 seconds.")
     say("-" * 70)
+
+
+# =================================================================================================================
+# Google apps, assembled on your own computer (nothing from Google is in the InKognito download)
+# =================================================================================================================
+# "install --gapps" / "gapps": download the MindTheGapps release named below from its official GitHub release page,
+# check the pinned SHA-256, copy the files this module uses out of it, add InKognito's own module skeleton
+# (gapps-module/ next to this file) and write a Magisk module zip. The tablet gets it with Magisk's own installer,
+# the same module (id b1051c-gapps) the earlier "with Google" system image carried. Files of Google are never edited.
+GAPPS_MODULE_ID = "b1051c-gapps"
+GAPPS_DIR = os.path.join(HERE, "gapps-module")
+GAPPS_PIN_ENV = "INKOGNITO_GAPPS_PIN_OVERRIDE"       # test hook only: a JSON file with another pin (file:// URL allowed)
+GAPPS_TMP = "/data/local/tmp/b1051c-gapps.zip"
+_MTG = "MindTheGapps-16.0.0-arm64-20260915_222150"
+_P = "system/product/"
+_S = "system/system_ext/"
+GAPPS_PIN = {
+    "name": _MTG + ".zip",
+    "url": "https://github.com/MindTheGapps/16.0.0-arm64/releases/download/%s/%s.zip" % (_MTG, _MTG),
+    "release_page": "https://github.com/MindTheGapps/16.0.0-arm64/releases/tag/" + _MTG,
+    "sha256": "d60f550e4dc96606644fbbf886a9892d1391a607225e861ceaef27bd999bc6a3",
+    "size": 511299883,
+    "label": _MTG,
+    # every member of the MindTheGapps zip this module uses -> SHA-256 of that member in the pinned release
+    "files": {
+        _P + "priv-app/GmsCore/GmsCore.apk": "25c27184482da38ea7ddc8b75488eaeb49e756dae1096ded20912092ea30c19b",
+        _P + "priv-app/Phonesky/Phonesky.apk": "8ee254546102d2a6accf269abe62869c54b098e1ba54fd538a47d2f79b9991d2",
+        _P + "priv-app/GoogleRestore/GoogleRestore.apk": "03a5ff1e45a4156bbd97d76cbfa40a5d8c210538e03d36a3f7a0b0a0ee07f67a",
+        _S + "priv-app/GoogleServicesFramework/GoogleServicesFramework.apk": "41c0d547ac1466e87ccf783e36192cacbda0f6010128327a2503b4330dc8b534",
+        _S + "priv-app/SetupWizard/SetupWizard.apk": "ea8fffab89ca4ac161057d21b5abe0f9e6cd7bb2f9970df3173c02c23a21b8fd",
+        _P + "overlay/GmsOverlay.apk": "fd45182e1028bbfbdb2482d36804011bb26608d367c4cd23a33dad4a2a5f7d78",
+        _P + "overlay/GmsSettingsProviderOverlay.apk": "88c0c91905a2996a6b84b261d3a7e0e1f7343454aa680cc2ef4ee23836fb7532",
+        _P + "lib64/libjni_latinimegoogle.so": "41a39a7410dfe3e90d530aeca84cb4dfbe2c2e411ca7470cb32e93625a5f33e0",
+        _P + "etc/permissions/privapp-permissions-google-product.xml": "52a29afb2c2657624a7e66f47b70a26ad503c1f5f107347980e9d8f6d5574605",
+        _S + "etc/permissions/privapp-permissions-google-system-ext.xml": "9fa1a0cc067411bba99803e216db8485fe5b921771fa2b9bfeb0ea1d9ee0c805",
+        _P + "etc/sysconfig/google.xml": "edf812885b78966b74f121d13d1ef7120aeab2b51211182b709bfb3c93b91330",
+        _P + "etc/sysconfig/google-hiddenapi-package-allowlist.xml": "47612877a9484d9426a9964843016f0da34153f7f1446fbabcfba7e469790cd1",
+        _P + "etc/default-permissions/default-permissions-google.xml": "4513efc5d1e2efe0619d1b3551a6016813a02beb862c849ef6d6e26f7335ea9c",
+    },
+    # the members copied unchanged; the others are written as subsets: member -> (trim mode, packages kept)
+    "copy": [_P + "priv-app/GmsCore/GmsCore.apk", _P + "priv-app/Phonesky/Phonesky.apk",
+             _P + "priv-app/GoogleRestore/GoogleRestore.apk", _S + "priv-app/GoogleServicesFramework/GoogleServicesFramework.apk",
+             _S + "priv-app/SetupWizard/SetupWizard.apk", _P + "overlay/GmsOverlay.apk",
+             _P + "overlay/GmsSettingsProviderOverlay.apk", _P + "lib64/libjni_latinimegoogle.so"],
+    "trim": {
+        _P + "etc/permissions/privapp-permissions-google-product.xml":
+            ["privapp", "com.android.vending", "com.google.android.apps.restore", "com.google.android.gms"],
+        _S + "etc/permissions/privapp-permissions-google-system-ext.xml":
+            ["privapp", "com.google.android.gsf", "com.google.android.setupwizard"],
+        _P + "etc/sysconfig/google.xml":
+            ["sysconfig", "com.android.vending", "com.google.android.apps.restore", "com.google.android.gms",
+             "com.google.android.gsf", "com.google.android.setupwizard"],
+        _P + "etc/sysconfig/google-hiddenapi-package-allowlist.xml":
+            ["hiddenapi", "com.android.vending", "com.google.android.apps.restore", "com.google.android.gms",
+             "com.google.android.gsf", "com.google.android.setupwizard"],
+        _P + "etc/default-permissions/default-permissions-google.xml":
+            ["exceptions", "com.android.vending", "com.google.android.apps.restore", "com.google.android.gms",
+             "com.google.android.gsf", "com.google.android.setupwizard"],
+    },
+}
+GAPPS_HELP = ("Google apps are not part of the InKognito download. The installer fetches MindTheGapps from its official "
+              "release page and builds the module on this computer.")
+
+
+def gapps_pin():
+    p = os.environ.get(GAPPS_PIN_ENV)
+    if not p:
+        return GAPPS_PIN
+    try:
+        with open(p) as f:
+            pin = dict(GAPPS_PIN, **json.load(f))
+    except (OSError, ValueError) as e:
+        raise Stop("%s points to an unusable pin file: %s" % (GAPPS_PIN_ENV, e))
+    note("TEST HOOK: using the pin file %s instead of the built-in MindTheGapps pin" % p)
+    return pin
+
+
+def default_cache():
+    base = os.environ.get("LOCALAPPDATA") if os.name == "nt" else None
+    return os.path.join(base or os.path.expanduser("~"), "InKognito-cache" if base else ".inkognito-cache")
+
+
+def _indent(el, level=0):
+    """ElementTree.indent() (Python 3.9+) for the 3.8 this installer supports; same 4-space layout."""
+    pad = "\n" + level * "    "
+    if len(el):
+        if not el.text or not el.text.strip():
+            el.text = pad + "    "
+        for child in el:
+            _indent(child, level + 1)
+            if not child.tail or not child.tail.strip():
+                child.tail = pad + "    "
+        if not child.tail or not child.tail.strip():
+            child.tail = pad
+    elif level and (not el.tail or not el.tail.strip()):
+        el.tail = pad
+
+
+def gapps_trim_xml(mode, data, label, pkgs):
+    """A subset of a MindTheGapps permissions / sysconfig XML: only the entries of the packages this module ships.
+    Only parses the data. Same result as the offline tool the earlier module was made with."""
+    import xml.etree.ElementTree as ET
+    pkgs = set(pkgs)
+
+    def keep(el):
+        pkg = el.get("package")
+        if mode == "privapp":
+            return el.tag == "privapp-permissions" and pkg in pkgs
+        if mode == "hiddenapi":
+            return el.tag == "hidden-api-whitelisted-app" and pkg in pkgs
+        if mode == "exceptions":
+            return el.tag == "exception" and pkg in pkgs
+        if mode == "sysconfig":
+            if pkg is not None:
+                return pkg in pkgs
+            if el.tag == "allow-implicit-broadcast":
+                return True
+            if el.tag == "backup-transport-whitelisted-service":
+                return el.get("service", "").split("/")[0] in pkgs
+            return False
+        raise Stop("internal error: unknown XML mode " + mode)
+
+    try:
+        root = ET.fromstring(data)
+    except ET.ParseError as e:
+        raise Stop("%s is not valid XML (%s)" % (label, e))
+    kept = [el for el in list(root) if keep(el)]
+    new = ET.Element(root.tag, root.attrib)
+    new.append(ET.Comment(" Subset of %s: only entries for %s. Generated on your computer by inkognito.py; entries for "
+                          "packages not shipped in this module were removed. " % (label, ", ".join(sorted(pkgs)))))
+    for el in kept:
+        el.tail = None
+        new.append(el)
+    _indent(new)
+    return ('<?xml version="1.0" encoding="utf-8"?>\n' + ET.tostring(new, encoding="unicode") + "\n").encode("utf-8")
+
+
+def gapps_skeleton_files():
+    """InKognito's own module files (gapps-module/), checked against SHA256SUMS of the release when it has one."""
+    if not os.path.isdir(GAPPS_DIR):
+        raise Stop("the gapps-module folder is missing from the release folder (%s). Download the release again." % GAPPS_DIR)
+    rels = sorted(os.path.relpath(os.path.join(r, f), GAPPS_DIR).replace(os.sep, "/")
+                  for r, _, fs in os.walk(GAPPS_DIR) for f in fs)
+    for need in ("module.prop", "customize.sh", "post-fs-data.sh", "system.prop", "META-INF/com/google/android/update-binary",
+                 "system/system_ext/priv-app/Provision/.replace"):
+        if need not in rels:
+            raise Stop("gapps-module/%s is missing from the release folder. Download the release again." % need)
+    sums = os.path.join(HERE, "SHA256SUMS")
+    if os.path.isfile(sums):
+        want = {}
+        for line in open(sums):
+            parts = line.split()
+            if len(parts) >= 2:
+                want[parts[1].lstrip("*").lstrip("./")] = parts[0].lower()
+        for rel in rels:
+            if want.get("gapps-module/" + rel) != sha256_file(os.path.join(GAPPS_DIR, rel)):
+                raise Stop("gapps-module/%s: SHA-256 MISMATCH (download damaged?). Download the release again." % rel)
+    return rels
+
+
+def _fail_download(pin, why, cache):
+    raise Stop("%s\n    Nothing on the tablet was changed. You can:\n"
+               "      - check the internet connection and run the same command again, or\n"
+               "      - download the file in a browser from %s\n        and run again with  --gapps-zip <the file>  "
+               "(it is checked against the same SHA-256), or\n"
+               "      - install without Google apps now and add them later with  python inkognito.py gapps" %
+               (why, pin["url"]))
+
+
+def gapps_download(pin, cache, dry=False):
+    """Returns the path of the verified MindTheGapps zip in the cache folder, downloading it when it is not there."""
+    dest = os.path.join(cache, pin["name"])
+    step("Google apps: MindTheGapps %s" % pin["label"])
+    note("official source: %s" % pin["release_page"])
+    note("pinned SHA-256:  %s" % pin["sha256"])
+    if dry:
+        say("    [dry-run] would download %s (%d MB) to %s, check the SHA-256, then build the module" % (pin["url"], pin["size"] // 1000000, dest))
+        return dest
+    if os.path.isfile(dest):
+        if sha256_file(dest) == pin["sha256"]:
+            note("already downloaded and verified: %s" % dest)
+            return dest
+        note("the file in the cache does not match the pin; downloading it again")
+        os.unlink(dest)
+    scheme = pin["url"].split(":", 1)[0].lower()
+    if scheme != "https" and not (scheme == "file" and os.environ.get(GAPPS_PIN_ENV)):
+        raise Stop("refusing to download from a non-https address: %s" % pin["url"])
+    os.makedirs(cache, exist_ok=True)
+    free = shutil.disk_usage(cache).free
+    if free < 2 * pin["size"]:
+        raise Stop("not enough free space in %s: %d MB free, about %d MB needed (the download plus the module). "
+                   "Use --gapps-cache to pick another folder." % (cache, free // 1000000, 2 * pin["size"] // 1000000))
+    import urllib.request
+    part = dest + ".part"
+    h = hashlib.sha256()
+    got = 0
+    note("downloading %d MB ..." % (pin["size"] // 1000000))
+    try:
+        req = urllib.request.Request(pin["url"], headers={"User-Agent": "inkognito-installer"})
+        with urllib.request.urlopen(req, timeout=60) as r, open(part, "wb") as f:
+            total = int(r.headers.get("Content-Length") or pin["size"] or 0)
+            nextmark = 10
+            while True:
+                chunk = r.read(1 << 20)
+                if not chunk:
+                    break
+                f.write(chunk); h.update(chunk); got += len(chunk)
+                if total and got * 100 // total >= nextmark:
+                    note("%d%%  (%d of %d MB)" % (nextmark, got // 1000000, total // 1000000)); nextmark += 10
+    except (OSError, ValueError) as e:             # URLError, HTTPError, timeouts and disk errors are OSErrors
+        if os.path.exists(part):
+            os.unlink(part)
+        _fail_download(pin, "the download failed: %s" % getattr(e, "reason", e), cache)
+    if got != pin["size"] or h.hexdigest() != pin["sha256"]:
+        os.unlink(part)
+        raise Stop("the downloaded file is not the pinned MindTheGapps release (%d bytes, SHA-256 %s; expected %d bytes, %s).\n"
+                   "    It was deleted. Nothing on the tablet was changed. Run the command again; if it repeats, tell us in\n"
+                   "    the XDA thread (the release may have been replaced at the source)." %
+                   (got, h.hexdigest(), pin["size"], pin["sha256"]))
+    os.replace(part, dest)
+    note("downloaded and verified: %s" % dest)
+    return dest
+
+
+def gapps_check_zip(path, pin):
+    if not os.path.isfile(path):
+        raise Stop("--gapps-zip: %s does not exist" % path)
+    if sha256_file(path) != pin["sha256"]:
+        raise Stop("--gapps-zip %s is not the pinned release %s (SHA-256 MISMATCH).\n    Expected %s. Download exactly that "
+                   "file from %s" % (path, pin["label"], pin["sha256"], pin["release_page"]))
+    note("%s matches the pinned SHA-256" % path)
+
+
+def gapps_build_module(mtg_zip, pin, out_zip):
+    """Writes the Magisk module zip. Every file taken from the MindTheGapps zip is hashed while it is copied and must
+    equal the pinned value; the module is written under a temporary name and moved into place at the end."""
+    import zipfile
+    step("Building the module %s" % os.path.basename(out_zip))
+    skel = gapps_skeleton_files()
+    try:
+        src = zipfile.ZipFile(mtg_zip)
+    except (OSError, zipfile.BadZipFile) as e:
+        raise Stop("%s is not a readable zip (%s)" % (mtg_zip, e))
+    names = set(src.namelist())
+    sums = {}
+    tmp = out_zip + ".part"
+
+    def zi(name, stored, size=None):
+        i = zipfile.ZipInfo(name, date_time=(2009, 1, 1, 0, 0, 0))
+        i.compress_type = zipfile.ZIP_STORED if stored else zipfile.ZIP_DEFLATED
+        i.external_attr = (0o644 << 16) if not name.endswith("/") else ((0o755 << 16) | 0x10)
+        if size is not None:
+            i.file_size = size
+        return i
+
+    try:
+        with zipfile.ZipFile(tmp, "w", allowZip64=True) as out:
+            for rel in skel:
+                data = open(os.path.join(GAPPS_DIR, rel), "rb").read()
+                out.writestr(zi(rel, False), data); sums[rel] = sha256(data)
+            for member in pin["copy"]:
+                if member not in names:
+                    raise Stop("%s has no %s: not the expected MindTheGapps release" % (os.path.basename(mtg_zip), member))
+                h = hashlib.sha256()
+                info = src.getinfo(member)
+                with src.open(member) as s, out.open(zi(member, True, info.file_size), "w") as d:
+                    for chunk in iter(lambda: s.read(1 << 20), b""):
+                        h.update(chunk); d.write(chunk)
+                if h.hexdigest() != pin["files"][member]:
+                    raise Stop("%s inside the MindTheGapps zip does not have the pinned SHA-256 (got %s)" % (member, h.hexdigest()))
+                sums[member] = h.hexdigest()
+                note("%-72s %6.1f MB" % (member.split("/", 1)[1], info.file_size / 1e6))
+            for member, (mode, *pk) in sorted(pin["trim"].items()):
+                if member not in names:
+                    raise Stop("%s has no %s: not the expected MindTheGapps release" % (os.path.basename(mtg_zip), member))
+                raw = src.read(member)
+                if sha256(raw) != pin["files"][member]:
+                    raise Stop("%s inside the MindTheGapps zip does not have the pinned SHA-256" % member)
+                data = gapps_trim_xml(mode, raw, pin["label"] + " " + member.split("/", 1)[1], pk)
+                out.writestr(zi(member, False), data); sums[member] = sha256(data)
+                note("%-72s subset" % member.split("/", 1)[1])
+            out.writestr(zi("SHA256SUMS", False), "".join("%s  %s\n" % (v, k) for k, v in sorted(sums.items())))
+        src.close()
+        os.replace(tmp, out_zip)
+    except BaseException:
+        src.close()
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
+    note("module: %s (%d MB, SHA-256 %s)" % (out_zip, os.path.getsize(out_zip) // 1000000, sha256_file(out_zip)[:16]))
+    return out_zip
+
+
+def gapps_module_ok(path):
+    """A module zip given with --module: a zip whose module.prop names b1051c-gapps."""
+    import zipfile
+    try:
+        with zipfile.ZipFile(path) as z:
+            prop = z.read("module.prop").decode("utf-8", "replace")
+            z.getinfo("SHA256SUMS")
+    except (OSError, KeyError, zipfile.BadZipFile):
+        raise Stop("--module %s is not a b1051c-gapps module made by this installer" % path)
+    if "id=%s" % GAPPS_MODULE_ID not in prop.split():
+        raise Stop("--module %s is not the b1051c-gapps module" % path)
+
+
+def gapps_prepare(a, dry):
+    """Everything on the computer, nothing on the tablet. Returns the module zip path (or its planned path)."""
+    pin = gapps_pin()
+    cache = os.path.abspath(a.gapps_cache or default_cache())
+    mod = os.path.join(cache, "b1051c-gapps-%s.zip" % pin["label"])
+    if getattr(a, "module", None):
+        gapps_module_ok(a.module)
+        step("Google apps: using the module %s" % a.module)
+        return a.module
+    if a.gapps_zip:
+        step("Google apps: using the MindTheGapps file you downloaded")
+        if dry:
+            say("    [dry-run] would check %s against SHA-256 %s and build %s" % (a.gapps_zip, pin["sha256"], mod))
+            return mod
+        gapps_check_zip(a.gapps_zip, pin)
+        zip_ = a.gapps_zip
+    else:
+        zip_ = gapps_download(pin, cache, dry)
+        if dry:
+            say("    [dry-run] would build the module %s from it" % mod)
+            return mod
+    os.makedirs(cache, exist_ok=True)
+    return gapps_build_module(zip_, pin, mod)
+
+
+def gapps_after_flash(mod, a):
+    flag = (" --gapps-cache " + shlex.quote(a.gapps_cache)) if a.gapps_cache else ""
+    return ("\nGoogle apps: the module is built (%s).\n"
+            "  When the tablet has started and shows its first setup screen (USB debugging on, USB cable connected), run:\n"
+            "      python inkognito.py gapps%s\n"
+            "  It sends the module to the tablet and restarts it; Google setup then replaces Android's own setup.\n"
+            "  (Done earlier or later: nothing is lost. If setup is already finished add --reopen-setup to run Google setup once.)" %
+            (mod, flag))
+
+
+def gapps_root(ad):
+    """How to run commands as root over adb: returns a function. adb root first (userdebug build), else su."""
+    uid = ad.run("shell", "id", "-u", check=False).strip()
+    if uid != "0":
+        ad.run("root", check=False, timeout=30)
+        ad.run("wait-for-device", check=False, timeout=60)
+        uid = ad.run("shell", "id", "-u", check=False).strip()
+    if uid == "0":
+        return lambda cmd, check=True: ad.run("shell", cmd, check=check)
+    if ad.run("shell", "su -c 'id -u'", check=False).strip().endswith("0"):
+        return lambda cmd, check=True: ad.run("shell", "su -c '%s'" % cmd, check=check)
+    raise Stop("no root access over adb: neither 'adb root' nor 'su' works on this tablet. Is this an InKognito tablet with "
+               "Magisk (a restored stock tablet has neither)? On the tablet, open Magisk > Superuser and allow Shell, then run again.")
+
+
+def cmd_gapps(a):
+    """python inkognito.py gapps [--gapps-zip FILE | --module FILE] [--build-only] [--reopen-setup] [--reinstall]"""
+    say("InKognito installer, %s: Google apps%s" % (RELEASE_NAME, "  [DRY RUN: nothing is run on the tablet]" if a.dry_run else ""))
+    say(GAPPS_HELP)
+    mod = gapps_prepare(a, a.dry_run)
+    if a.build_only:
+        say("\nThe module is ready: %s\nNothing was sent to the tablet. Later: python inkognito.py gapps%s" %
+            (mod, (" --module " + shlex.quote(mod)) if not a.dry_run else ""))
+        return
+    adb = a.adb or shutil.which("adb")
+    if not adb:
+        raise Stop("adb was not found. Install platform-tools (INSTALL.md, step 2). The module is ready in %s" % mod)
+    ad = Adb(adb, a.dry_run)
+    step("Looking at the tablet (USB debugging on, cable connected)")
+    if a.dry_run:
+        for c in (["devices"], ["shell", "id", "-u"]):
+            ad.run(*c)
+        rs = lambda cmd, check=True: ad.run("shell", cmd, check=check)    # noqa: E731
+    else:
+        devs = [l.split() for l in ad.run("devices").splitlines()[1:] if l.strip() and not l.startswith("*")]
+        if len(devs) != 1:
+            raise Stop("exactly one device must be connected over adb (found %d). Unplug other phones." % len(devs))
+        if devs[0][1] == "unauthorized":
+            raise Stop("the tablet has not allowed this computer yet. Unlock it and accept 'Allow USB debugging?'.")
+        if devs[0][1] != "device":
+            raise Stop("the tablet is in state '%s' over adb" % devs[0][1])
+        rs = gapps_root(ad)
+    probe = ("[ -x /data/adb/magisk/magisk ] && echo magisk=yes; "
+             "[ -f /data/adb/modules/%s/module.prop ] && echo module=yes; "
+             "[ -f /data/adb/b1051c/stage2.done ] && echo stage2=done; "
+             "echo provisioned=$(settings get global device_provisioned)" % GAPPS_MODULE_ID)
+    out = rs(probe, check=False)
+    if a.dry_run:
+        out = "magisk=yes\nstage2=done\nprovisioned=0"
+    if "magisk=yes" not in out:
+        raise Stop("Magisk is not on this tablet (/data/adb/magisk/magisk is missing): the Google apps module is installed with it. "
+                   "Is this an InKognito tablet?")
+    if "module=yes" in out and not a.reinstall:
+        say("\nThe Google apps module (%s) is already installed on this tablet; nothing to do.\n"
+            "It is kept as it is. To replace it with the one just built: python inkognito.py gapps --reinstall" % GAPPS_MODULE_ID)
+        return
+    if "stage2=done" not in out:
+        note("NOTE: InKognito's own first-start work is not marked finished yet. That is fine, it continues after the restart.")
+    provisioned = "provisioned=1" in out
+    step("Sending the module to the tablet (%d MB)" % (os.path.getsize(mod) // 1000000 if os.path.isfile(mod) else 0))
+    ad.run("push", mod, GAPPS_TMP)
+    step("Installing it with Magisk")
+    rs("/data/adb/magisk/magisk --install-module %s" % GAPPS_TMP)
+    staged = rs("[ -f /data/adb/modules_update/%s/module.prop ] && echo staged" % GAPPS_MODULE_ID, check=False)
+    rs("rm -f %s" % GAPPS_TMP, check=False)
+    if "staged" not in staged and not a.dry_run:
+        raise Stop("Magisk did not stage the module (nothing changed on the tablet). Run again, or look at 'adb logcat -d | grep -i magisk'.")
+    if provisioned and a.reopen_setup:
+        step("Opening Google setup once on the next start (--reopen-setup)")
+        rs("settings put secure user_setup_complete 0; settings put global device_provisioned 0; sleep 5")
+    step("Restarting the tablet")
+    ad.run("reboot", check=False)
+    say("\nDone. The first start with Google apps takes a few minutes (Play services is optimized once).")
+    if provisioned and not a.reopen_setup:
+        say("Android's setup was already finished, so Google setup does not appear. Add your Google account in Settings > "
+            "Passwords & accounts, or run this command again with --reinstall --reopen-setup to see Google setup once.")
+    else:
+        say("Google setup appears after the restart; Wi-Fi and the Google account in it are optional.")
+    say("Play Store may say the device is not certified: register its Android ID once (INSTALL.md, \"Google apps\").")
 
 
 # =================================================================================================================
@@ -1110,12 +1774,29 @@ def cmd_prepare(run):
     out = run.build_images(bk, info, info["slot"])
     for k, v in out.items():
         note("%-7s %s  %s" % (k, sha256_file(v)[:16], v))
+    if run.a.gapps:
+        note("Google apps module: %s" % gapps_prepare(run.a, run.dry))
     say("\nOK: this backup can be used for an install. Nothing was sent to the tablet.")
+
+
+def gapps_early(run):
+    """install/update --gapps: everything on this computer, before anything touches the tablet. Returns the module path."""
+    a = run.a
+    try:
+        return gapps_prepare(a, run.dry)
+    except Stop as e:
+        if run.dry or not sys.stdin.isatty():
+            raise
+        say("\nSTOP: %s" % e)
+        if ask("\nInstall WITHOUT Google apps now and add them later (python inkognito.py gapps)? Type YES to continue: ") != "YES":
+            raise Stop("cancelled; nothing was written")
+        return None
 
 
 def cmd_install(run, update=False):
     sysimg = run.system_image()
     run.check_release_files(sysimg)
+    gmod = gapps_early(run) if run.a.gapps else None
     run.state = "adb"
     adb_slot = run.adb_checks(for_update=update)
     if run.a.slot and adb_slot and run.a.slot != adb_slot:
@@ -1151,6 +1832,14 @@ def cmd_install(run, update=False):
     else:
         bk = run.make_backup(run.a.backup or os.path.join(os.getcwd(), "B1051C-backup-" + datetime.datetime.now().strftime("%Y%m%d-%H%M%S")))
     run.backup = bk if not update else (bk if run.a.backup else None)
+    if not update and not run.dry:
+        # the stock color tables, from the backup just made (the install overwrites system_<slot>); never fatal
+        try:
+            paths = luts_write(luts_check(luts_from_backup(bk)), os.path.join(bk.path, "color-luts"))
+            note("the stock color tables are saved in %s (to be sent to the tablet after the first start)" % os.path.dirname(paths[0]))
+        except Stop as e:
+            note("WARNING: the stock color tables could not be read from the backup (%s). The colors will be a little less "
+                 "saturated; run 'python inkognito.py luts' later to fix that." % e)
 
     offline = run.dry and not (run.a.backup and os.path.isfile(Backup(run.a.backup).f("misc")))
     if offline:
@@ -1182,6 +1871,10 @@ def cmd_install(run, update=False):
         if k in out:
             lines.append("Write     : %s" % (k + "_" + slot if k != "logo" else "logo"))
     lines.append("Write     : system_%s inside super (%d MB)" % (slot, os.path.getsize(sysimg) // 1000000))
+    if gmod:
+        lines.append("Google    : not written now; the module %s is installed afterwards: python inkognito.py gapps" % os.path.basename(gmod))
+    elif update:
+        lines.append("Google    : kept as it is (a tablet with the Google apps module keeps it)")
     if update:
         lines.append("Keep      : your apps, settings and files (no data wipe)")
     else:
@@ -1221,11 +1914,15 @@ def cmd_install(run, update=False):
     step("Restarting the tablet")
     run.mtk.reset()
     say(POWER_ON)
+    if gmod:
+        say(gapps_after_flash(gmod, run.a))
     if update:
         say("\nDone. The first start of the new release installs the updated InKognito layer and restarts once by "
-            "itself. Your apps and settings stay.")
+            "itself. Your apps and settings stay."
+            "\nColors: if this tablet has never had the two stock color tables sent to it (releases before the color-table "
+            "change), send them once from your own backup or system image: python inkognito.py luts --backup <folder> --push")
     else:
-        say(AFTER_INSTALL % (run.backup.path if run.backup else ""))
+        say(AFTER_INSTALL % {"bk": shlex.quote(run.backup.path) if run.backup else "<backup folder>"})
 
 
 def cmd_restore(run):
@@ -1311,26 +2008,62 @@ def main(argv=None):
     common.add_argument("--slot", choices=("a", "b"), help="safety check: stop unless this is the active slot")
     common.add_argument("--backup", help="backup folder (install: reuse it or create it there; restore-stock: read from it)")
     common.add_argument("--work", help="folder for logs and built images (default: a new inkognito-work-<time> folder)")
-    p = sub.add_parser("install", parents=[common], help="back up, then install (erases the tablet's data)")
+    gopts = argparse.ArgumentParser(add_help=False)
+    gopts.add_argument("--gapps-zip", help="the MindTheGapps zip you downloaded yourself (checked against the pinned SHA-256)")
+    gopts.add_argument("--gapps-cache", help="folder for the MindTheGapps download and the built module (default: %s)" % default_cache())
+    p = sub.add_parser("install", parents=[common, gopts], help="back up, then install (erases the tablet's data)")
     p.add_argument("--no-logo", action="store_true", help="keep the current boot logo")
-    p.add_argument("--variant", choices=("gapps", "nogapps"), help="system image with or without Google")
-    p = sub.add_parser("update", parents=[common], help="install a newer InKognito over an older one (keeps data)")
+    p.add_argument("--gapps", action="store_true", help="also get Google apps: download MindTheGapps from its official site, "
+                   "build the module on this computer, then install it with 'gapps' after the first start")
+    p.add_argument("--variant", choices=("gapps", "nogapps"), help=argparse.SUPPRESS)
+    p = sub.add_parser("update", parents=[common, gopts], help="install a newer InKognito over an older one (keeps data)")
     p.add_argument("--no-logo", action="store_true", help="keep the current boot logo")
-    p.add_argument("--variant", choices=("gapps", "nogapps"), help="system image with or without Google")
+    p.add_argument("--gapps", action="store_true", help="also prepare the Google apps module (an installed one is kept as it is without this)")
+    p.add_argument("--variant", choices=("gapps", "nogapps"), help=argparse.SUPPRESS)
+    p = sub.add_parser("gapps", parents=[common, gopts], help="add Google apps to a started InKognito tablet (downloads MindTheGapps, builds the module here)")
+    p.add_argument("--module", help="a module zip built earlier by this installer (no download)")
+    p.add_argument("--build-only", action="store_true", help="download and build the module, do not touch the tablet")
+    p.add_argument("--reinstall", action="store_true", help="replace the Google apps module even if the tablet has one")
+    p.add_argument("--reopen-setup", action="store_true", help="run Google setup once even if Android's setup is finished")
     p = sub.add_parser("restore-stock", parents=[common], help="put the stock firmware back from your backup")
     p.add_argument("--full-super", action="store_true", help="restore all of super (12 GiB), not only system_<slot>")
     sub.add_parser("backup", parents=[common], help="only make the backup")
-    p = sub.add_parser("prepare", parents=[common], help="offline: check a backup and build the images from it")
+    p = sub.add_parser("luts", parents=[common], help="get the stock color tables out of your own firmware (and onto the tablet)")
+    p.add_argument("--system-img", help="a stock system image (ext4) instead of the backup")
+    p.add_argument("--bmp-dir", help="a folder with the stock g_c001 / g_c002 files instead of the backup")
+    p.add_argument("--out", help="where to save the two .rgb files (default: next to the backup, or ./inkognito-color-luts)")
+    p.add_argument("--push", action="store_true", help="also send them to the tablet over adb")
+    p = sub.add_parser("prepare", parents=[common, gopts], help="offline: check a backup and build the images from it")
     p.add_argument("--no-logo", action="store_true")
-    p.add_argument("--variant", choices=("gapps", "nogapps"))
+    p.add_argument("--gapps", action="store_true", help="also download and build the Google apps module")
+    p.add_argument("--variant", choices=("gapps", "nogapps"), help=argparse.SUPPRESS)
     p.add_argument("--update", action="store_true", help="the backup is of an InKognito tablet (update check)")
     a = ap.parse_args(argv)
     if not a.cmd:
         ap.print_help()
         return 1
-    for k in ("no_logo", "variant", "full_super", "update"):
+    if a.cmd == "luts":
+        try:
+            cmd_luts(a)
+            return 0
+        except Stop as e:
+            say("\nSTOP: %s" % e)
+            return 1
+    for k in ("no_logo", "variant", "full_super", "update", "gapps", "gapps_zip", "gapps_cache"):
         if not hasattr(a, k):
             setattr(a, k, None)
+    if a.cmd == "gapps":
+        try:
+            cmd_gapps(a)
+            return 0
+        except Stop as e:
+            say("\nSTOP: %s" % e)
+            return 1
+        except KeyboardInterrupt:
+            say("\nInterrupted.")
+            return 1
+    if a.gapps_zip and not a.gapps:
+        a.gapps = True
     say("InKognito installer, %s%s" % (RELEASE_NAME, "  [DRY RUN: nothing is run on the tablet]" if a.dry_run else ""))
     run = None
     try:

@@ -49,6 +49,10 @@
         <activity android:name=".SetupActivity" android:exported="false" android:label="@string/setup_title"
             android:configChanges="orientation|screenSize|density|keyboardHidden" />
 
+        <!-- per-app profile editor, opened from the Apps tab with the package key and label as extras -->
+        <activity android:name=".ProfileActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|density|keyboardHidden" />
+
         <service android:name=".KeeperService" android:exported="false"
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"

@@ -1,5 +1,88 @@
 # Changelog
 
+## 1.1 (`InKognito-B1051CPro-v1.1-20261206`), 2026-12-06
+
+**Status:** the second stable release, InKognito 1.1. It is 1.0 (below) plus the changes here. **A fresh install
+from zero (data wipe) of this exact build has not been re-tested; the full install path was last tested on
+2026-11-11 (alpha 7). The update path (flashing this exact build) was not flash-tested either.** The app and
+module changes ran on the developer's tablet as app and module updates; E-Ink Control 0.16.0 was verified there as
+an app update. The Google apps download built into the installer (below) has not been run on a tablet. See
+[KNOWN-ISSUES.md](KNOWN-ISSUES.md).
+
+**Not tested:**
+
+- A clean install of this exact build (data wipe, first start, setup) has not been tested.
+- `install --gapps` (the Google apps built on your computer) has not been tested on a tablet.
+- Display module 0.1.60 (color tables from files) was checked on one tablet only, as an update from 0.1.59 (2026-12-06): both tables loaded from files with matching checksums, the display service stayed stable, and the colors looked the same by eye. The `inkognito.py luts` command was tested on the computer, and the files were sent to that tablet by hand with adb; a clean install of this build and `install --gapps` were not tested.
+
+> **Already on InKognito (1.0, beta 1 or 1.1 with display module 0.1.59 or older)? Read this before you update the
+> display module (eink-compat) to 0.1.60, through the Magisk app or by flashing this release.** Version 0.1.60 no
+> longer contains the two stock color tables of the firmware (they are Bigme's); it loads them from files on the
+> tablet. Until those files are there, the stock-table step of the color pipeline is skipped and colors are
+> paler (pastels and skin tones; a warning is written to the log, nothing crashes). Send the files once, from
+> your own stock backup, with the tablet connected over USB (USB debugging on):
+>
+>     bash flash-inkognito.sh luts --backup <the backup folder made by "install"> --push        (Windows: flash-inkognito.bat ...)
+>
+> then restart the tablet once. It needs: Python and adb (platform-tools) on your computer, the backup folder from
+> your first `install` (it holds the stock `super.bin`; the small partial backup that `update` makes does not),
+> or a stock system image (`luts --system-img FILE`) or the stock `g_c001` / `g_c002` files
+> (`luts --bmp-dir FOLDER`). The command checks both tables against the SHA-256 of firmware B1051C_R_4.9.0 and
+> refuses anything else. The tablet checks them again at the next start, keeps its own copy (it survives module
+> and ROM updates) and installs it for the display layer. Best order: run `luts ... --push` first, then update
+> the module, then restart once. A new install gets this as part of the install steps (INSTALL.md, section 10).
+
+New:
+
+- **E-Ink Control 0.16.0, a new card layout.** Six tabs (Light, Refresh, Color, Motion, Apps, System), two columns,
+  cards for choices, chips for switches, pill buttons for actions, no animations. Each app's profile has its own
+  page. InKognito Setup and the Quick Settings tile dialogs use the same cards, with a short description under every
+  option (for example Refresh mode: "Best quality", "Some ghosting", "Black and white").
+- **Saved color presets in the Color tab.** Your saved presets show as cards next to the built-in ones; a tap loads
+  it, and a preset can be deleted from the card.
+- **"Refresh requests from apps"** is a card of its own (Tasker and e-ink apps can refresh the screen).
+- **Display size default read from the tablet.** "Reset to 350 dpi" instead of a fixed 300 (the reset itself was
+  checked only on the developer's tablet).
+- **The "Boot the other system" button is gone** from E-Ink Control (the tablet has no second system).
+- **A fix for a race between the keyboard and the sliders** in E-Ink Control.
+- **"Lock picture": one choice for the lock screen and the sleep screen** (Lock & Sleep 0.3.3, SystemUI plugin
+  0.4.11). InKognito style shows your picture (the badge, your own picture, a folder or the KOReader cover) with the date,
+  battery and the time of sleep; Android style shows the wallpaper with date and battery. The same picture is set as
+  Android's lock wallpaper. The gray scrim option is gone.
+- **Text with an outline and a soft glow** over a picture on the lock screen and the sleep screen, so date and time
+  stay readable (display module 0.1.59 draws the time of sleep the same way).
+- **Lock & Sleep:** Show/Hide notifications on the lock screen and a Screen timeout card (30 s to 30 min).
+- **Display module 0.1.60: the stock color tables are loaded from files.** The module no longer contains Bigme's two
+  stock color tables. The display layer reads them from `/data/vendor/b1051c/color/` at run time; the module's
+  start-up step copies them there from a drop box (`/data/local/tmp/b1051c-lut`), after checking size and SHA-256, and keeps
+  a private copy in `/data/adb/b1051c/lut`. `inkognito.py luts` reads them from your own backup (or stock system image)
+  on your computer and sends them to the drop box. A new `install` saves them next to your backup
+  (`<backup folder>/color-luts`) and tells you to send them. With both files the output is meant to be identical to 0.1.59 (checked on the computer, not yet on a tablet); without
+  them the stock-table step is skipped and colors are paler. Existing tablets: see the note at the top of this section.
+- **Display module 0.1.59 (included)** carries the B6 contrast of 0.1.58 (luminance-adaptive contrast: midtones and shadows get
+  more separation, highlights stay clean; `vendor.debug.hwc.shim.con_b6 0` gives the 0.1.57 look).
+- **A new icon set: our own drawings in the InKognito style** (icons module 0.1.10 and the InKognito icon pack for
+  Lawnchair). It replaces the icon set of 1.0. Logos of third-party apps (for example Google) are drawn as recognizable marks and remain
+  the trademarks of their owners.
+
+Google apps (installer change, not run on a tablet):
+
+
+- **One system image, without any Google file.** `system-nogapps.img` and the "with Google" download are gone; the
+  release has one `system.img` (what used to be the nogapps image) and one zip.
+- **`python inkognito.py install --gapps`** (also `update --gapps`, and `gapps` on a tablet that is already running
+  InKognito): downloads the pinned MindTheGapps 16 release (`20260915_222150`, SHA-256 `d60f550e...bc6a3`) from its official
+  GitHub page, checks the hash, copies the files the module uses, adds our own module skeleton (`gapps-module/`) and
+  installs the resulting `b1051c-gapps` module with Magisk after the first start. The swipe typing library comes
+  from the same download. The module is byte-for-byte the one earlier releases carried (except the generated XML header comments).
+- An existing tablet keeps its Google apps module when it updates; nothing is downloaded unless you ask.
+- If the download fails or the hash does not match, the installer stops before anything is written, says what to do
+  (retry, `--gapps-zip FILE`, or install without Google now and add it later).
+- `--variant` is no longer needed (ignored when the release has one image).
+
+Components: display module eink-compat 0.1.60, E-Ink Control 0.16.0, Launcher3 module 0.2.7, keyboard module 0.2.1,
+Lock & Sleep 0.3.3, SystemUI plugin 0.4.11, icons module 0.1.10 and the InKognito icon pack.
+
 ## 1.0 (`InKognito-B1051CPro-v1.0-20261128`), 2026-11-28
 
 **Status:** the first stable release, InKognito 1.0. It is beta 1 (below) plus the changes here. **A fresh

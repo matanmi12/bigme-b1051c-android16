@@ -2,17 +2,20 @@
 DRAFT, NOT PUBLISHED. Thread text for XDA in BBCode (paste it into the XDA editor in BBCode mode).
 Replace every {{...}} placeholder before posting. Suggested thread title:
 
-  [ROM][16][BETA] InKognito for the Bigme B1051C Pro - Less bloat. More ink.
+  [ROM][16] InKognito 1.1 for the Bigme B1051C Pro - Less bloat. More ink.
 
 Post as the public handle matanmi12 only.
 -->
 
 [CENTER][SIZE=7][B]InKognito[/B][/SIZE]
 [SIZE=5][I]Less bloat. More ink.[/I][/SIZE]
-Android 16 for the Bigme B1051C Pro - beta 1
+Android 16 for the Bigme B1051C Pro - 1.1
 [/CENTER]
 
-[QUOTE][B]Beta release.[/B] A full install, its first start and going back to stock were run on a real tablet with alpha 6 (2026-11-11). This release fixes what that run found and was itself installed on a real tablet as an update (2026-11-12). [B]A fresh install of this release and the image without Google have not yet been run on a tablet.[/B] The installer always backs up first; only install it if you are comfortable going back with that backup. Read the disclaimer at the end of this post.[/QUOTE]
+[QUOTE][B]Please note.[/B] This is InKognito 1.1, the second stable release. [B]A clean install of this exact build, the Google apps download built into the installer (install --gapps) have not been tested on a tablet. The new display module 0.1.60 (color tables from files) was checked on one tablet only, as an update from 0.1.59.[/B] The full install path was last run on a real tablet on 2026-11-11 (alpha 7); the changes in 1.1 ran on the developer's tablet as app and module updates. The installer always backs up first; only install it if you are comfortable going back with that backup. Read the disclaimer at the end of this post.
+[/QUOTE]
+
+[B]Already running InKognito?[/B] Display module 0.1.60 does not contain Bigme's two stock color tables; it loads them from files on the tablet. If you update it (Magisk app or flashing 1.1) without sending them, colors are paler until you run once, with the tablet connected and USB debugging on: [CODE]bash flash-inkognito.sh luts --backup <backup folder made by install> --push[/CODE]then restart once. It needs the backup folder of your first install (or a stock system image, or the stock g_c001/g_c002 files). New installs get this as part of the install steps.
 
 [SIZE=5][B]What is InKognito?[/B][/SIZE]
 InKognito is a custom Android 16 build for the Bigme B1051C Pro, the 10.3" Kaleido color e-ink tablet (MediaTek MT6877, Wi-Fi only). It runs the TrebleDroid Android 16 GSI and adds the e-ink layer a generic image is missing on this panel: refresh modes, color handling, pen and touch tuning, front light control and the magnetic cover. On top of that you get a reading-first setup with KOReader, Lawnchair, an e-ink styled keyboard and Google Play.
@@ -26,7 +29,7 @@ Bigme's kernel and vendor partition stay as they are, and nothing of Bigme's is 
 [LIST]
 [*]Refresh modes Auto, HD 256, Fast, Extreme, Regal, A2 and GC16, plus Pen (ink layer), a low-latency pen mode (experimental)
 [*]GC16 settle refresh and a full refresh every N updates
-[*]Bigme's color pipeline for the Kaleido panel (HWC shim, a port of awong-dev's hibreak-pro-color hwcshim)
+[*]A color pipeline for the Kaleido panel (HWC shim, a port of awong-dev's hibreak-pro-color hwcshim); the stock color tables are read from your own backup on your computer and sent to your tablet, they are not in the download
 [*]Touch, pen, scroll and cover handling for e-ink (einkd), stock touch and pen orientation
 [*]Magnetic cover sleep and wake
 [*]microSD fix (50 MHz cap, so writes to the card work)
@@ -45,7 +48,7 @@ Bigme's kernel and vendor partition stay as they are, and nothing of Bigme's is 
 [B]Look and feel[/B]
 [LIST]
 [*]InKognito theme for the shade and Quick Settings (light and dark), with cold/warm light sliders in the shade
-[*]Lawnchair 15 Beta 3 as home, InKognito icon pack (Bigme-style icons, with our own for the keyboard and Calendar), transparent navigation row on the home screen, spray-paint navigation buttons
+[*]Lawnchair 15 Beta 3 as home, InKognito icon pack (our own icons), transparent navigation row on the home screen, spray-paint navigation buttons
 [*]Patched Launcher3QuickStep: Recents stash fix, and a "Clear all" button that is there as soon as Recents opens
 [*]Boot animation (light and dark), Rubik system font, Dark theme with one switch
 [*]The tablet identifies itself as "InKognito B1051C Pro" (USB, About tablet, Bluetooth)
@@ -78,11 +81,10 @@ Not included: other Google or Amazon apps (get them from the Play Store), and an
 
 [SIZE=5][B]Downloads[/B][/SIZE]
 [LIST]
-[*]With Google Play: InKognito-B1051CPro-beta1-20261112-gapps.zip: {{DOWNLOAD LINK GAPPS}}
-[*]Without Google: InKognito-B1051CPro-beta1-20261112-nogapps.zip: {{DOWNLOAD LINK NOGAPPS}}
-[*]SHA-256: {{SHA256 GAPPS}} (with Google), {{SHA256 NOGAPPS}} (without Google)
+[*]InKognito-B1051CPro-v1.1-20261206.zip: {{DOWNLOAD LINK}}
+[*]SHA-256: {{SHA256}}
 [/LIST]
-Each zip contains one system image (system.img with Google Play, or system-nogapps.img without any Google apps), the installer inkognito.py with front ends for macOS/Linux and Windows, the InKognito boot and logo parts (kit/), SHA256SUMS and the documentation (README, INSTALL, KNOWN-ISSUES, CHANGELOG, CREDITS, LICENSES).
+The zip contains one system image (system.img, without any Google file; add Google Play on your computer with install --gapps, which downloads MindTheGapps from its official page), the installer inkognito.py with front ends for macOS/Linux and Windows, the InKognito boot and logo parts (kit/), SHA256SUMS and the documentation (README, INSTALL, KNOWN-ISSUES, CHANGELOG, CREDITS, LICENSES).
 
 [SIZE=5][B]Installation[/B][/SIZE]
 INSTALL.md in the zip starts with a ten-step quick start that says what you should see after each step, followed by the full instructions, updating, troubleshooting and how to go back. Short version:
@@ -108,12 +110,12 @@ The installer never writes any partition other than boot, vbmeta, logo, system (
 
 [SIZE=5][B]Known issues[/B][/SIZE]
 [LIST]
-[*]Beta. Not yet run on a tablet: a fresh install of this release (updating to it has been), and the image without Google
+[*]Not yet run on a tablet: a clean install of this release, install --gapps, and the color tables from files (display module 0.1.60)
 [*]The first start restarts once by itself (expected)
-[*]Restart once after setup (temporary): on the alpha 6 test install part of the display layer's permissions only loaded from the second start on. This release fixes that, but the fix is not yet confirmed on a second clean install
+[*]Restart once after setup (temporary): on the alpha 6 test install part of the display layer's permissions only loaded from the second start on. The fix is not yet confirmed on a second clean install
 [*]If something asks for root in the first minute after the first start, a "Magisk needs an internet connection" message can appear. Close it; nothing needs to be downloaded
 [*]A root request while the screen is off is denied after 10 seconds. Ask again with the screen on
-[*]Keyboard: swipe typing only in the download with Google; no handwriting (install Gboard); no word suggestions in fields that switch them off, such as the Settings search field
+[*]Keyboard: swipe typing only with the Google apps added; no handwriting (install Gboard); no word suggestions in fields that switch them off, such as the Settings search field
 [*]"Hyper" refresh mode is not available (the kernel rejects it for this panel size)
 [*]Pen (ink layer) mode is experimental
 [*]Not Play Protect certified (GSI). Register your GSF Android ID at [URL]https://www.google.com/android/uncertified[/URL] if Google complains; sign-in can be skipped during setup
@@ -155,6 +157,6 @@ Full credits and licenses: CREDITS.md in the zip.
 [B]Developer:[/B] matanmi12
 [B]ROM OS version:[/B] Android 16
 [B]Based on:[/B] TrebleDroid Android 16 GSI (android_16.0.0_r1, ci-20250617)
-[B]Version:[/B] beta 1 (InKognito-B1051CPro-beta1-20261112)
-[B]Status:[/B] Beta
+[B]Version:[/B] 1.1 (InKognito-B1051CPro-v1.1-20261206)
+[B]Status:[/B] Stable
 [B]Release date:[/B] {{RELEASE DATE}}

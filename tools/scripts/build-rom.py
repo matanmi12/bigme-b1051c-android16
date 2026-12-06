@@ -16,6 +16,8 @@
       from the stock dump (<stock-dir>/boot_b.bin, vbmeta_b.bin, logo.bin).
   python3 -I tools/scripts/build-rom.py image --no-gapps work/rom/out/payload work/rom/out/<tag>-nogapps
       Same image without the gapps module (AOSP Provision stays): payload entries with "gapps": true are left out.
+  Since 2026-11-28 the payload has no gapps module: the one system.img is without any Google file. Google apps are
+      downloaded from MindTheGapps and built into a module on the user's computer (inkognito.py gapps).
   python3 -I tools/scripts/build-rom.py release <RELEASE_NAME>
       release/<RELEASE_NAME>/ + .zip + .zip.sha256 (+ -gapps.zip / -nogapps.zip, one image each, each under
       GitHub's 2 GiB limit) from work/rom/release-src (installer, front ends, docs, credits),
@@ -182,13 +184,15 @@ def build_image(payload, out):
     if NO_GAPPS[0]:
         # MindTheGapps + Google Setup Wizard live in one module; without it AOSP Provision runs the first setup
         drop = [f for f in files if f.startswith("modules/") and "gapps" in f]
-        if len(drop) != 1:
-            die(f"--no-gapps: expected exactly one gapps module in the payload, found {drop}")
+        # Since the Google-at-install change (2026-11-28) payload.json has no gapps module at all: the plain image IS the
+        # image without Google, and this flag finds nothing to drop. An older payload with one module still works.
+        if len(drop) > 1:
+            die(f"--no-gapps: expected at most one gapps module in the payload, found {drop}")
         files = [f for f in files if f not in drop]
         manifest = os.path.join(payload, "MANIFEST.sha256")
         nog = os.path.join(out, "payload-MANIFEST.sha256")
-        open(nog, "w").write("".join(l for l in open(manifest) if drop[0] not in l))
-        print(f"--no-gapps: left out {drop[0]}")
+        open(nog, "w").write("".join(l for l in open(manifest) if not drop or drop[0] not in l))
+        print(f"--no-gapps: left out {drop[0] if drop else 'nothing (the payload has no gapps module)'}")
     need = sum((os.path.getsize(os.path.join(payload, f)) + 4095) // 4096 for f in files) + len(dirs) + 4096
     # grow generously (unsharing the GSI's deduplicated blocks needs ~13k blocks), write, then shrink to the minimum
     blocks = fs_size // 4096 + need + 65536
@@ -347,6 +351,8 @@ def make_release(name):
     os.chmod(os.path.join(dst, "flash-inkognito.sh"), 0o755)
     shutil.copytree(os.path.join(src, "credits/licenses"), os.path.join(dst, "licenses"))
     shutil.copytree(os.path.join(outd, "kit"), os.path.join(dst, "kit"))
+    # the module skeleton of the Google apps built on the user's computer (inkognito.py gapps): ours, no Google file in it
+    shutil.copytree(os.path.join(src, "gapps-module"), os.path.join(dst, "gapps-module"))
     tag = name.split("-")[2]                                  # e.g. alpha3
     imgs = [("system.img", os.path.join(outd, tag, "system.img"))]
     if os.path.isfile(os.path.join(outd, tag + "-nogapps/system.img")):
@@ -357,7 +363,7 @@ def make_release(name):
             die(f"{s_}: build-info says {bi['payload_version']} / {bi['system.img']['sha256'][:16]}")
     for d, s_ in imgs:
         os.link(s_, os.path.join(dst, d)) if os.stat(s_).st_dev == os.stat(dst).st_dev else shutil.copy2(s_, os.path.join(dst, d))
-    check = [d for d, _ in imgs] + sorted(os.path.relpath(os.path.join(r, f), dst) for r, _, fs in os.walk(os.path.join(dst, "kit")) for f in fs)
+    check = [d for d, _ in imgs] + sorted(os.path.relpath(os.path.join(r, f), dst) for d_ in ("kit", "gapps-module") for r, _, fs in os.walk(os.path.join(dst, d_)) for f in fs)
     open(os.path.join(dst, "SHA256SUMS"), "w").write("".join(f"{sha256(os.path.join(dst, f))}  {f}\n" for f in check))
     t = subprocess.run([sys.executable, "-I", os.path.join(src, "dev-tests/test_inkognito.py"), "unit", "cli"],
                        env=dict(os.environ, TEST_REL=dst, PYTHONDONTWRITEBYTECODE="1"), capture_output=True, text=True)

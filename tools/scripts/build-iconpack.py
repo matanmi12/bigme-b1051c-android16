@@ -1,27 +1,33 @@
 #!/usr/bin/env python3
-"""Private Bigme icon pack for Lawnchair (ADW/Nova appfilter format), rebuilt from what is installed now.
+"""InKognito icon pack for Lawnchair (ADW/Nova appfilter format), built from work/icons-inkognito-min (own artwork).
 
   python3 -I tools/scripts/build-iconpack.py           # render frames on the device, build, install
   python3 -I tools/scripts/build-iconpack.py --no-install
-  python3 -I tools/scripts/build-iconpack.py --rom     # the pack that ships in the ROM -> iconpack/BigmeIconPack-rom.apk
+  python3 -I tools/scripts/build-iconpack.py --rom     # the pack that ships in the ROM -> work/rom/iconpack/InKognitoIconPack-rom-<date>.apk
+  python3 -I tools/scripts/build-iconpack.py --rom --no-device   # same, no adb: exactly the set's mapping.json components
+
+Since 2026-11-28 no input comes from work/icons-bigme (iconset.guard fails the build if one does). Without a drawing in the
+set, an app still gets the device-rendered frame (E-Ink Control IconFrames, our superellipse); --no-device has no frames, so
+apps outside the mapping (e.g. Lawnchair itself) are left out until a device run.
 
 --rom (2026-11-12): the pack of alpha 2..7 was the developer's own pack, so its appfilter named every app installed
 on the developer's tablet. The ROM pack covers only (a) system apps and the apps the ROM itself installs, as found
-on the connected tablet, and (b) the fixed list ROM_KNOWN below: widely used apps Bigme drew an icon for, with the
+on the connected tablet, and (b) the fixed list ROM_KNOWN below: widely used apps the icon set has a drawing for, with the
 launcher component each of them really has. An app a user installed is never read into it.
 
 Per launchable app (component):
-  - Bigme icon (work/icons-bigme/rules.json + approved custom icons in work/icons-bigme/custom/approved.json)
-    as a VectorDrawable, unless the package is a launcher (owner: launchers keep their own icon, ring only);
-  - otherwise the app's own icon in Bigme's squircle + ring, rendered on the device by E-Ink Control
+  - the icon set's drawing (work/icons-inkognito-min/mapping.json) as a VectorDrawable, unless the package is a launcher (owner: launchers keep their own icon, ring only);
+  - otherwise the app's own icon in our superellipse frame + ring, rendered on the device by E-Ink Control
     (am broadcast ... RENDER_FRAMES -> files/frames).
 Lawnchair does not implement iconback/iconmask/iconupon (docs, 2026-10), so apps installed later need a re-run;
-no reboot. Select the pack once in Lawnchair settings. PRIVATE: proprietary Bigme artwork — never publish.
+no reboot. Select the pack once in Lawnchair settings.
 """
 import json, os, re, shutil, subprocess, sys, tempfile, time
 
-BIGME = "~/Desktop/Bigme"
-ICONS = BIGME + "/work/icons-bigme"
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import iconset
+BIGME = iconset.BIGME
+OUTDIR = BIGME + "/work/rom/iconpack"
 SDK = "/opt/homebrew/share/android-commandlinetools"
 BT = SDK + "/build-tools/36.0.0"
 AJ = SDK + "/platforms/android-35/android.jar"
@@ -30,7 +36,7 @@ PKG = "org.b1051c.iconpack"
 LAUNCHERS = {"app.lawnchair", "com.android.launcher3"}
 # apps the ROM installs by itself (provision-stage2.sh APPS) besides the system image
 ROM_APPS = {"app.lawnchair", "org.koreader.launcher", "com.topjohnwu.magisk", "org.b1051c.einkctl", "org.b1051c.sleep"}
-# package, launcher activity: generic, widely used apps with a Bigme drawing (rules.json); components as installed from
+# package, launcher activity: generic, widely used apps with a drawing in the icon set (mapping.json); components as installed from
 # Google Play / the GSI in 2026-10. Phone and Messaging are hidden by default since beta 1 but can be turned back on.
 ROM_KNOWN = [
     ("com.amazon.kindle", "com.amazon.kindle.UpgradePage"),
@@ -57,33 +63,19 @@ def adb(cmd):
     return run("adb", "shell", cmd)
 
 
-def bigme_source(pkg, rules, approved):
-    """Vector source for a package, or None (PNG-only Bigme icons are skipped: the original frame looks sharper)."""
-    if pkg in LAUNCHERS: return None
-    if pkg in approved: return os.path.join(ICONS, "custom", "xml", approved[pkg] + ".xml")
-    rel = rules["overrides"].get(pkg)
-    cands = [rel] if rel else [d + "/" + pkg for d in rules["default_order"]]
-    for c in cands:
-        p = os.path.join(ICONS, "icons", c + ".xml")
-        if os.path.exists(p): return p
-    return None
+def set_source(pkg, by_pkg):
+    """Vector from the icon set for a package, or None (launchers keep their own icon; PNG-only entries are module-only)."""
+    if pkg in LAUNCHERS or pkg in iconset.NO_PACK: return None
+    m = by_pkg.get(pkg)
+    return m["xml"] if m else None
 
 
-def main():
-    install = "--no-install" not in sys.argv
-    rom = "--rom" in sys.argv
-    rules = json.load(open(os.path.join(ICONS, "rules.json")))
-    ap = os.path.join(ICONS, "custom", "approved.json")
-    approved = json.load(open(ap)) if os.path.exists(ap) else {}
-    approved = {k: v for k, v in approved.items() if not k.startswith("_")}
-
-    # 1. fresh frames from the device
+def device_index(tmp, rom, by_pkg):
     adb("rm -f /data/user/0/org.b1051c.einkctl/files/frames/index.json; am broadcast -n org.b1051c.einkctl/.ActionReceiver "
         "-a org.b1051c.einkctl.RENDER_FRAMES >/dev/null")
     for _ in range(60):
         if "index.json" in adb("ls /data/user/0/org.b1051c.einkctl/files/frames 2>/dev/null"): break
         time.sleep(1)
-    tmp = tempfile.mkdtemp(prefix="iconpack-")
     with open(os.path.join(tmp, "frames.tar"), "wb") as f:
         f.write(subprocess.run(["adb", "exec-out", "tar -C /data/user/0/org.b1051c.einkctl/files -cf - frames"],
                                check=True, capture_output=True).stdout)
@@ -98,9 +90,28 @@ def main():
         have = {(e["package"], e["activity"]) for e in index}
         for pk, act in ROM_KNOWN:
             if (pk, act) in have: continue
-            if not bigme_source(pk, rules, approved):
-                print(f"{pk:45s} left out (--rom: no Bigme drawing)"); continue
+            if not set_source(pk, by_pkg):
+                print(f"{pk:45s} left out (--rom: no drawing in the icon set)"); continue
             index.append({"package": pk, "activity": act, "file": None})
+    return index
+
+
+def main():
+    rom = "--rom" in sys.argv
+    nodev = "--no-device" in sys.argv
+    install = "--no-install" not in sys.argv and not nodev
+    if nodev and not rom: sys.exit("--no-device only makes sense with --rom")
+    entries = iconset.mapping()
+    by_pkg = {m["package"]: m for m in entries}
+    days = iconset.calendar_days()
+
+    # 1. fresh frames from the device (or, with --no-device, the set's own component list)
+    tmp = tempfile.mkdtemp(prefix="iconpack-")
+    if nodev:
+        index = [{"package": m["package"], "activity": m["component"], "file": None}
+                 for m in entries if m["package"] not in iconset.NO_PACK]
+    else:
+        index = device_index(tmp, rom, by_pkg)
 
     # 2. resources + appfilter
     res = os.path.join(tmp, "res")
@@ -108,7 +119,7 @@ def main():
     items, drawables, vec_for = [], [], {}
     for n, e in enumerate(sorted(index, key=lambda e: (e["package"], e["activity"]))):
         comp = "ComponentInfo{%s/%s}" % (e["package"], e["activity"])
-        src = bigme_source(e["package"], rules, approved)
+        src = set_source(e["package"], by_pkg)
         if src:
             name = vec_for.get(src)
             if not name:
@@ -117,7 +128,7 @@ def main():
                 for k, v in (("0", "linear"), ("1", "radial"), ("2", "sweep")): x = x.replace('android:type="%s"' % k, 'android:type="%s"' % v)
                 open(os.path.join(res, "drawable", name + ".xml"), "w", encoding="utf-8").write(x)
                 drawables.append(name)
-            how = "bigme " + os.path.relpath(src, ICONS)
+            how = "set " + os.path.relpath(src, iconset.SET)
         else:
             name = "frame_%d" % n
             shutil.copy(os.path.join(tmp, "frames", e["file"]), os.path.join(res, "drawable-nodpi", name + ".png"))
@@ -125,13 +136,12 @@ def main():
             how = "frame"
         items.append('    <item component="%s" drawable="%s" />' % (comp, name))
         if e["package"] == "com.google.android.calendar":
-            # Lawnchair's dynamic calendar: <prefix>1..31 (no zero padding). The approved "31" design has a dated
-            # variant per day (custom/xml/calendar_day/cal_<d>.xml); otherwise the same drawing every day.
-            dated = os.path.join(ICONS, "custom", "xml", "calendar_day")
-            use_dated = src and src.endswith("com.google.android.calendar__B.xml") and os.path.isdir(dated)
+            # Lawnchair's dynamic calendar: <prefix>1..31 (no zero padding); the set has a dated variant per day
+            # (xml/calendar_day/cal_<d>.xml). Without a vector, the same frame every day.
+            use_dated = bool(src)
             for day in range(1, 32):
                 if use_dated:
-                    shutil.copy(os.path.join(dated, "cal_%d.xml" % day), os.path.join(res, "drawable", "cal_%d.xml" % day))
+                    shutil.copy(days[day], os.path.join(res, "drawable", "cal_%d.xml" % day))
                 else:
                     shutil.copy(os.path.join(res, "drawable" if src else "drawable-nodpi", name + (".xml" if src else ".png")),
                                 os.path.join(res, "drawable" if src else "drawable-nodpi", "cal_%d%s" % (day, ".xml" if src else ".png")))
@@ -141,7 +151,7 @@ def main():
     open(os.path.join(res, "xml", "drawable.xml"), "w").write(
         "<resources>\n" + "".join('    <item drawable="%s" />\n' % d for d in drawables) + "</resources>\n")
     open(os.path.join(res, "values", "strings.xml"), "w").write(
-        '<resources><string name="app_name">Bigme icons</string></resources>\n')
+        '<resources><string name="app_name">InKognito icons</string></resources>\n')
     man = os.path.join(tmp, "AndroidManifest.xml")
     open(man, "w").write(f'''<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="{PKG}">
     <application android:label="@string/app_name" android:hasCode="false" android:allowBackup="false">
@@ -163,11 +173,12 @@ def main():
     run(BT + "/aapt2", "link", "-o", os.path.join(tmp, "u.apk"), "-I", AJ, "--manifest", man, os.path.join(tmp, "res.zip"),
         "--min-sdk-version", "31", "--target-sdk-version", "35", "--version-code", str(code), "--version-name", "1." + str(code))
     run(BT + "/zipalign", "-f", "-p", "4", os.path.join(tmp, "u.apk"), os.path.join(tmp, "a.apk"))
-    out = os.path.join(ICONS, "iconpack", "BigmeIconPack-rom.apk" if rom else "BigmeIconPack.apk")
-    os.makedirs(os.path.dirname(out), exist_ok=True)
+    os.makedirs(OUTDIR, exist_ok=True)
+    out = os.path.join(OUTDIR, "InKognitoIconPack-rom-%s.apk" % time.strftime("%Y%m%d") if rom else "InKognitoIconPack-dev.apk")
+    if rom and os.path.exists(out): sys.exit("never overwrite a versioned file: " + out)
     run(BT + "/apksigner", "sign", "--ks", KS, "--ks-pass", "pass:android", "--ks-key-alias", "einkctl", "--out", out,
         os.path.join(tmp, "a.apk"))
-    print(f"built {out} ({len(items)} entries, {len(vec_for)} Bigme drawings)")
+    print(f"built {out} ({len(items)} entries, {len(vec_for)} drawings from the icon set)")
     if install:
         print(run("adb", "install", "-r", "--no-incremental", out).strip().splitlines()[-1])
     shutil.rmtree(tmp)

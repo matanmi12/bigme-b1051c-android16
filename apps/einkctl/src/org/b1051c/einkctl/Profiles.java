@@ -75,6 +75,33 @@ final class Profiles {
         Eink.prefs(c).edit().putString("presets", out.toString()).apply();
     }
 
+    /** Number of per-app profiles (any key, including the system / shade / recents ones) that use the saved preset. */
+    static int presetUsers(Context c, String name) {
+        int n = 0;
+        for (String k : Eink.prefs(c).getAll().keySet())
+            if (k.startsWith("profile:") && name.equals(get(c, k.substring(8)).optString(F_PRESET, null))) n++;
+        return n;
+    }
+
+    /** Delete a saved preset: the same JSON without it (other entries untouched, in order); profiles that name it lose
+     *  only their "preset" field (they inherit the global colors). Returns the number of profiles changed. */
+    static int removeUserPreset(Context c, String name) {
+        JSONArray a = userPresets(c), out = new JSONArray();
+        for (int i = 0; i < a.length(); i++) {
+            JSONObject u = a.optJSONObject(i);
+            if (u == null || !name.equals(u.optString("name"))) out.put(a.opt(i));
+        }
+        Eink.prefs(c).edit().putString("presets", out.toString()).apply();
+        int n = 0;
+        for (String k : new java.util.ArrayList<>(Eink.prefs(c).getAll().keySet())) {
+            if (!k.startsWith("profile:")) continue;
+            JSONObject o = get(c, k.substring(8));
+            if (name.equals(o.optString(F_PRESET, null))) { o.remove(F_PRESET); put(c, k.substring(8), o); n++; }
+        }
+        apply(c, AppProfileService.currentPackage(), true);
+        return n;
+    }
+
     static String[] presetNames(Context c) {
         JSONArray a = userPresets(c);
         String[] out = new String[Eink.PROFILE_NAMES.length + a.length()];

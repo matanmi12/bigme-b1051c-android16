@@ -68,8 +68,11 @@ final class Eink {
     }
 
     // ---- display density ----------------------------------------------------------------------
-    /** Base density set by the b1051c-eink-compat module (ro.sf.lcd_density); `wm density reset` returns to it. */
-    static final int DPI_DEFAULT = 300;
+    /** The device's own default density (ro.sf.lcd_density, not the override); the ROM moved from 300 to 350. */
+    static int dpiDefault() {
+        int d = android.util.DisplayMetrics.DENSITY_DEVICE_STABLE;
+        return d > 0 ? d : 300;
+    }
     static final int DPI_MIN = 100, DPI_MAX = 500;
 
     /** Effective density from `wm density` (override if set, else physical); -1 if unknown. Not on the UI thread. */
@@ -87,7 +90,7 @@ final class Eink {
 
     /** Applied at once and persisted by the window manager across reboots. */
     static void setDpi(int dpi) {
-        Root.async(dpi == DPI_DEFAULT ? "wm density reset" : "wm density " + clamp(dpi, DPI_MIN, DPI_MAX));
+        Root.async(dpi == dpiDefault() ? "wm density reset" : "wm density " + clamp(dpi, DPI_MIN, DPI_MAX));
     }
 
     // ---- QS front-light sliders (E-Ink SystemUI plugin) --------------------------------------------
@@ -189,6 +192,17 @@ final class Eink {
     static final String[] MODE_NAMES = {"Auto (app default)", "HD 256", "Fast", "Extreme", "Regal (GU16)",
             "A2 (fastest, black/white)", "Pen (ink layer)"};
 
+    /** One subtitle per MODE_NAMES entry: the tab, the profile editor and the tile dialog all show these. */
+    static final String[] MODE_TITLES = {"Auto", "HD 256", "Fast", "Extreme", "Regal", "A2", "Pen"};
+    static final String[] MODE_SUBS = {"Chosen per content", "Best quality", "Some ghosting", "More ghosting", "GU16",
+            "Black and white", "Ink layer"};
+
+    /** Light preset subtitle: its cold / warm values, or "Your own mix" for Custom. */
+    static String lightSub(int idx) {
+        int[] v = LIGHT_PRESETS[idx];
+        return v[0] >= 0 ? "cold " + v[0] + " · warm " + v[1] : "Your own mix";
+    }
+
     static int normMode(int m) {   // app <= 0.5 stored -1 for Auto
         if (m == -1) return 0;
         if ((m & 0xffff) == HYPER) return 178;
@@ -246,6 +260,11 @@ final class Eink {
     static final int[] SAT_VALUES = {0, 30, 60, 100};
     static final String[] SAT_NAMES = {"Off", "Low (30 %)", "Normal (60 %)", "High (100 %)"};
     static final int[] TEXT_VALUES = {0, 20, 40};
+    /** Title / subtitle per step, shared by the tile dialogs and the per-app editor. */
+    static final String[] SAT_TITLES = {"Off", "Low", "Normal", "High"};
+    static final String[] SAT_SUBS = {"0 %", "30 %", "60 %", "100 %"};
+    static final String[] TEXT_TITLES = {"Off", "Darker", "Darkest"};
+    static final String[] TEXT_SUBS = {"Level 0", "Level 20", "Level 40"};
     static final String[] TEXT_NAMES = {"Off", "Darker (20)", "Darkest (40)"};
 
     /** Index of v in a step list, or -1. */
@@ -264,6 +283,26 @@ final class Eink {
             {179, 0, 0, 0, 3, 1, 1, -1},
             {UNSET, -1, -1, -1, 4, -1, -1, -1},
     };
+
+    /** One-line description of a built-in preset, from PRESETS (stock sys.maga_* / sys.comic_* / sys.video_*): the sliders
+     *  it sets when any is non-zero; else the refresh mode it suggests ("Extreme refresh"); else "No enhancement" (all
+     *  color values 0, color mode 0, no refresh change = stock Default). Custom has no values of its own. */
+    static String presetSub(int idx) {
+        int[] v = PRESETS[idx];
+        if (v[1] < 0) return "Your sliders";
+        StringBuilder sb = new StringBuilder();
+        if (v[1] != 0) sb.append("vivid ").append(v[1]);
+        if (v[2] != 0) sb.append(sb.length() > 0 ? " · " : "").append("contrast ").append(v[2]);
+        if (v[3] != 0) sb.append(sb.length() > 0 ? " · " : "").append("bright ").append(v[3]);
+        if (sb.length() > 0) return sb.toString();
+        if (v[0] != UNSET) return MODE_TITLES[modeIndex(v[0])] + " refresh";
+        return v[4] == 0 ? "No enhancement" : "Color table only";
+    }
+
+    /** "vivid 90 · contrast 90", plus "· bright N" when the brightness is not 0. */
+    static String valuesSub(int vivid, int contrast, int cbright) {
+        return "vivid " + vivid + " · contrast " + contrast + (cbright != 0 ? " · bright " + cbright : "");
+    }
 
     /** Select a profile: stores its values (Custom keeps the sliders) and applies everything. */
     static void selectProfile(Context c, int idx) {

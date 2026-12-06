@@ -227,6 +227,7 @@ def meter():
 # ---- unit ---------------------------------------------------------------------------------------------------------
 def unit():
     meter()
+    gapps_unit()
     stock, tested = rd(os.path.join(DUMP, "boot_b.bin")), rd(os.path.join(ALPHA2, "boot.img"))
     info = ik.kit_info(KIT)
     ok("classify stock", ik.classify_boot(stock, KIT) == "stock")
@@ -284,6 +285,143 @@ def unit():
     mt.allowed_ranges = [(0x4f000000 + 0x23d00000, 4096)]
     raises("guard: range outside system_b", lambda: mt.write_range(0x4f000000, 4096, "/dev/null"), "write list")
     raises("guard: range overlapping the end", lambda: mt.write_range(0x4f000000 + 0x23d00000, 8192, "/dev/null"), "write list")
+    luts()
+
+
+# ---- the stock color tables (g_c001 / g_c002) from the user's own firmware ---------------------------------------
+def luts():
+    bmpdir = os.path.join(BIGME, "work/shim/lut")                     # the two stock BMPs (private input)
+    raws = [ik.bmp_to_rgb(rd(os.path.join(bmpdir, n + ".bmp"))) for n in ik.LUT_NAMES]
+    ok("luts: BMP -> raw RGB has the pinned SHA-256 (the bytes the shim was tested with)", [sha(r) for r in raws] == list(ik.LUT_SHA256))
+    ok("luts: raw layout 786432 bytes, first pixel = bottom-left BMP pixel's RGB",
+       len(raws[0]) == ik.LUT_BYTES == 786432 and raws[0][:3] == bytes(reversed(rd(os.path.join(bmpdir, "g_c001.bmp"))[54 + 511 * 2048:54 + 511 * 2048 + 3])))
+    ok("luts: the stock dump's super (system_b, ext4 inside the dynamic partition) gives the same tables",
+       ik.luts_check(ik.luts_from_backup(ik.Backup(DUMP))) == raws)
+    if os.path.isfile(os.path.join(BIGME, "work/super/system_b.img")):
+        with open(os.path.join(BIGME, "work/super/system_b.img"), "rb") as fh:
+            def rdimg(off, n):
+                fh.seek(off); return fh.read(n)
+            ok("luts: an extracted system image gives the same tables", ik.luts_from_system(rdimg) == raws)
+    ok("luts: check accepts the tested tables", ik.luts_check(raws) == raws)
+    flipped = bytearray(raws[1]); flipped[1000] ^= 1
+    raises("luts: one flipped byte is refused", lambda: ik.luts_check([raws[0], bytes(flipped)]), "not the table")
+    raises("luts: wrong size is refused", lambda: ik.luts_check([raws[0][:-1], raws[1]]), "not the table")
+    raises("luts: not a BMP", lambda: ik.bmp_to_rgb(b"hello" * 100), "not a bmp")
+    bad = bytearray(rd(os.path.join(bmpdir, "g_c001.bmp"))); bad[18:22] = struct.pack("<i", 256)
+    raises("luts: BMP of the wrong size", lambda: ik.bmp_to_rgb(bytes(bad)), "512x512")
+    raises("luts: truncated BMP", lambda: ik.bmp_to_rgb(rd(os.path.join(bmpdir, "g_c001.bmp"))[:5000]), "512x512")
+    raises("luts: random bytes are not ext4", lambda: ik.luts_from_system(lambda o, n: bytes(n)), "not an ext4")
+    raises("luts: all 0xff is not ext4 either", lambda: ik.luts_from_system(lambda o, n: b"\xff" * n), "not an ext4")
+    # a real (small) ext4 made with mke2fs -d: our reader against files of known content, missing files, no stock names
+    mk = shutil.which("mke2fs", path="/opt/homebrew/opt/e2fsprogs/sbin:/usr/sbin:/sbin:/usr/bin")
+    if mk:
+        root = os.path.join(WORK, "ext4root"); shutil.rmtree(root, ignore_errors=True)
+        os.makedirs(os.path.join(root, "system/etc")); os.makedirs(os.path.join(root, "system/other"))
+        synth = []
+        for n in (1, 2):                                          # synthetic 512x512 32-bpp BMPs (not Bigme data)
+            hdr = b"BM" + struct.pack("<IHHI", 54 + 512 * 512 * 4, 0, 0, 54) + struct.pack("<IiiHHIIiiII", 40, 512, 512, 1, 32, 0, 512 * 512 * 4, 2835, 2835, 0, 0)
+            body = bytes((x * 3 + y * 5 + n * 11) & 255 for y in range(512) for x in range(512) for _ in range(4))
+            open(os.path.join(root, "system/etc/g_c00%d" % n), "wb").write(hdr + body); synth.append(hdr + body)
+        for i in range(300):                                      # a directory big enough to need several blocks
+            open(os.path.join(root, "system/other/f%03d" % i), "wb").write(b"x")
+        for i in range(300):
+            open(os.path.join(root, "system/etc/pad%03d.xml" % i), "wb").write(b"y" * i)
+        img = os.path.join(WORK, "tiny-ext4.img")
+        subprocess.run([mk, "-q", "-F", "-t", "ext4", "-O", "^has_journal", "-b", "4096", "-d", root, img, "16M"], check=True, stdout=subprocess.DEVNULL)
+        with open(img, "rb") as fh:
+            def rdt(off, n):
+                fh.seek(off); return fh.read(n)
+            got = ik.luts_from_system(rdt)
+            ok("luts: ext4 reader finds /system/etc/g_c001 and g_c002 in a directory of 300+ entries and decodes them",
+               got == [ik.bmp_to_rgb(x) for x in synth])
+            fs = ik.Ext4(rdt)
+            ok("luts: ext4 reader: a file by name, size and content", fs.read_file("/system/etc/pad123.xml") == b"y" * 123)
+            ok("luts: ext4 reader: missing file -> None, directory is not a file",
+               fs.read_file("/system/etc/nope") is None and fs.read_file("/system/etc") is None and fs.read_file("/nope/x") is None)
+            raises("luts: synthetic tables fail the pin (never installed)", lambda: ik.luts_check(got), "not the table")
+        shutil.rmtree(root)
+        os.remove(img)
+    else:
+        print("SKIP luts: ext4 reader on a made image (mke2fs not found)")
+    # cli: sources, outputs, push through the mock adb
+    out = os.path.join(WORK, "luts-out")
+    shutil.rmtree(out, ignore_errors=True)
+    rc, txt = cli_run(["luts", "--bmp-dir", bmpdir, "--out", out])
+    ok("luts cli: --bmp-dir writes both files with the pinned hashes",
+       rc == 0 and [sha(rd(os.path.join(out, n + ".rgb"))) for n in ik.LUT_NAMES] == list(ik.LUT_SHA256) and "--push" in txt, txt[-500:])
+    out2 = os.path.join(WORK, "luts-out2")
+    shutil.rmtree(out2, ignore_errors=True)
+    rc, txt = cli_run(["luts", "--backup", DUMP, "--out", out2])
+    ok("luts cli: --backup (the stock dump) writes the same files", rc == 0 and rd(os.path.join(out2, "g_c001.rgb")) == rd(os.path.join(out, "g_c001.rgb")), txt[-500:])
+    rc, txt = cli_run(["luts"])
+    ok("luts cli: no source -> STOP, rc 1", rc == 1 and "exactly one source" in txt, txt[-300:])
+    rc, txt = cli_run(["luts", "--backup", DUMP, "--bmp-dir", bmpdir])
+    ok("luts cli: two sources -> STOP, rc 1", rc == 1 and "exactly one source" in txt, txt[-300:])
+    rc, txt = cli_run(["luts", "--bmp-dir", os.path.join(WORK, "nonexistent")])
+    ok("luts cli: missing files -> STOP, rc 1", rc == 1 and "not found" in txt, txt[-300:])
+    other = os.path.join(WORK, "otherbmp"); shutil.rmtree(other, ignore_errors=True); os.makedirs(other)
+    b = bytearray(rd(os.path.join(bmpdir, "g_c001.bmp"))); b[60] ^= 1
+    open(os.path.join(other, "g_c001.bmp"), "wb").write(bytes(b)); shutil.copy(os.path.join(bmpdir, "g_c002.bmp"), other)
+    shutil.rmtree(out2, ignore_errors=True)
+    rc, txt = cli_run(["luts", "--bmp-dir", other, "--out", out2])
+    ok("luts cli: tables of another firmware -> STOP, nothing written", rc == 1 and "SHA-256 differs" in txt and not os.path.exists(out2), txt[-400:])
+    log = os.path.join(WORK, "mock-calls.log"); open(log, "w").close()
+    rc, txt = cli_run(["luts", "--bmp-dir", bmpdir, "--out", out, "--push", "--dry-run"])
+    ok("luts cli: --push --dry-run prints the adb calls and calls no mock",
+       rc == 0 and "push" in txt and "/data/local/tmp/b1051c-lut" in txt and os.path.getsize(log) == 0, txt[-500:])
+    st = os.path.join(WORK, "mock-state"); shutil.rmtree(os.path.join(st, "lut-drop"), ignore_errors=True)
+    rc, txt = cli_run(["luts", "--bmp-dir", bmpdir, "--out", out, "--push"])
+    calls = open(log).read()
+    ok("luts cli: --push: mkdir, then one push per file; the drop box holds the exact files; restart hint",
+       rc == 0 and "shell mkdir -p /data/local/tmp/b1051c-lut" in calls and calls.count("MOCK adb push ") == 2
+       and [sha(rd(os.path.join(st, "lut-drop", n + ".rgb"))) for n in ik.LUT_NAMES] == list(ik.LUT_SHA256) and "Restart the tablet ONCE" in txt, txt[-500:] + calls)
+    # the module's post-fs-data step, on a sandbox tree (LUT_ROOT) with the real hashes
+    modsh = os.path.join(BIGME, "work/module/b1051c-eink-compat/post-fs-data.sh")
+    src = open(modsh).read()
+    a0, a1 = src.index("# Stock color LUTs g_c001"), src.index("lut_install\n", src.index("lut_install() {")) + len("lut_install\n")
+    ok("module: LUT step is in post-fs-data.sh", a0 > 0 and a1 > a0)
+    box = os.path.join(WORK, "modbox"); shutil.rmtree(box, ignore_errors=True); os.makedirs(box)
+    open(os.path.join(box, "lut-step.sh"), "w").write(src[a0:a1])
+    os.makedirs(os.path.join(box, "bin"))
+    for name, body in (("log", 'echo "$*" >> "$BOXLOG"\n'), ("restorecon", "exit 0\n"),
+                       ("sha256sum", 'exec /usr/bin/shasum -a 256 "$@"\n')):
+        open(os.path.join(box, "bin", name), "w").write("#!/bin/sh\n" + body); os.chmod(os.path.join(box, "bin", name), 0o755)
+    def lutstep(root, tag):
+        e = dict(os.environ, PATH=os.path.join(box, "bin") + ":/usr/bin:/bin", LUT_ROOT=root, BOXLOG=os.path.join(box, "log-" + tag))
+        r = subprocess.run(["/bin/sh", os.path.join(box, "lut-step.sh")], env=e, capture_output=True, text=True)
+        return r.returncode, (open(e["BOXLOG"]).read() if os.path.exists(e["BOXLOG"]) else "")
+    good = [os.path.join(out, n + ".rgb") for n in ik.LUT_NAMES]
+    def put(root, rel, data):
+        p = os.path.join(root, rel); os.makedirs(os.path.dirname(p), exist_ok=True); open(p, "wb").write(data); return p
+    dst, keep, drop = "data/vendor/b1051c/color", "data/adb/b1051c/lut", "data/local/tmp/b1051c-lut"
+    r1 = os.path.join(box, "r1")                                      # nothing at all: rc 0, no file, one warning
+    rc, lg = lutstep(r1, "none")
+    ok("module: no LUT files -> rc 0, nothing where the composer reads, warning logged",
+       rc == 0 and not os.path.exists(os.path.join(r1, dst, "g_c001.rgb")) and "0 of 2 present" in lg, lg)
+    for n in ik.LUT_NAMES: put(r1, drop + "/" + n + ".rgb", rd(os.path.join(out, n + ".rgb")))
+    rc, lg = lutstep(r1, "drop")                                      # a good drop box
+    ok("module: good drop box -> installed for the composer, private copy kept, drop box emptied",
+       rc == 0 and all(rd(os.path.join(r1, dst, n + ".rgb")) == rd(os.path.join(out, n + ".rgb")) for n in ik.LUT_NAMES)
+       and all(os.path.isfile(os.path.join(r1, keep, n + ".rgb")) for n in ik.LUT_NAMES)
+       and not os.path.exists(os.path.join(r1, drop, "g_c001.rgb")) and "installed from the drop box" in lg and "of 2 present" not in lg, lg)
+    os.remove(os.path.join(r1, dst, "g_c001.rgb"))
+    put(r1, dst + "/g_c002.rgb", b"junk")
+    rc, lg = lutstep(r1, "heal")                                      # later boots: missing / wrong destination healed from the kept copy
+    ok("module: later boot restores a missing or wrong destination file from the kept copy",
+       rc == 0 and all(rd(os.path.join(r1, dst, n + ".rgb")) == rd(os.path.join(out, n + ".rgb")) for n in ik.LUT_NAMES), lg)
+    put(r1, drop + "/g_c001.rgb", b"x" * 786432)                      # right size, wrong hash: ignored, kept copy stays
+    rc, lg = lutstep(r1, "badhash")
+    ok("module: wrong-hash drop is ignored and removed, the good file stays",
+       rc == 0 and "ignored" in lg and rd(os.path.join(r1, dst, "g_c001.rgb")) == rd(os.path.join(out, "g_c001.rgb"))
+       and not os.path.exists(os.path.join(r1, drop, "g_c001.rgb")), lg)
+    put(r1, keep + "/g_c002.rgb", b"damaged")                         # kept copy damaged: the file for the composer is removed (never wrong)
+    rc, lg = lutstep(r1, "badkeep")
+    ok("module: damaged kept copy -> no wrong file left for the composer, 1 of 2 warning",
+       rc == 0 and not os.path.exists(os.path.join(r1, dst, "g_c002.rgb")) and os.path.isfile(os.path.join(r1, dst, "g_c001.rgb")) and "1 of 2 present" in lg, lg)
+    r2 = os.path.join(box, "r2"); put(r2, drop + "/g_c001.rgb", b"short")   # wrong size only
+    rc, lg = lutstep(r2, "short")
+    ok("module: short drop file is ignored", rc == 0 and "ignored" in lg and not os.path.exists(os.path.join(r2, dst, "g_c001.rgb")), lg)
+    shutil.rmtree(box)
 
 
 # ---- cli (dry runs: no mock may be called) ------------------------------------------------------------------------
@@ -341,6 +479,276 @@ def cli():
         ok("cli: damaged kit file -> MISMATCH, rc 1", rc == 1 and "MISMATCH" in out, out[-300:])
     finally:
         open(k, "wb").write(keep)
+    gapps_cli()
+
+
+# ---- Google apps built on the user's computer (gapps): a LOCAL fixture archive and a fake pin, never the real download ----
+GX = {"privapp": '<?xml version="1.0" encoding="utf-8"?>\n<permissions>\n  <privapp-permissions package="com.google.android.gms"><permission name="android.permission.A"/></privapp-permissions>\n'
+                 '  <privapp-permissions package="com.google.android.gsf"><permission name="android.permission.B"/></privapp-permissions>\n'
+                 '  <privapp-permissions package="com.other.app"><permission name="android.permission.C"/></privapp-permissions>\n</permissions>\n',
+      "sysconfig": '<config>\n  <allow-in-power-save package="com.google.android.gms"/>\n  <allow-in-power-save package="com.other.app"/>\n'
+                   '  <allow-implicit-broadcast action="x.y"/>\n  <backup-transport-whitelisted-service service="com.google.android.gms/.Backup"/>\n'
+                   '  <backup-transport-whitelisted-service service="com.other.app/.Backup"/>\n  <feature name="x"/>\n</config>\n',
+      "hiddenapi": '<config>\n  <hidden-api-whitelisted-app package="com.google.android.gsf"/>\n  <hidden-api-whitelisted-app package="com.other.app"/>\n</config>\n',
+      "exceptions": '<exceptions>\n  <exception package="com.google.android.apps.restore" sha256-cert-digest="AA:BB"><permission name="p" fixed="false"/></exception>\n'
+                    '  <exception package="com.other.app"><permission name="q"/></exception>\n</exceptions>\n'}
+
+
+def gapps_fixture(d, tag="FIXTURE", bad=None, drop=None, truncate=False):
+    """A fake 'MindTheGapps' zip with the member layout of the pinned release and a pin file that matches it.
+    bad: member whose pinned hash is wrong; drop: member left out of the zip. Returns (zip path, pin file, pin dict)."""
+    import json as _j, zipfile as _z
+    os.makedirs(d, exist_ok=True)
+    pin = ik.GAPPS_PIN
+    name = "MindTheGapps-%s.zip" % tag
+    zp = os.path.join(d, "src-" + name)
+    files = {}
+    with _z.ZipFile(zp, "w", _z.ZIP_DEFLATED) as z:
+        for m in pin["copy"]:
+            data = (m + "\n").encode() * 50 + os.urandom(64)
+            files[m] = sha(data)
+            if m != drop:
+                z.writestr(m, data)
+        for m, (mode, *_) in pin["trim"].items():
+            data = GX[mode].encode()
+            files[m] = sha(data)
+            if m != drop:
+                z.writestr(m, data)
+        z.writestr("system/product/app/Unused/Unused.apk", b"not used by the module")
+    if bad:
+        files[bad] = "0" * 64
+    raw = rd(zp)
+    if truncate:
+        raw = raw[:len(raw) // 2]
+        open(zp, "wb").write(raw)
+    fix = {"name": name, "label": "MindTheGapps-" + tag, "url": "file://" + zp, "sha256": sha(rd(zp)), "size": os.path.getsize(zp),
+           "release_page": "https://example.invalid/fixture", "files": files}
+    pf = os.path.join(d, "pin-%s.json" % tag)
+    open(pf, "w").write(_j.dumps(fix))
+    if truncate:                                   # pin describes the whole archive, the file on disk is cut off
+        fix["sha256"] = "1" * 64
+        open(pf, "w").write(_j.dumps(fix))
+    return zp, pf, dict(pin, **fix)
+
+
+def with_pin(pf):
+    class Ctx:
+        def __enter__(self):
+            self.old = os.environ.get(ik.GAPPS_PIN_ENV); os.environ[ik.GAPPS_PIN_ENV] = pf
+        def __exit__(self, *a):
+            os.environ.pop(ik.GAPPS_PIN_ENV, None)
+            if self.old is not None:
+                os.environ[ik.GAPPS_PIN_ENV] = self.old
+    return Ctx()
+
+
+def gapps_unit():
+    with contextlib.redirect_stdout(io.StringIO()) as buf:
+        _gapps_unit()
+    for line in buf.getvalue().splitlines():
+        if line.startswith(('PASS', 'FAIL')):
+            print(line)
+
+
+def _gapps_unit():
+    import json as _j, zipfile as _z
+    box = os.path.join(WORK, "gapps-unit")
+    shutil.rmtree(box, ignore_errors=True)
+    pin = ik.GAPPS_PIN
+    ok("gapps pin: official GitHub release asset, https, 64-hex SHA-256",
+       pin["url"].startswith("https://github.com/MindTheGapps/16.0.0-arm64/releases/download/") and re.fullmatch(r"[0-9a-f]{64}", pin["sha256"])
+       and pin["url"].endswith(pin["name"]) and pin["size"] > 4e8)
+    ok("gapps pin: every member the module uses is pinned, the swipe library comes from the same download",
+       set(pin["copy"]) | set(pin["trim"]) == set(pin["files"]) and "system/product/lib64/libjni_latinimegoogle.so" in pin["copy"]
+       and all(re.fullmatch(r"[0-9a-f]{64}", h) for h in pin["files"].values()))
+    # XML subsets
+    for mode, kept, dropped in (("privapp", [b"com.google.android.gms", b"com.google.android.gsf"], [b"com.other.app"]),
+                                ("sysconfig", [b"com.google.android.gms", b"x.y", b"gms/.Backup"], [b"com.other", b'name="x"']),
+                                ("hiddenapi", [b"com.google.android.gsf"], [b"com.other.app"]),
+                                ("exceptions", [b"com.google.android.apps.restore", b'fixed="false"'], [b"com.other.app"])):
+        out = ik.gapps_trim_xml(mode, GX[mode].encode(), "LABEL member.xml", ["com.google.android.gms", "com.google.android.gsf", "com.google.android.apps.restore"])
+        ok("gapps trim %s: keeps %s, drops the rest" % (mode, [k.decode() for k in kept][:1]),
+           out.startswith(b'<?xml version="1.0" encoding="utf-8"?>\n') and all(k in out for k in kept) and not any(k in out for k in dropped) and b"LABEL member.xml" in out, out)
+    import xml.etree.ElementTree as ET
+    if hasattr(ET, "indent"):                     # 3.9+: the 3.8 fallback gives the same layout
+        r = ET.fromstring(GX["sysconfig"]); [setattr(e, "tail", None) for e in r]
+        c = ET.Element(r.tag); c.append(ET.Comment(" x ")); [c.append(e) for e in list(r)[:2]]
+        a, b = ET.fromstring(ET.tostring(c)), ET.fromstring(ET.tostring(c))
+        ET.indent(a, space="    "); ik._indent(b)
+        ok("gapps trim: own indent() == ElementTree.indent()", ET.tostring(a) == ET.tostring(b))
+    raises("gapps trim: broken XML is a clear stop", lambda: ik.gapps_trim_xml("privapp", b"<permissions", "L", ["a"]), "not valid xml")
+    # download + build from the fixture
+    zp, pf, fpin = gapps_fixture(box)
+    cache = os.path.join(box, "cache")
+    with with_pin(pf):
+        got = ik.gapps_download(ik.gapps_pin(), cache)
+        ok("gapps download: file:// fixture, verified and moved into the cache", rd(got) == rd(zp) and not os.path.exists(got + ".part"))
+        os.unlink(zp)                              # the cache must serve the second call: nothing is downloaded again
+        ok("gapps download: a cached, verified file is reused (source gone)", ik.gapps_download(ik.gapps_pin(), cache) == got)
+        mod = os.path.join(box, "mod.zip")
+        ik.gapps_build_module(got, ik.gapps_pin(), mod)
+    z = _z.ZipFile(mod)
+    names = set(z.namelist())
+    ok("gapps module: skeleton + the pinned members + SHA256SUMS, nothing else from the archive",
+       {"module.prop", "customize.sh", "post-fs-data.sh", "system.prop", "SHA256SUMS", "META-INF/com/google/android/update-binary",
+        "system/system_ext/priv-app/Provision/.replace"} <= names
+       and set(fpin["copy"]) | set(fpin["trim"]) <= names and "system/product/app/Unused/Unused.apk" not in names)
+    ok("gapps module: module.prop is b1051c-gapps", b"id=b1051c-gapps" in z.read("module.prop").split(b"\n"))
+    ok("gapps module: copied files are byte-identical to the archive's, subsets are subsets",
+       all(sha(z.read(m)) == fpin["files"][m] for m in fpin["copy"]) and b"com.other.app" not in z.read(sorted(fpin["trim"])[0]))
+    sums = dict((l.split("  ", 1)[1], l.split("  ", 1)[0]) for l in z.read("SHA256SUMS").decode().splitlines())
+    ok("gapps module: SHA256SUMS inside the module matches its files", all(sha(z.read(n)) == h for n, h in sums.items()) and len(sums) == len(names) - 1)
+    z.close()
+    with with_pin(pf):
+        mod2 = os.path.join(box, "mod2.zip")
+        ik.gapps_build_module(got, ik.gapps_pin(), mod2)
+    ok("gapps module: building twice gives the same file", sha(rd(mod)) == sha(rd(mod2)))
+    ok("gapps module: --module check accepts it", ik.gapps_module_ok(mod) is None)
+    raises("gapps module: --module rejects a stranger", lambda: ik.gapps_module_ok(zp if os.path.exists(zp) else got), "not a b1051c-gapps module")
+    # failures: nothing half-built stays behind
+    zp2, pf2, _ = gapps_fixture(box, "BADHASH")
+    d2 = _j.load(open(pf2)); d2["sha256"] = "2" * 64; open(pf2, "w").write(_j.dumps(d2))
+    c2 = os.path.join(box, "cache-bad")
+    with with_pin(pf2):
+        raises("gapps download: wrong SHA-256 is refused", lambda: ik.gapps_download(ik.gapps_pin(), c2), "not the pinned")
+    ok("gapps download: the refused file is deleted", not any(os.path.exists(os.path.join(c2, n)) for n in os.listdir(c2)) if os.path.isdir(c2) else True)
+    zp3, pf3, _ = gapps_fixture(box, "GONE")
+    os.unlink(zp3)
+    with with_pin(pf3):
+        raises("gapps download: unreachable source is a clear stop (no tablet change, what to do)",
+               lambda: ik.gapps_download(ik.gapps_pin(), os.path.join(box, "cache-gone")), "nothing on the tablet was changed")
+        try:
+            ik.gapps_download(ik.gapps_pin(), os.path.join(box, "cache-gone"))
+        except ik.Stop as e:
+            ok("gapps download: failure text names the file option and the later command", "--gapps-zip" in str(e) and "python inkognito.py gapps" in str(e), str(e))
+    zp4, pf4, _ = gapps_fixture(box, "TRUNC", truncate=True)
+    with with_pin(pf4):
+        raises("gapps download: a cut-off download is refused", lambda: ik.gapps_download(ik.gapps_pin(), os.path.join(box, "cache-trunc")), "not the pinned")
+    raises("gapps download: non-https address is refused without the test hook",
+           lambda: ik.gapps_download(dict(pin, url="http://example.invalid/x.zip"), os.path.join(box, "cache-http")), "non-https")
+    zp5, pf5, _ = gapps_fixture(box, "MEMBER", bad="system/product/priv-app/GmsCore/GmsCore.apk")
+    m5 = os.path.join(box, "m5.zip")
+    with with_pin(pf5):
+        raises("gapps build: a member that differs from its pinned hash stops the build",
+               lambda: ik.gapps_build_module(zp5, ik.gapps_pin(), m5), "pinned sha-256")
+    ok("gapps build: no module or .part is left after a failed build", not os.path.exists(m5) and not os.path.exists(m5 + ".part"))
+    zp6, pf6, _ = gapps_fixture(box, "MISSING", drop="system/product/lib64/libjni_latinimegoogle.so")
+    with with_pin(pf6):
+        raises("gapps build: a missing member means 'not the expected release'",
+               lambda: ik.gapps_build_module(zp6, ik.gapps_pin(), os.path.join(box, "m6.zip")), "not the expected mindthegapps")
+    raises("gapps zip: --gapps-zip with another file is refused (SHA-256)", lambda: ik.gapps_check_zip(zp6, ik.GAPPS_PIN), "mismatch")
+    raises("gapps zip: --gapps-zip that does not exist", lambda: ik.gapps_check_zip(os.path.join(box, "nope.zip"), ik.GAPPS_PIN), "does not exist")
+    # skeleton integrity (the release's SHA256SUMS covers gapps-module/)
+    prop = os.path.join(ik.GAPPS_DIR, "module.prop")
+    keep = rd(prop)
+    try:
+        if os.path.isfile(os.path.join(ik.HERE, "SHA256SUMS")):
+            open(prop, "ab").write(b"#x\n")
+            raises("gapps skeleton: a changed module file is a SHA-256 MISMATCH", ik.gapps_skeleton_files, "mismatch")
+    finally:
+        open(prop, "wb").write(keep)
+    ok("gapps skeleton: ours only, no Google binary in gapps-module/",
+       all(os.path.getsize(os.path.join(r, f)) < 100000 for r, _, fs in os.walk(ik.GAPPS_DIR) for f in fs))
+    # one image in the release: --variant is accepted and ignored
+    tmp = os.path.join(box, "one-image"); os.makedirs(tmp)
+    open(os.path.join(tmp, "system.img"), "wb").write(b"x")
+    old = ik.HERE; ik.HERE = tmp
+    try:
+        r = ik.Run.__new__(ik.Run); r.a = type("A", (), {"variant": "nogapps"})(); r.dry = True
+        ok("one system image: --variant nogapps still picks it", os.path.basename(r.system_image()) == "system.img")
+    finally:
+        ik.HERE = old
+    shutil.rmtree(box, ignore_errors=True)
+
+
+def gapps_cli():
+    box = os.path.join(WORK, "gapps-cli")
+    shutil.rmtree(box, ignore_errors=True)
+    os.makedirs(box)
+    log = os.path.join(WORK, "mock-calls.log")
+    state = os.path.join(WORK, "mock-state")
+    zp, pf, fpin = gapps_fixture(box)
+    cache = os.path.join(box, "cache")
+    pe = {ik.GAPPS_PIN_ENV: pf}
+
+    def calls():
+        return open(log).read() if os.path.exists(log) else ""
+
+    def reset():
+        open(log, "w").close(); shutil.rmtree(state, ignore_errors=True)
+
+    reset()
+    rc, out = cli_run(["gapps", "--dry-run"])
+    ok("gapps cli: dry-run shows the official URL and the pinned SHA-256, downloads nothing, calls no mock",
+       rc == 0 and ik.GAPPS_PIN["url"] in out and ik.GAPPS_PIN["sha256"] in out and "would download" in out and calls() == "", out[-700:])
+    rc, out = cli_run(["install", "--dry-run", "--gapps"])
+    ok("gapps cli: install --dry-run --gapps plans the download and the follow-up, calls no mock",
+       rc == 0 and "would download" in out and "python inkognito.py gapps" in out and calls() == "", out[-900:])
+    rc, out = cli_run(["install", "--dry-run"])
+    ok("gapps cli: install without --gapps says nothing about Google downloads", rc == 0 and "would download" not in out and "Google    :" not in out, out[-400:])
+    reset()
+    rc, out = cli_run(["gapps", "--build-only", "--gapps-cache", cache], extra_env=pe)
+    mod = os.path.join(cache, "b1051c-gapps-%s.zip" % fpin["label"])
+    ok("gapps cli: --build-only downloads (fixture), builds the module, does not touch adb", rc == 0 and os.path.isfile(mod) and calls() == "", out[-800:])
+    rc, out = cli_run(["gapps", "--build-only", "--gapps-cache", cache], extra_env=pe)
+    ok("gapps cli: second run reuses the verified download", rc == 0 and "already downloaded and verified" in out, out[-500:])
+    rc, out = cli_run(["gapps", "--build-only", "--gapps-zip", os.path.join(box, "nope.zip"), "--gapps-cache", cache])
+    ok("gapps cli: --gapps-zip that is not there -> STOP, rc 1", rc == 1 and "STOP" in out and "does not exist" in out, out[-300:])
+
+    # onto the (mock) tablet
+    reset()
+    rc, out = cli_run(["gapps", "--gapps-cache", cache], extra_env=pe)
+    c = calls()
+    ok("gapps cli: install on a rooted tablet: push, Magisk install, restart", rc == 0 and "push " in c and "magisk --install-module" in c
+       and "MOCK adb reboot" in c and os.path.isfile(os.path.join(state, "gapps-staged")) and os.path.isfile(os.path.join(state, "gapps-cleaned")), out[-800:] + c[-600:])
+    ok("gapps cli: the module sent is the one built here", rd(os.path.join(state, "gapps-pushed.zip")) == rd(mod))
+    ok("gapps cli: no partition tool was used", "MOCK mtk" not in c)
+    ok("gapps cli: provisioned=0 -> Google setup replaces Android's setup, no reset of setup flags", "Google setup appears" in out and not os.path.exists(os.path.join(state, "setup-reopened")))
+    reset()
+    rc, out = cli_run(["gapps", "--gapps-cache", cache], extra_env=dict(pe, MOCK_GAPPS_PRESENT="1"))
+    ok("gapps cli: a tablet that has the module keeps it (no push, no restart, no re-download)",
+       rc == 0 and "already installed" in out and "push " not in calls() and "reboot" not in calls() and "would" not in out, out[-500:])
+    reset()
+    rc, out = cli_run(["gapps", "--module", mod, "--reinstall"], extra_env=dict(MOCK_GAPPS_PRESENT="1"))
+    ok("gapps cli: --reinstall --module replaces it", rc == 0 and "push " in calls() and os.path.isfile(os.path.join(state, "gapps-staged")), out[-500:])
+    reset()
+    rc, out = cli_run(["gapps", "--module", mod], extra_env=dict(MOCK_UID="2000"))
+    ok("gapps cli: no root and no su -> clear STOP, nothing pushed", rc == 1 and "no root access" in out and "push " not in calls(), out[-400:])
+    reset()
+    rc, out = cli_run(["gapps", "--module", mod], extra_env=dict(MOCK_UID="2000", MOCK_ROOT="1"))
+    ok("gapps cli: adb root is tried when adb shell is not root", rc == 0 and "MOCK adb root" in calls() and "push " in calls(), out[-400:])
+    reset()
+    rc, out = cli_run(["gapps", "--module", mod], extra_env=dict(MOCK_UID="2000", MOCK_SU="0"))
+    ok("gapps cli: falls back to su -c", rc == 0 and "su -c" in calls() and "push " in calls(), out[-400:])
+    reset()
+    rc, out = cli_run(["gapps", "--module", mod], extra_env=dict(MOCK_MAGISK="0"))
+    ok("gapps cli: a tablet without Magisk -> STOP", rc == 1 and "Magisk is not on this tablet" in out and "push " not in calls(), out[-300:])
+    reset()
+    rc, out = cli_run(["gapps", "--module", mod], extra_env=dict(MOCK_PROVISIONED="1"))
+    ok("gapps cli: setup already finished -> says Google setup will not appear, does not reset it",
+       rc == 0 and "already finished" in out and not os.path.exists(os.path.join(state, "setup-reopened")), out[-500:])
+    reset()
+    rc, out = cli_run(["gapps", "--module", mod, "--reopen-setup"], extra_env=dict(MOCK_PROVISIONED="1"))
+    ok("gapps cli: --reopen-setup resets the two setup flags", rc == 0 and os.path.isfile(os.path.join(state, "setup-reopened")), out[-500:])
+    reset()
+    rc, out = cli_run(["gapps", "--module", mod], extra_env=dict(MOCK_INSTALL_FAIL="1"))
+    ok("gapps cli: a failing Magisk install stops before the restart", rc == 1 and "reboot" not in calls(), out[-400:])
+    # failures never reach the tablet
+    reset()
+    zpb, pfb, _ = gapps_fixture(box, "BAD")
+    import json as _j
+    d = _j.load(open(pfb)); d["sha256"] = "3" * 64; open(pfb, "w").write(_j.dumps(d))
+    rc, out = cli_run(["install", "--gapps", "--gapps-cache", os.path.join(box, "cache-bad")], extra_env={ik.GAPPS_PIN_ENV: pfb})
+    ok("gapps cli: install --gapps with a bad hash stops BEFORE adb or mtk is touched, tablet unchanged, offers the no-Google install",
+       rc == 1 and "Nothing on the tablet was changed" in out and "not the pinned" in out and calls() == "", out[-700:] + calls()[:200])
+    zpg, pfg, _ = gapps_fixture(box, "NOSRC")
+    os.unlink(zpg)
+    rc, out = cli_run(["install", "--gapps", "--gapps-cache", os.path.join(box, "cache-nosrc")], extra_env={ik.GAPPS_PIN_ENV: pfg})
+    ok("gapps cli: install --gapps offline (source unreachable) stops BEFORE adb or mtk, with what to do",
+       rc == 1 and "the download failed" in out and "--gapps-zip" in out and calls() == "", out[-700:])
+    rc, out = cli_run(["install", "--dry-run", "--skip-adb", "--slot", "b"])
+    ok("gapps cli: the plain install (no Google) is unaffected and calls no mock", rc == 0 and calls() == "", out[-300:])
+    shutil.rmtree(box, ignore_errors=True)
 
 
 # ---- sim: the whole install / update / restore on a disk image -----------------------------------------------------
@@ -383,6 +791,9 @@ def sim():
     ok("sim: slot A, dtbo and misc untouched", all(sha(region(p)) == h for p, h in before.items()))
     ok("sim: super LP metadata untouched", region(off=sup, n=0x100000) == rd(os.path.join(DUMP, "super.bin"))[:0x100000])
     ok("sim: backup made with SHA256SUMS", os.path.isfile(os.path.join(bk, "SHA256SUMS")))
+    ok("sim: install saved the stock color tables from the backup (pinned hashes) and says how to send them",
+       [sha(rd(os.path.join(bk, "color-luts", n + ".rgb"))) for n in ik.LUT_NAMES] == list(ik.LUT_SHA256)
+       and "luts --backup" in out and "color tables are saved" in out, out[-1500:])
     # progress meter, output piped (no terminal): a line every 10 % for the long transfers, mtkclient's own lines only in the log
     ilog = open(os.path.join(WORK, "w-install", "inkognito.log"), encoding="utf-8").read()
     ok("sim: backup progress on the screen, by partition", "    reading super: 10% (1.20 GB / 12.00 GB)" in out and "    reading super: 100% (12.00 GB) in " in out, out[:1500])
@@ -396,6 +807,29 @@ def sim():
     ok("sim update rc 0", rc == 0, out[-800:])
     ok("sim update: boot/vbmeta/logo up to date, not written", out.count("already up to date") == 3, out[-800:])
     ok("sim update: no data wipe", "Erasing user data" not in out)
+    ok("sim update: tells how to send the color tables once", "python inkognito.py luts --backup" in out, out[-600:])
+
+    # Google apps at install time: a bad pin stops before any write; a good one builds the module, flashes the same image
+    gbox = os.path.join(WORK, "gapps-sim")
+    shutil.rmtree(gbox, ignore_errors=True)
+    zpb, pfb, _ = gapps_fixture(gbox, "SIMBAD")
+    import json as _j
+    d_ = _j.load(open(pfb)); d_["sha256"] = "4" * 64; open(pfb, "w").write(_j.dumps(d_))
+    sys_before = region(off=sup + 0x23d00000, n=len(sysimg))
+    rc, out = cli_run(["update", "--skip-adb", "--gapps", "--gapps-cache", os.path.join(gbox, "c-bad"), "--work", os.path.join(WORK, "w-update-gbad")],
+                      stdin="FLASH\n", extra_env=dict(e, **{ik.GAPPS_PIN_ENV: pfb}))
+    ok("sim update --gapps with a bad hash: rc 1, nothing written", rc == 1 and "Nothing on the tablet was changed" in out and "==> Writing" not in out
+       and region(off=sup + 0x23d00000, n=len(sysimg)) == sys_before, out[-600:])
+    zpg, pfg, gpin = gapps_fixture(gbox, "SIMGOOD")
+    rc, out = cli_run(["update", "--skip-adb", "--gapps", "--gapps-cache", os.path.join(gbox, "c-good"), "--work", os.path.join(WORK, "w-update-g")],
+                      stdin="FLASH\n", extra_env=dict(e, **{ik.GAPPS_PIN_ENV: pfg}))
+    gmod = os.path.join(gbox, "c-good", "b1051c-gapps-%s.zip" % gpin["label"])
+    ok("sim update --gapps: rc 0, module built before the write, Google line in the confirmation, follow-up command printed",
+       rc == 0 and os.path.isfile(gmod) and out.index("Building the module") < out.index("==> Writing") and "Google    : not written now" in out
+       and "python inkognito.py gapps --gapps-cache" in out and "Erasing user data" not in out, out[-1200:])
+    ok("sim update --gapps: system_b is still exactly the release image (no Google file written into it)",
+       region(off=sup + 0x23d00000, n=len(sysimg)) == sysimg)
+    shutil.rmtree(gbox, ignore_errors=True)
 
     rc, out = cli_run(["install", "--skip-adb", "--variant", "gapps", "--work", os.path.join(WORK, "w-again")], stdin="FLASH\n", extra_env=e)
     ok("sim: install over InKognito is refused (use update)", rc == 1 and "update" in out, out[-400:])
@@ -419,6 +853,6 @@ if __name__ == "__main__":
     what = sys.argv[1:] or ["unit", "cli"]
     print("work dir:", WORK)
     for w in what:
-        {"unit": unit, "cli": cli, "sim": sim}[w]()
+        {"unit": unit, "cli": cli, "sim": sim, "luts": luts}[w]()
     print("passed=%d failed=%d" % (P, F))
     sys.exit(1 if F else 0)

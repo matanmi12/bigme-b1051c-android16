@@ -12,8 +12,9 @@ import org.json.JSONObject;
 
 /**
  * Export / import of the choices (ROADMAP 18 phase 2), the same JSON shape as E-Ink Control's export:
- * {"app": "org.b1051c.sleep", "format": 1, "prefs": {key: {"t": b|i|s, "v": value}}, "secure": {lock style, scrim,
- * battery on the lock screen, shutdown picture}}. Device state (state_*) never leaves the tablet. A picked picture is referenced by name only: on
+ * {"app": "org.b1051c.sleep", "format": 1, "prefs": {key: {"t": b|i|s, "v": value}}, "secure": {lock style,
+ * battery on the lock screen, shutdown picture}}. Old files (0.2.x) also carry b1051c_lock_scrim and may have mode
+ * "off": the scrim is accepted and ignored, "off" becomes lock style 0 + mode picture. Device state (state_*) never leaves the tablet. A picked picture is referenced by name only: on
  * another install it falls back to the badge until a picture is picked again.
  * File: /sdcard/Android/data/org.b1051c.sleep/files/sleep-settings.json (no storage permission needed); an adb restore
  * may drop it into files/sleep-import.json instead (root sets the owner there).
@@ -43,11 +44,12 @@ final class Backup {
             for (String[] k : KEYS) prefs.put(k[0], new JSONObject().put("t", k[1]).put("v", eff.get(k[0])));
             JSONObject sec = new JSONObject()
                     .put(Secure.LOCK_STYLE, Secure.getInt(c, Secure.LOCK_STYLE, 1))
-                    .put(Secure.LOCK_SCRIM, Secure.getInt(c, Secure.LOCK_SCRIM, 1))
-                    .put(Secure.LOCK_BATTERY, Secure.getInt(c, Secure.LOCK_BATTERY, 1));
+                    .put(Secure.LOCK_BATTERY, Secure.getInt(c, Secure.LOCK_BATTERY, 1))
+                    .put(Secure.LOCK_NOTIFS, Secure.getInt(c, Secure.LOCK_NOTIFS, 1));
+            JSONObject sys = new JSONObject().put(Secure.SCREEN_OFF, Secure.getSystemInt(c, Secure.SCREEN_OFF, 60000));
             String sd = Secure.getString(c, Secure.SHUTDOWN);
             if (sd != null) sec.put(Secure.SHUTDOWN, sd);
-            JSONObject o = new JSONObject().put("app", APP).put("format", 1).put("prefs", prefs).put("secure", sec);
+            JSONObject o = new JSONObject().put("app", APP).put("format", 1).put("prefs", prefs).put("secure", sec).put("system", sys);
             try (FileOutputStream out = new FileOutputStream(exportFile(c))) { out.write(o.toString(1).getBytes(StandardCharsets.UTF_8)); }
             return "Exported to " + exportFile(c);
         } catch (Exception e) {
@@ -78,8 +80,14 @@ final class Backup {
             if (sec != null && ((sec.has(Secure.LOCK_STYLE) && (sec.getInt(Secure.LOCK_STYLE) & ~1) != 0)
                     || (sec.has(Secure.LOCK_SCRIM) && (sec.getInt(Secure.LOCK_SCRIM) < 0 || sec.getInt(Secure.LOCK_SCRIM) > 2))
                     || (sec.has(Secure.LOCK_BATTERY) && (sec.getInt(Secure.LOCK_BATTERY) & ~1) != 0)
+                    || (sec.has(Secure.LOCK_NOTIFS) && (sec.getInt(Secure.LOCK_NOTIFS) & ~1) != 0)
                     || (sec.has(Secure.SHUTDOWN) && !sec.getString(Secure.SHUTDOWN).matches("anim_bw|logo_cream|black|off"))))
                 throw new IllegalArgumentException("lock screen / shutdown value out of range");
+            JSONObject sys = o.optJSONObject("system");   // 0.3.3; older files have none
+            if (sys != null && sys.has(Secure.SCREEN_OFF) && (sys.getInt(Secure.SCREEN_OFF) < 15000 || sys.getInt(Secure.SCREEN_OFF) > 1800000))
+                throw new IllegalArgumentException("screen timeout out of range");
+            boolean wasOff = Prefs.MODE_OFF.equals(set.get(Prefs.MODE));   // 0.2.x "off" = Android's lock screen now
+            if (wasOff) set.put(Prefs.MODE, Prefs.MODE_PICTURE);
             Object restricted = set.remove(Restrict.KEY);   // applied through Restrict: it also frees the apps taken off
             SharedPreferences.Editor e = new Prefs(c).p.edit();
             for (Map.Entry<String, Object> en : set.entrySet()) {
@@ -91,10 +99,14 @@ final class Backup {
             e.putString(Prefs.S_SIG, "").commit();   // render again with what came in
             if (sec != null) {
                 if (sec.has(Secure.LOCK_STYLE)) Secure.putInt(c, Secure.LOCK_STYLE, sec.getInt(Secure.LOCK_STYLE));
-                if (sec.has(Secure.LOCK_SCRIM)) Secure.putInt(c, Secure.LOCK_SCRIM, sec.getInt(Secure.LOCK_SCRIM));
                 if (sec.has(Secure.LOCK_BATTERY)) Secure.putInt(c, Secure.LOCK_BATTERY, sec.getInt(Secure.LOCK_BATTERY));
+                if (sec.has(Secure.LOCK_NOTIFS)) Secure.putInt(c, Secure.LOCK_NOTIFS, sec.getInt(Secure.LOCK_NOTIFS));
                 if (sec.has(Secure.SHUTDOWN)) Secure.putString(c, Secure.SHUTDOWN, sec.getString(Secure.SHUTDOWN));
             }
+            if (sys != null && sys.has(Secure.SCREEN_OFF)) Secure.putSystemInt(c, Secure.SCREEN_OFF, sys.getInt(Secure.SCREEN_OFF));
+            if (wasOff) Secure.putInt(c, Secure.LOCK_STYLE, 0);
+            if (set.get(Prefs.SHOW_BATTERY) instanceof Boolean)   // one Battery toggle: the lock screen follows it
+                Secure.putInt(c, Secure.LOCK_BATTERY, (Boolean) set.get(Prefs.SHOW_BATTERY) ? 1 : 0);
             if (restricted != null) {
                 java.util.Set<String> l = new java.util.TreeSet<>();
                 for (String s : ((String) restricted).split(",")) if (!s.isEmpty()) l.add(s);

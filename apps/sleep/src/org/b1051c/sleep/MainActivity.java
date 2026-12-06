@@ -1,55 +1,63 @@
 package org.b1051c.sleep;
 
 import android.app.Activity;
-import android.app.AlertDialog;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.os.Bundle;
-import android.view.Gravity;
+import android.os.Handler;
+import android.os.Looper;
 import android.view.View;
-import android.widget.Button;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.ScrollView;
 import android.widget.TextView;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 
 /**
- * Lock & Sleep: everything the panel shows while the tablet is locked or asleep. Single screen in the InKognito look
- * (helpers copied from E-Ink Control; every helper adds its own view, never root.addView() their result).
- *  - Lock screen: the SystemUI plugin reads Settings.Secure b1051c_lock_style / b1051c_lock_scrim.
- *  - Sleep picture: rendered by Renderer into the raw frame the HWC shim commits at panel power-off.
- *  - Shutdown: E-Ink Control draws the picture; the choice is Settings.Secure b1051c_shutdown_screen.
- *  - Power while asleep (0.2.0): Wi-Fi off after N minutes, power-off after N hours (Power).
- *  - Settings file (0.2.0): export / import (Backup).
+ * Lock & Sleep (0.3.1): one page, two columns. Left: a live preview of the lock picture. Right: Lock picture
+ * (InKognito or Android's lock screen), Picture (badge, my picture, folder, book cover), Fill, Show. The rest
+ * (shutdown picture, power while asleep, background apps, settings file) is on MoreActivity.
+ *  - InKognito: Renderer draws the panel's raw frame (date, battery, time of sleep over the picture); the page is also
+ *    Android's lock wallpaper. Android's lock screen: the frame is a drawn replica (wallpaper + date + battery).
+ *  - The SystemUI plugin reads Settings.Secure b1051c_lock_style (1 InKognito, 0 Android) and b1051c_lock_battery.
  */
 public class MainActivity extends Activity {
     private static final int REQ_PICK = 11, REQ_PERM = 12, REQ_FOLDER = 13;
     private static final String EINKCTL = "org.b1051c.einkctl";
-    private static final String[] SHUTDOWN_VALUES = {"anim_bw", "logo_cream", "black", "off"};
-    private static final String[] SHUTDOWN_LABELS = {"InKognito: color to black-and-white (animation)", "InKognito logo (color)",
-            "Black", "Off (keep the last screen)"};
 
     private Prefs prefs;
     private Ink.Pal pal;
     private LinearLayout root;
-    private TextView status, sourceLine, folderLine, coverLine, powerLine, restrictLine;
-    private LinearLayout pictureBox, folderBox, coverBox;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final ExecutorService previewExec = Executors.newSingleThreadExecutor(r -> new Thread(r, "sleep-preview"));
+    private final Runnable previewRun = this::drawPreview;
+    private ImageView previewView;
+    private Bitmap previewBitmap;
+    private volatile int previewGen;
+
+    private Ui.Card cInk, cAndroid, cBadge, cMine, cFolder, cCover, cFit, cFill, chipTime, cNotifShow, cNotifHide;
+    private View pictureGroup, fillGroup;
+    private TextView context, hint, status;
+    private LinearLayout buttons, leftCol, rightCol, extras;
+    private TextView btnA, btnB;
+    private Runnable actA, actB;
 
     // No uiMode in the manifest configChanges: Android's Dark theme recreates the screen with the night palette.
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        Prefs.migrate(this);
         prefs = new Prefs(this);
         pal = Ink.pal(this);
+        Secure.applyClockForStyle(this, prefs, Renderer.lockStyle(this));
 
         ScrollView sv = new ScrollView(this);
         sv.setBackgroundColor(pal.paper);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        int pad = dp(20);
+        int pad = Ui.dp(this, 18);
         root.setPadding(pad, pad, pad, pad);
         sv.setOnApplyWindowInsetsListener((v, ins) -> {
             android.graphics.Insets bars = ins.getInsets(android.view.WindowInsets.Type.systemBars()
@@ -60,321 +68,262 @@ public class MainActivity extends Activity {
         sv.addView(root);
         setContentView(sv);
 
-        header("Lock & Sleep");
-        note("What the panel shows while the tablet is locked or asleep. E-ink keeps its last picture without power, "
-                + "so the sleep picture costs no battery.");
+        root.addView(Ui.header(this, pal, "Lock & Sleep", "More", () -> startActivity(new Intent(this, MoreActivity.class)), false));
 
-        // ---- Lock screen (SystemUI plugin 0.4.3+): moved here from E-Ink Control 0.15.10 ----------------------
-        section("Lock screen");
-        RadioGroup lg = new RadioGroup(this);
-        String[] lockNames = {"InKognito: display clock, date line, no corner shortcut", "Android's lock screen"};
-        int[] lockVals = {1, 0};
-        int curLock = Secure.getInt(this, Secure.LOCK_STYLE, 1);
-        for (int i = 0; i < lockNames.length; i++) {
-            RadioButton rb = radio(lockNames[i], 3100 + i);
-            lg.addView(rb);
-            if (lockVals[i] == curLock) rb.setChecked(true);
-        }
-        lg.setOnCheckedChangeListener((g, id) -> Secure.putInt(this, Secure.LOCK_STYLE, lockVals[id - 3100]));
-        root.addView(lg);
-        text("Over the wallpaper", 17, false);
-        RadioGroup sc = new RadioGroup(this);
-        String[] scrimNames = {"Nothing (the wallpaper as it is)", "The page color (cream, or black in the Dark theme)", "Android's 20% gray shade"};
-        int[] scrimVals = {1, 2, 0};
-        int curScrim = Secure.getInt(this, Secure.LOCK_SCRIM, 1);
-        for (int i = 0; i < scrimNames.length; i++) {
-            RadioButton rb = radio(scrimNames[i], 3200 + i);
-            sc.addView(rb);
-            if (scrimVals[i] == curScrim) rb.setChecked(true);
-        }
-        sc.setOnCheckedChangeListener((g, id) -> Secure.putInt(this, Secure.LOCK_SCRIM, scrimVals[id - 3200]));
-        root.addView(sc);
-        check("Battery level after the date", Secure.getInt(this, Secure.LOCK_BATTERY, 1) == 1,
-                v -> Secure.putInt(this, Secure.LOCK_BATTERY, v ? 1 : 0));
-        note("The lock screen itself stays Android's: swipe or PIN, notifications, the lock icon. Only its look changes.");
+        LinearLayout body = new LinearLayout(this);
+        body.setOrientation(LinearLayout.HORIZONTAL);
+        LinearLayout.LayoutParams bp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        bp.topMargin = Ui.dp(this, 10);
+        root.addView(body, bp);
 
-        // ---- Sleep picture ------------------------------------------------------------------------------------
-        section("Sleep picture");
-        note("Shown on the panel from the moment the screen goes to sleep until it wakes. It is drawn ahead of time, "
-                + "so falling asleep is not delayed.");
-        RadioGroup mg = new RadioGroup(this);
-        String[] modeNames = {"Nothing (the last screen stays)", "One picture", "Pictures from a folder, in turn",
-                "The cover of the book open in KOReader"};
-        String[] modeVals = {Prefs.MODE_OFF, Prefs.MODE_PICTURE, Prefs.MODE_FOLDER, Prefs.MODE_COVER};
-        String curMode = prefs.mode();
-        for (int i = 0; i < modeNames.length; i++) {
-            RadioButton rb = radio(modeNames[i], 4100 + i);
-            mg.addView(rb);
-            if (modeVals[i].equals(curMode)) rb.setChecked(true);
-        }
-        root.addView(mg);
+        // ---- left: the live preview ----------------------------------------------------------------------------
+        LinearLayout left = new LinearLayout(this);
+        left.setOrientation(LinearLayout.VERTICAL);
+        Ui.AspectBox box = new Ui.AspectBox(this);
+        box.setBackground(Ink.shape(this, pal.card, 6, pal.line));
+        int fp = Ui.dp(this, 4);
+        box.setPadding(fp, fp, fp, fp);
+        previewView = new ImageView(this);
+        previewView.setScaleType(ImageView.ScaleType.FIT_CENTER);
+        box.addView(previewView, new android.widget.FrameLayout.LayoutParams(-1, -1));
+        left.addView(box, new LinearLayout.LayoutParams(-1, -2));
+        leftCol = left;
+        LinearLayout.LayoutParams ll = new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.45f);
+        ll.rightMargin = Ui.dp(this, 18);
+        body.addView(left, ll);
 
-        // One picture: built-in badge or the user's file
-        pictureBox = new LinearLayout(this);
-        pictureBox.setOrientation(LinearLayout.VERTICAL);
-        root.addView(pictureBox);
-        LinearLayout saved = root;
-        root = pictureBox;                                       // helpers add into the box
-        RadioGroup sg = new RadioGroup(this);
-        String[] srcNames = {"The InKognito badge (cream, or black in the Dark theme)", "My picture"};
-        String[] srcVals = {Prefs.SRC_BUILTIN, Prefs.SRC_FILE};
-        String curSrc = prefs.source();
-        for (int i = 0; i < srcNames.length; i++) {
-            RadioButton rb = radio(srcNames[i], 4200 + i);
-            sg.addView(rb);
-            if (srcVals[i].equals(curSrc)) rb.setChecked(true);
-        }
-        sg.setOnCheckedChangeListener((g, id) -> {
-            prefs.p.edit().putString(Prefs.SOURCE, srcVals[id - 4200]).apply();
-            if (id == 4201 && prefs.file().isEmpty()) pick(); else rerender();
-            showSource();
+        // ---- right: the choices ------------------------------------------------------------------------------------
+        LinearLayout right = new LinearLayout(this);
+        right.setOrientation(LinearLayout.VERTICAL);
+        body.addView(right, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 0.55f));
+        rightCol = right;
+
+        right.addView(Ui.label(this, pal, "Lock picture"));
+        cInk = Ui.card(this, pal, "InKognito", "Your picture, date, time", false, () -> setStyle(1));
+        cAndroid = Ui.card(this, pal, "Android's lock screen", "Wallpaper and date", false, () -> setStyle(0));
+        right.addView(Ui.row(this, 10, 120, cInk, cAndroid));
+
+        LinearLayout pg = new LinearLayout(this);
+        pg.setOrientation(LinearLayout.VERTICAL);
+        pictureGroup = pg;
+        right.addView(pg);
+        pg.addView(Ui.label(this, pal, "Picture"));
+        cBadge = Ui.card(this, pal, "Badge", "Built in", false, () -> setMode(Prefs.MODE_PICTURE, Prefs.SRC_BUILTIN));
+        cMine = Ui.card(this, pal, "My picture", "From a file", false, () -> {
+            if (prefs.file().isEmpty()) pick(); else setMode(Prefs.MODE_PICTURE, Prefs.SRC_FILE);
         });
-        root.addView(sg);
-        sourceLine = note("…");
-        button("Pick an image…", v -> pick());
-        root = saved;
+        cFolder = Ui.card(this, pal, "Folder", "One per wake", false, () -> setMode(Prefs.MODE_FOLDER, null));
+        cFolder.setOnLongClickListener(v -> { useFolder(Prefs.FOLDER_DEFAULT); return true; });
+        cCover = Ui.card(this, pal, "Book cover", "From KOReader", false, () -> setMode(Prefs.MODE_COVER, null));
+        pg.addView(Ui.grid(this, 2, 10, 96, cBadge, cMine, cFolder, cCover));
+        context = Ui.note(this, pal, "…");
+        pg.addView(context);
+        hint = Ui.note(this, pal, "");
+        hint.setTextSize(13);
+        pg.addView(hint);
+        btnA = Ui.pillButton(this, pal, "", () -> { if (actA != null) actA.run(); });
+        btnB = Ui.pillButton(this, pal, "", () -> { if (actB != null) actB.run(); });
+        for (TextView t : new TextView[] {btnA, btnB}) {
+            t.setSingleLine(true);
+            t.setTextSize(15);
+            t.setPadding(Ui.dp(this, 8), 0, Ui.dp(this, 8), 0);
+        }
+        buttons = Ui.row(this, 10, 52, btnA, btnB);
+        LinearLayout.LayoutParams bl = new LinearLayout.LayoutParams(-1, -2);
+        bl.topMargin = Ui.dp(this, 8);
+        pg.addView(buttons, bl);
 
-        // Folder rotation
-        folderBox = new LinearLayout(this);
-        folderBox.setOrientation(LinearLayout.VERTICAL);
-        root.addView(folderBox);
-        root = folderBox;
-        folderLine = note("…");
-        button("Choose folder…", v -> pickFolder());
-        button("Back to the default folder", v -> useFolder(Prefs.FOLDER_DEFAULT));
-        button("Allow photo access", v -> requestPermissions(new String[]{android.Manifest.permission.READ_MEDIA_IMAGES}, REQ_PERM));
-        button("Next picture now", v -> {
-            Renderer.request(this, "next-button", true);
-            refreshStatusSoon();
-        });
-        root = saved;
+        LinearLayout fg = new LinearLayout(this);
+        fg.setOrientation(LinearLayout.VERTICAL);
+        fillGroup = fg;
+        right.addView(fg);
+        fg.addView(Ui.label(this, pal, "Fill"));
+        cFit = Ui.card(this, pal, "Fit", "Whole picture", false, () -> setScale(Prefs.SCALE_FIT));
+        cFill = Ui.card(this, pal, "Fill", "Crop to the page", false, () -> setScale(Prefs.SCALE_FILL));
+        fg.addView(Ui.row(this, 10, 104, cFit, cFill));
 
-        // Book cover: KOReader's patch exports the cover of each book it opens
-        coverBox = new LinearLayout(this);
-        coverBox.setOrientation(LinearLayout.VERTICAL);
-        root.addView(coverBox);
-        root = coverBox;
-        coverLine = note("…");
-        root = saved;
-
-        mg.setOnCheckedChangeListener((g, id) -> {
-            prefs.p.edit().putString(Prefs.MODE, modeVals[id - 4100]).apply();
-            showMode();
+        // Show + Notifications sit under the preview (left); in Android style, where the right column is short, they move
+        // to the right column (refreshAll).
+        extras = new LinearLayout(this);
+        extras.setOrientation(LinearLayout.VERTICAL);
+        extras.addView(Ui.label(this, pal, "Show"));
+        Ui.Card chipDate = Ui.chip(this, pal, "Date", prefs.showDate(), v -> { prefs.p.edit().putBoolean(Prefs.SHOW_DATE, v).apply(); rerender(); });
+        Ui.Card chipBattery = Ui.chip(this, pal, "Battery", prefs.showBattery(), v -> {
+            prefs.p.edit().putBoolean(Prefs.SHOW_BATTERY, v).apply();
+            Secure.putInt(this, Secure.LOCK_BATTERY, v ? 1 : 0);   // one toggle for the panel frame and the live lock screen
             rerender();
         });
+        chipTime = Ui.chip(this, pal, "Time", prefs.showTime(), v -> { prefs.p.edit().putBoolean(Prefs.SHOW_TIME, v).apply(); rerender(); });
+        for (Ui.Card ch : new Ui.Card[] {chipDate, chipBattery, chipTime}) ch.setPadding(Ui.dp(this, 4), Ui.dp(this, 8), Ui.dp(this, 4), Ui.dp(this, 8));
+        extras.addView(Ui.row(this, 8, 50, chipDate, chipBattery, chipTime));
 
-        text("How the picture fills the page", 17, false);
-        RadioGroup fg = new RadioGroup(this);
-        String[] scaleNames = {"Fit (whole picture, page color around it)", "Fill (crop to the page)"};
-        String[] scaleVals = {Prefs.SCALE_FIT, Prefs.SCALE_FILL};
-        String curScale = prefs.scale();
-        for (int i = 0; i < scaleNames.length; i++) {
-            RadioButton rb = radio(scaleNames[i], 4300 + i);
-            fg.addView(rb);
-            if (scaleVals[i].equals(curScale)) rb.setChecked(true);
-        }
-        fg.setOnCheckedChangeListener((g, id) -> {
-            prefs.p.edit().putString(Prefs.SCALE, scaleVals[id - 4300]).apply();
-            rerender();
-        });
-        root.addView(fg);
+        extras.addView(Ui.label(this, pal, "Notifications"));
+        cNotifShow = Ui.card(this, pal, "Show", null, false, () -> setNotifs(1));
+        cNotifHide = Ui.card(this, pal, "Hide", null, false, () -> setNotifs(0));
+        extras.addView(Ui.row(this, 10, 52, cNotifShow, cNotifHide));
+        TextView notifHint = Ui.note(this, pal, "On the lock screen after waking. The sleeping panel never shows them.");
+        notifHint.setTextSize(13);
+        extras.addView(notifHint);
+        leftCol.addView(extras);
 
-        // ---- Overlays -----------------------------------------------------------------------------------------
-        section("On the picture");
-        check("Date", prefs.showDate(), v -> { prefs.p.edit().putBoolean(Prefs.SHOW_DATE, v).apply(); rerender(); });
-        check("Battery", prefs.showBattery(), v -> { prefs.p.edit().putBoolean(Prefs.SHOW_BATTERY, v).apply(); rerender(); });
-        check("Time it fell asleep", prefs.showTime(), v -> { prefs.p.edit().putBoolean(Prefs.SHOW_TIME, v).apply(); rerender(); });
-        note("Top-left, where the lock screen's clock sits. The date and the time are when the tablet fell asleep: "
-                + "a sleeping panel cannot be redrawn, so they do not move on overnight.");
+        status = Ui.note(this, pal, "…");
+        status.setTextSize(13);
+        LinearLayout.LayoutParams sl = new LinearLayout.LayoutParams(-1, -2);
+        sl.topMargin = Ui.dp(this, 10);
+        root.addView(status, sl);
 
-        // ---- Preview + status ---------------------------------------------------------------------------------
-        section("Preview");
-        button("Preview the sleep picture", true, v -> preview());
-        button("Render now", v -> {
-            Renderer.request(this, "render-button");
-            refreshStatusSoon();
-        });
-        status = note("…");
-
-        // ---- Shutdown picture (E-Ink Control draws it; the choice lives here since 0.15.11) ---------------------
-        section("Shutdown");
-        String cur = Secure.getString(this, Secure.SHUTDOWN);
-        if ("logo_white".equals(cur)) cur = "logo_cream";
-        int sel = 0;
-        for (int i = 0; i < SHUTDOWN_VALUES.length; i++) if (SHUTDOWN_VALUES[i].equals(cur)) sel = i;
-        android.widget.Spinner sd = spinner(root, "Screen left on the panel after power-off / during a reboot", SHUTDOWN_LABELS, sel);
-        sd.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-            private boolean first = true;
-            @Override public void onItemSelected(android.widget.AdapterView<?> a, View v, int pos, long id) {
-                if (first) { first = false; return; }           // the initial selection is not a change
-                Secure.putString(MainActivity.this, Secure.SHUTDOWN, SHUTDOWN_VALUES[pos]);
-            }
-            @Override public void onNothingSelected(android.widget.AdapterView<?> a) {}
-        });
-        note("Drawn by E-Ink Control when the tablet shuts down or reboots. Follows the Dark theme (black around the drawing).");
-
-        // ---- Power while asleep (ROADMAP 22) ------------------------------------------------------------------
-        section("Power while asleep");
-        int[] wifiVals = {0, 5, 15, 30, 60};
-        String[] wifiNames = {"Keep Wi-Fi on", "Off after 5 minutes", "Off after 15 minutes", "Off after 30 minutes", "Off after an hour"};
-        android.widget.Spinner ws = spinner(root, "Wi-Fi", wifiNames, indexOf(wifiVals, prefs.wifiSleepMin(), 2));
-        onPick(ws, pos -> prefs.p.edit().putInt(Prefs.WIFI_SLEEP_MIN, wifiVals[pos]).apply());
-        note("Wi-Fi comes back on when the tablet wakes. A Wi-Fi you switched off yourself stays off.");
-        int[] offVals = {0, 6, 12, 24, 48, 72};
-        String[] offNames = {"Never", "After 6 hours asleep", "After 12 hours asleep", "After a day asleep", "After 2 days asleep", "After 3 days asleep"};
-        android.widget.Spinner ps = spinner(root, "Power off", offNames, indexOf(offVals, prefs.powerOffHours(), 0));
-        onPick(ps, pos -> prefs.p.edit().putInt(Prefs.POWER_OFF_H, offVals[pos]).apply());
-        note("To power off, the screen wakes for a moment with the light off, so the shutdown picture reaches the panel. "
-                + "Starting again takes a long press of the power button.");
-        powerLine = note("…");
-
-        // ---- Apps kept out of the background (ROADMAP 19) -----------------------------------------------------
-        section("Apps in the background");
-        note("Apps on this list still open and work as usual, but do nothing while they are not on screen: no syncing, "
-                + "no alarms, no background services. It is Android's own \"Restricted\" battery setting, for several apps at once.");
-        button("Choose apps…", v -> chooseRestricted());
-        restrictLine = note("…");
-        showRestricted();
-
-        // ---- Settings file ------------------------------------------------------------------------------------
-        section("Settings file");
-        button("Export the settings", v -> new Thread(() -> {
-            String r = Backup.exportSettings(this);
-            runOnUiThread(() -> android.widget.Toast.makeText(this, r, android.widget.Toast.LENGTH_LONG).show());
-        }).start());
-        button("Import the settings", v -> Ink.bodyWeight(new AlertDialog.Builder(this)
-                .setMessage("Replace the Lock & Sleep settings with " + Backup.exportFile(this) + "?")
-                .setPositiveButton("Import", (d, w) -> new Thread(() -> {
-                    String r = Backup.importSettings(this);
-                    runOnUiThread(() -> { android.widget.Toast.makeText(this, r, android.widget.Toast.LENGTH_LONG).show(); recreate(); });
-                }).start())
-                .setNegativeButton("Cancel", null).show()));
-        note("The choices on this screen, in " + Backup.exportFile(this) + ". A picked picture is not part of it.");
-
-        showMode();
-        showSource();
-        showFolder();
-        showStatus();
+        refreshAll();
     }
 
     @Override
     protected void onResume() {
         super.onResume();
+        refreshAll();
         showStatus();
-        showFolder();
+        schedulePreview();
+    }
+
+    @Override
+    protected void onDestroy() {
+        ui.removeCallbacksAndMessages(null);
+        previewGen++;
+        previewExec.shutdown();
+        super.onDestroy();
+    }
+
+    private boolean androidStyle() { return Renderer.lockStyle(this) == 0; }
+
+    private void setNotifs(int v) {
+        Secure.putInt(this, Secure.LOCK_NOTIFS, v);
+        cNotifShow.set(v == 1);
+        cNotifHide.set(v == 0);
+    }
+
+    private void setStyle(int style) {
+        Secure.putInt(this, Secure.LOCK_STYLE, style);
+        Secure.applyClockForStyle(this, prefs, style);
+        refreshAll();
+        rerender();
+    }
+
+    private void setMode(String mode, String source) {
+        android.content.SharedPreferences.Editor e = prefs.p.edit().putString(Prefs.MODE, mode);
+        if (source != null) e.putString(Prefs.SOURCE, source);
+        e.apply();
+        refreshAll();
+        rerender();
+    }
+
+    private void setScale(String s) {
+        prefs.p.edit().putString(Prefs.SCALE, s).apply();
+        refreshAll();
+        rerender();
     }
 
     private void rerender() {
         Renderer.request(this, "settings");
-        refreshStatusSoon();
+        schedulePreview();
+        ui.postDelayed(() -> { if (!isDestroyed()) showStatus(); }, 2500);
     }
 
-    private void refreshStatusSoon() {
-        root.postDelayed(() -> { if (!isDestroyed()) showStatus(); }, 2500);
-    }
-
-    private void showMode() {
-        String m = prefs.mode();
-        pictureBox.setVisibility(Prefs.MODE_PICTURE.equals(m) ? View.VISIBLE : View.GONE);
-        folderBox.setVisibility(Prefs.MODE_FOLDER.equals(m) ? View.VISIBLE : View.GONE);
-        coverBox.setVisibility(Prefs.MODE_COVER.equals(m) ? View.VISIBLE : View.GONE);
-        showCover();
-    }
-
-    private void showCover() {
-        String title = prefs.p.getString(Prefs.S_COVER_TITLE, "");
-        long at = prefs.p.getLong(Prefs.S_COVER_AT, 0);
-        boolean have = Cover.file(this).isFile();
-        coverLine.setText((have ? "Cover: " + (title.isEmpty() ? "(no title)" : title) + ", from "
-                + android.text.format.DateUtils.getRelativeTimeSpanString(at) + "."
-                : "No cover yet: open a book in KOReader. Until then the badge is shown.")
-                + "\nKOReader sends the cover of each book it opens (its patch 3-inkognito-cover.lua). The last book's cover stays.");
-    }
-
-    private void showRestricted() {
-        java.util.Set<String> l = Restrict.list(this);
-        if (l.isEmpty()) { restrictLine.setText("No apps on the list."); return; }
-        StringBuilder sb = new StringBuilder("On the list: ");
-        android.content.pm.PackageManager pm = getPackageManager();
-        boolean first = true;
-        for (String p : l) {
-            String label;
-            try { label = String.valueOf(pm.getApplicationLabel(pm.getApplicationInfo(p, 0))); }
-            catch (PackageManager.NameNotFoundException e) { label = p + " (not installed)"; }
-            sb.append(first ? "" : ", ").append(label);
-            first = false;
+    /** Selection, visibility and the context line from the current settings. */
+    private void refreshAll() {
+        boolean droid = androidStyle();
+        cInk.set(!droid);
+        cAndroid.set(droid);
+        pictureGroup.setVisibility(droid ? View.GONE : View.VISIBLE);
+        fillGroup.setVisibility(droid ? View.GONE : View.VISIBLE);
+        chipTime.setVisibility(droid ? View.GONE : View.VISIBLE);
+        LinearLayout home = droid ? rightCol : leftCol;
+        if (extras.getParent() != home) {
+            ((android.view.ViewGroup) extras.getParent()).removeView(extras);
+            home.addView(extras);
         }
-        restrictLine.setText(sb.append('.'));
+        String mode = prefs.mode();
+        boolean file = Prefs.SRC_FILE.equals(prefs.source());
+        cBadge.set(Prefs.MODE_PICTURE.equals(mode) && !file);
+        cMine.set(Prefs.MODE_PICTURE.equals(mode) && file);
+        cFolder.set(Prefs.MODE_FOLDER.equals(mode));
+        cCover.set(Prefs.MODE_COVER.equals(mode));
+        cFit.set(Prefs.SCALE_FIT.equals(prefs.scale()));
+        cFill.set(Prefs.SCALE_FILL.equals(prefs.scale()));
+        boolean notifs = Secure.getInt(this, Secure.LOCK_NOTIFS, 1) != 0;
+        cNotifShow.set(notifs);
+        cNotifHide.set(!notifs);
+        showContext();
     }
 
-    private void chooseRestricted() {
-        java.util.List<Restrict.App> apps = Restrict.candidates(this);
-        java.util.Set<String> cur = Restrict.list(this);
-        String[] labels = new String[apps.size()];
-        boolean[] on = new boolean[apps.size()];
-        for (int i = 0; i < apps.size(); i++) { labels[i] = apps.get(i).label; on[i] = cur.contains(apps.get(i).pkg); }
-        Ink.bodyWeight(new AlertDialog.Builder(this).setTitle("Keep out of the background")
-                .setMultiChoiceItems(labels, on, (d, w, checked) -> on[w] = checked)
-                .setPositiveButton("Save", (d, w) -> {
-                    java.util.Set<String> now = new java.util.TreeSet<>();
-                    for (String p : cur) {                          // apps not offered now (uninstalled) stay as they are
-                        boolean offered = false;
-                        for (Restrict.App a : apps) if (a.pkg.equals(p)) offered = true;
-                        if (!offered) now.add(p);
-                    }
-                    for (int i = 0; i < apps.size(); i++) if (on[i]) now.add(apps.get(i).pkg);
-                    new Thread(() -> {
-                        String r = Restrict.save(this, now);
-                        runOnUiThread(() -> {
-                            if (isDestroyed()) return;
-                            android.widget.Toast.makeText(this, r, android.widget.Toast.LENGTH_LONG).show();
-                            showRestricted();
-                            showPower();
-                        });
-                    }).start();
-                })
-                .setNegativeButton("Cancel", null).create()).show();
+    private void buttons(String a, Runnable ra, String b, Runnable rb) {
+        actA = ra;
+        actB = rb;
+        btnA.setText(a == null ? "" : a);
+        btnB.setText(b == null ? "" : b);
+        btnA.setVisibility(a == null ? View.GONE : View.VISIBLE);
+        btnB.setVisibility(b == null ? View.GONE : View.VISIBLE);
+        buttons.setVisibility(a == null && b == null ? View.GONE : View.VISIBLE);
     }
 
-    private interface PosCb { void on(int pos); }
-
-    private void onPick(android.widget.Spinner s, PosCb cb) {
-        s.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-            private boolean first = true;
-            @Override public void onItemSelected(android.widget.AdapterView<?> a, View v, int pos, long id) {
-                if (first) { first = false; return; }           // the initial selection is not a change
-                cb.on(pos);
-                showPower();
+    private void showContext() {
+        String mode = prefs.mode();
+        hint.setVisibility(View.GONE);
+        if (Prefs.MODE_FOLDER.equals(mode)) {
+            boolean granted = checkSelfPermission(android.Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED;
+            int n = Pictures.folderPictures(prefs.folder()).size();
+            String last = prefs.p.getString(Prefs.S_FOLDER_LAST, "");
+            context.setText(prefs.folder() + "\n" + n + (n == 1 ? " picture" : " pictures") + ", the next one on each wake."
+                    + (last.isEmpty() ? "" : " Now: " + last)
+                    + (granted ? "" : " Photo access is off: shared folders may look empty."));
+            if (!prefs.folder().equals(Prefs.FOLDER_DEFAULT)) {
+                hint.setText("Long-press Folder to go back to the default folder.");
+                hint.setVisibility(View.VISIBLE);
             }
-            @Override public void onNothingSelected(android.widget.AdapterView<?> a) {}
-        });
+            buttons("Choose folder…", this::pickFolder,
+                    granted ? "Next picture" : "Allow photo access",
+                    granted ? () -> { Renderer.request(this, "next-button", true); schedulePreviewSoon(); }
+                            : () -> requestPermissions(new String[]{android.Manifest.permission.READ_MEDIA_IMAGES}, REQ_PERM));
+        } else if (Prefs.MODE_COVER.equals(mode)) {
+            String title = prefs.p.getString(Prefs.S_COVER_TITLE, "");
+            long at = prefs.p.getLong(Prefs.S_COVER_AT, 0);
+            context.setText(Cover.file(this).isFile()
+                    ? "Cover: " + (title.isEmpty() ? "(no title)" : title) + ", " + android.text.format.DateUtils.getRelativeTimeSpanString(at) + "."
+                    : "No cover yet: open a book in KOReader. Until then the badge is shown.");
+            buttons(null, null, null, null);
+        } else if (Prefs.SRC_FILE.equals(prefs.source())) {
+            context.setText(prefs.file().isEmpty() ? "No picture picked yet." : "Picture: " + prefs.file());
+            buttons("Pick an image…", this::pick, null, null);
+        } else {
+            context.setText("The InKognito badge: cream, or black in the Dark theme.");
+            buttons(null, null, null, null);
+        }
     }
 
-    private static int indexOf(int[] vals, int v, int def) {
-        for (int i = 0; i < vals.length; i++) if (vals[i] == v) return i;
-        return def;
+    private void schedulePreviewSoon() { ui.postDelayed(() -> { if (!isDestroyed()) { showContext(); schedulePreview(); } }, 1500); }
+
+    /** Debounced: ~300 ms after the last change, drawn on a background thread. */
+    private void schedulePreview() {
+        ui.removeCallbacks(previewRun);
+        ui.postDelayed(previewRun, 300);
     }
 
-    private void showPower() {
-        String log = prefs.p.getString(Prefs.S_POWER_LOG, "");
-        powerLine.setText((log.isEmpty() ? "Nothing done yet." : "Last actions:\n" + log)
-                + (relayCode() >= 71 ? "" : "\nNeeds E-Ink Control 0.15.21 or newer (it tells this app when the screen goes off)."));
-    }
-
-    private void showSource() {
-        String f = prefs.file();
-        sourceLine.setText(Prefs.SRC_FILE.equals(prefs.source())
-                ? (f.isEmpty() ? "No picture picked yet." : "Picture: " + f)
-                : "The built-in picture. Pick an image to use your own (it is copied into the app, any size).");
-    }
-
-    private void showFolder() {
-        boolean granted = checkSelfPermission(android.Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED;
-        int n = Pictures.folderPictures(prefs.folder()).size();
-        String last = prefs.p.getString(Prefs.S_FOLDER_LAST, "");
-        folderLine.setText("Folder: " + prefs.folder() + "\n" + n + (n == 1 ? " picture" : " pictures") + " (png, jpg, webp, bmp), by name. "
-                + "Each wake moves to the next one." + (last.isEmpty() ? "" : " Now: " + last)
-                + (granted ? "" : "\nPhoto access is off: pictures in shared folders are not visible."));
+    private void drawPreview() {
+        if (isDestroyed()) return;
+        int gen = ++previewGen;
+        try {
+            previewExec.execute(() -> {
+                Bitmap b;
+                try { b = Renderer.preview(this, 0.55f); }
+                catch (Throwable t) { b = null; android.util.Log.w(Renderer.TAG, "preview", t); }
+                Bitmap bm = b;
+                runOnUiThread(() -> {
+                    if (bm == null) return;
+                    if (isDestroyed() || gen != previewGen) { bm.recycle(); return; }
+                    Bitmap old = previewBitmap;
+                    previewBitmap = bm;
+                    previewView.setImageBitmap(bm);
+                    if (old != null) previewView.postDelayed(old::recycle, 2000);   // not while the old frame may still draw
+                });
+            });
+        } catch (java.util.concurrent.RejectedExecutionException ignored) {}
     }
 
     private void showStatus() {
@@ -382,35 +331,24 @@ public class MainActivity extends Activity {
         int seq = prefs.p.getInt(Prefs.S_STANDBY, 0);
         long at = prefs.p.getLong(Prefs.S_RENDERED_AT, 0);
         String err = prefs.p.getString(Prefs.S_LAST_ERROR, "");
-        if (Prefs.MODE_OFF.equals(prefs.mode())) s.append("Sleep picture off.");
-        else if (seq <= 0 || at == 0) s.append("Not rendered yet.");
-        else s.append("Frame #").append(seq).append(": ").append(prefs.p.getString(Prefs.S_LAST_FILE, "")).append(", rendered ")
-                .append(android.text.format.DateUtils.getRelativeTimeSpanString(at)).append(" in ")
-                .append(prefs.p.getLong(Prefs.S_LAST_MS, 0)).append(" ms.");
-        if (!err.isEmpty()) s.append("\nLast error: ").append(err);
+        if (seq <= 0 || at == 0) s.append("Not rendered yet.");
+        else s.append("Frame #").append(seq).append(", ").append(android.text.format.DateUtils.getRelativeTimeSpanString(at)).append(".");
+        if (!err.isEmpty()) s.append("  Last error: ").append(err);
         String clock = prefs.p.getString(Prefs.S_CLOCK, "");
-        if (clock.startsWith("needs")) s.append("\nTime it fell asleep: ").append(clock).append(" (the display module draws it).");
-        s.append("\nE-Ink Control relay: ").append(relay());
+        if (clock.startsWith("needs")) s.append("  Time: ").append(clock).append(".");
+        String relay = relay();
+        if (!relay.isEmpty()) s.append("  ").append(relay);
         status.setText(s);
-        showPower();
-        showCover();
     }
 
-    /** E-Ink Control 0.15.11 (build 61) relays wake, battery, date and theme changes to this app; 0.15.21 (71) also
-     *  the screen going off, for the power section. */
+    /** E-Ink Control 0.15.11 (build 61) relays wake, battery, date and theme changes; "" when all is well. */
     private String relay() {
         try {
             android.content.pm.PackageInfo pi = getPackageManager().getPackageInfo(EINKCTL, 0);
-            long vc = pi.getLongVersionCode();
-            return vc >= 61 ? "installed (" + pi.versionName + ")" : "E-Ink Control " + pi.versionName + " is too old (0.15.11+ needed)";
+            return pi.getLongVersionCode() >= 61 ? "" : "E-Ink Control " + pi.versionName + " is too old (0.15.11+ needed).";
         } catch (PackageManager.NameNotFoundException e) {
-            return "E-Ink Control is missing; the picture only updates when this app runs";
+            return "E-Ink Control is missing: the picture only updates when this app runs.";
         }
-    }
-
-    private long relayCode() {
-        try { return getPackageManager().getPackageInfo(EINKCTL, 0).getLongVersionCode(); }
-        catch (PackageManager.NameNotFoundException e) { return 0; }
     }
 
     private void pick() {
@@ -435,8 +373,8 @@ public class MainActivity extends Activity {
     }
 
     private void useFolder(String f) {
-        prefs.p.edit().putString(Prefs.FOLDER, f).putInt(Prefs.S_FOLDER_INDEX, 0).apply();
-        showFolder();
+        prefs.p.edit().putString(Prefs.FOLDER, f).putString(Prefs.MODE, Prefs.MODE_FOLDER).putInt(Prefs.S_FOLDER_INDEX, 0).apply();
+        refreshAll();
         rerender();
     }
 
@@ -453,24 +391,24 @@ public class MainActivity extends Activity {
             useFolder(path);
             return;
         }
-        if (req != REQ_PICK || res != RESULT_OK || data == null || data.getData() == null) { showSource(); return; }
+        if (req != REQ_PICK || res != RESULT_OK || data == null || data.getData() == null) { refreshAll(); return; }
         android.net.Uri uri = data.getData();
         new Thread(() -> {
-            String msg;
+            String msg = null;
             try {
                 String name = Pictures.importUri(this, uri);
-                prefs.p.edit().putString(Prefs.SOURCE, Prefs.SRC_FILE).putString(Prefs.FILE, name).apply();
+                prefs.p.edit().putString(Prefs.MODE, Prefs.MODE_PICTURE).putString(Prefs.SOURCE, Prefs.SRC_FILE).putString(Prefs.FILE, name).apply();
                 Renderer.request(this, "picked");
-                msg = "Picture: " + name;
             } catch (Exception e) {
                 msg = "Could not read the picture: " + e.getMessage();
             }
             String m = msg;
             runOnUiThread(() -> {
                 if (isDestroyed()) return;
-                showSource();
-                android.widget.Toast.makeText(this, m, android.widget.Toast.LENGTH_LONG).show();
-                refreshStatusSoon();
+                refreshAll();
+                if (m != null) android.widget.Toast.makeText(this, m, android.widget.Toast.LENGTH_LONG).show();
+                schedulePreview();
+                ui.postDelayed(() -> { if (!isDestroyed()) showStatus(); }, 2500);
             });
         }).start();
     }
@@ -478,152 +416,6 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int req, String[] perms, int[] results) {
         super.onRequestPermissionsResult(req, perms, results);
-        if (req == REQ_PERM) { showFolder(); rerender(); }
-    }
-
-    private void preview() {
-        android.widget.Toast.makeText(this, "Drawing…", android.widget.Toast.LENGTH_SHORT).show();
-        new Thread(() -> {
-            Bitmap b;
-            try { b = Renderer.preview(this, 0.3f); }
-            catch (Throwable t) { b = null; android.util.Log.w(Renderer.TAG, "preview", t); }
-            Bitmap bm = b;
-            runOnUiThread(() -> {
-                if (isDestroyed()) { if (bm != null) bm.recycle(); return; }
-                if (bm == null) { android.widget.Toast.makeText(this, "Preview failed (see logcat)", android.widget.Toast.LENGTH_LONG).show(); return; }
-                ImageView iv = new ImageView(this);
-                iv.setImageBitmap(bm);
-                iv.setAdjustViewBounds(true);
-                iv.setScaleType(ImageView.ScaleType.FIT_CENTER);
-                iv.setBackground(Ink.shape(this, pal.card, 4, pal.line));
-                int p = dp(12);
-                iv.setPadding(p, p, p, p);
-                AlertDialog d = new AlertDialog.Builder(this).setTitle("Sleep picture").setView(iv)
-                        .setPositiveButton("Close", null).create();
-                d.setOnDismissListener(x -> bm.recycle());
-                Ink.bodyWeight(d).show();
-            });
-        }).start();
-    }
-
-    private android.widget.Spinner spinner(LinearLayout box, String label, String[] items, int sel) {
-        TextView t = new TextView(this);
-        t.setText(label);
-        t.setTextSize(15);
-        t.setTextColor(pal.ink);
-        t.setTypeface(Ink.font(this, 500));
-        t.setPadding(0, dp(10), 0, 0);
-        box.addView(t);
-        android.widget.Spinner s = new android.widget.Spinner(this, android.widget.Spinner.MODE_DIALOG);
-        android.widget.ArrayAdapter<String> a = new android.widget.ArrayAdapter<>(this, android.R.layout.simple_spinner_item, items);
-        a.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
-        s.setAdapter(a);
-        s.setSelection(sel);
-        box.addView(s);
-        return s;
-    }
-
-    // ---- tiny UI helpers (copied from E-Ink Control; each adds its own view) ------------------------------------
-    private int dp(int v) { return Math.round(v * getResources().getDisplayMetrics().density); }
-
-    private void header(String t) {
-        TextView brand = new TextView(this);
-        android.text.SpannableStringBuilder s = new android.text.SpannableStringBuilder("InKognito");
-        int split = getResources().getInteger(R.integer.brand_split);
-        s.setSpan(new android.text.style.ForegroundColorSpan(pal.brandInk), 0, split, 0);
-        s.setSpan(new android.text.style.ForegroundColorSpan(pal.brandOgnito), split, 9, 0);
-        s.append("  ·  Less bloat. More ink.");
-        s.setSpan(new android.text.style.ForegroundColorSpan(pal.muted), 9, s.length(), 0);
-        s.setSpan(new android.text.style.RelativeSizeSpan(0.7f), 9, s.length(), 0);
-        brand.setText(s);
-        brand.setTextSize(20);
-        brand.setTypeface(Ink.display(this));
-        root.addView(brand);
-        TextView tv = text(t, 36, false);
-        tv.setTextColor(pal.display);
-        tv.setTypeface(Ink.display(this));
-        tv.setPadding(0, dp(2), 0, dp(10));
-    }
-
-    private void section(String t) {
-        View band = new View(this);
-        band.setBackground(new Ink.RivetBand(this, pal));
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(10));
-        lp.topMargin = dp(18);
-        root.addView(band, lp);
-        TextView tv = text(t, 22, true);
-        tv.setTextColor(pal.heading);
-        tv.setPadding(0, dp(12), 0, dp(6));
-    }
-
-    private TextView note(String t) {
-        TextView tv = text(t, 15, false);
-        tv.setTextColor(pal.muted);
-        tv.setTypeface(Ink.mutedFont(this));
-        tv.setPadding(0, dp(4), 0, dp(12));
-        return tv;
-    }
-
-    private TextView text(String t, int sp, boolean bold) {
-        TextView tv = new TextView(this);
-        tv.setText(t);
-        tv.setTextSize(sp);
-        tv.setTextColor(pal.ink);
-        tv.setTypeface(Ink.font(this, bold ? 600 : 400));
-        root.addView(tv);
-        return tv;
-    }
-
-    private RadioButton radio(String t, int id) {
-        RadioButton rb = new RadioButton(this);
-        rb.setText(t);
-        rb.setTextSize(18);
-        rb.setTextColor(pal.ink);
-        rb.setTypeface(Ink.font(this, 400));
-        rb.setButtonTintList(Ink.tint(pal.controlOn));
-        rb.setId(id);
-        rb.setPadding(dp(8), dp(10), dp(8), dp(10));
-        return rb;
-    }
-
-    private interface BoolCb { void on(boolean v); }
-
-    private android.widget.Switch check(String t, boolean val, BoolCb cb) {
-        android.widget.Switch c = new android.widget.Switch(this);
-        c.setText(t);
-        c.setTextSize(18);
-        c.setTextColor(pal.ink);
-        c.setTypeface(Ink.font(this, 400));
-        c.setTrackDrawable(Ink.switchTrack(this, pal));
-        c.setThumbDrawable(Ink.switchThumb(this, pal));
-        c.setTrackTintList(null);
-        c.setThumbTintList(null);
-        c.setSwitchMinWidth(dp(58));
-        c.setSwitchPadding(dp(16));
-        c.setShowText(false);
-        c.setChecked(val);
-        c.setPadding(dp(4), dp(12), dp(4), dp(12));
-        c.setOnCheckedChangeListener((b, v) -> cb.on(v));
-        root.addView(c, new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT));
-        return c;
-    }
-
-    private void button(String t, View.OnClickListener l) { button(t, false, l); }
-
-    private void button(String t, boolean primary, View.OnClickListener l) {
-        Button b = new Button(this);
-        b.setText(t);
-        b.setTextSize(18);
-        b.setAllCaps(false);
-        b.setTypeface(Ink.font(this, 600));
-        b.setTextColor(primary ? pal.onPrimary : pal.ink);
-        b.setBackground(Ink.pill(this, pal, primary ? pal.primary : pal.card, 999));
-        b.setStateListAnimator(null);
-        b.setGravity(Gravity.CENTER);
-        b.setOnClickListener(l);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, dp(60));
-        lp.setMargins(0, dp(8), 0, dp(10));
-        root.addView(b, lp);
+        if (req == REQ_PERM) { refreshAll(); rerender(); }
     }
 }
