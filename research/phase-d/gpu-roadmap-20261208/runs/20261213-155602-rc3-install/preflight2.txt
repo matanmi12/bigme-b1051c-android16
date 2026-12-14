@@ -1,0 +1,14 @@
+composer:
+system        1385     1   12328584  78560 binder_ioctl_write_read 0 S android.hardware.graphics.composer@2.3-service
+einkd:
+3158
+6ee31df892f46973401ae23d688645b4c10da3983f56eea1bea47785f2489907  /data/adb/modules/b1051c-eink-compat/bin/einkd
+f42424219fe04a269da39a4a7966edf1da21ab9041340747bbe45b17bb277ec9  /data/adb/modules/b1051c-eink-compat/system/vendor/lib64/hw/hwcomposer.mtk_common.so
+version=0.1.66-rc2
+versionCode=68
+total 18
+drwxrwx--x 2 u0_a180 u0_a180 3452 2026-12-13 11:46 .
+drwxr-xr-x 9 root    root    3452 2026-12-13 15:56 ..
+-rw-rw---- 1 u0_a180 u0_a180 2844 2026-12-13 11:46 einkctl.xml
+-rw-rw---- 1 u0_a180 u0_a180  330 2026-12-09 14:55 preset_edit.xml
+-rw-rw---- 1 u0_a180 u0_a180  170 2026-11-11 12:29 setup.xml

@@ -1,0 +1,20 @@
+ASSUMED UNITS: current_now = uA, voltage_now = uV, CLK_TCK = 100 (flags --current-unit/--voltage-unit/--hz; unit NOT verified on the device)
+
+Per cell (window = measured window only; CPU % = of ONE core; clock = actual GPU OPP index share / einkd node share)
+cell      valid mean_mA  med_mA  mean_mW  upd/s  comp% einkd%    sf%   sys%  clock(actual) | node
+c01_I        NO   too-few-samples(0)
+c02_A        NO   too-few-samples(0)
+c03_B        NO   too-few-samples(0)
+c04_C        NO   too-few-samples(0)
+c05_D        NO   too-few-samples(0)
+
+Per config (mean of cell means +- sample stdev over repeats, [min..max])
+
+Delta vs A (CPU)
+
+Caveat: 3 repeats per config give a rough stdev; the mirrored order (ABCD DCBA ABCD) cancels linear drift of battery voltage/temperature but not everything. Gross figures include screen + front light + radios.
+WARNING: excluded c01_I:  too-few-samples(0)
+WARNING: excluded c02_A:  too-few-samples(0)
+WARNING: excluded c03_B:  too-few-samples(0)
+WARNING: excluded c04_C:  too-few-samples(0)
+WARNING: excluded c05_D:  too-few-samples(0)

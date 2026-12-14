@@ -1,0 +1,20 @@
+# Device log 2026-12-08 lab6 (module 0.1.61-lab6 test, then 0.1.62), serial <SERIAL>; run dir research/phase-d/ct-tear-20261208/runs/20261208-005602
+- 00:56:03 Step 0 baseline read-only: module 0.1.61-lab5 shim 39db9f65, composer 1391, SF 2000, RSS 133644 kB fds 141, stay_on_while_plugged_in=0 (original; restore: stayon false). Props in research/phase-d/ct-tear-20261208/runs/20261208-005602/baseline-props.txt
+- 00:56:03 svc power stayon usb
+- 00:56:10 pushed lab6 zip to /data/local/tmp/lab6.zip, magisk --install-module (install-lab6.txt); adb reboot now
+- 00:57:26 rebooted into lab6 (ok if hash 6f8c149c below)
+- 00:57:40 pushed to /data/local/tmp: gs_play gs_a.txt gs_b.txt lab_win.sh (remove at end; pre-existing list in tmp-before.txt)
+- 00:57:41 cell c1: setprop perf 2; ct_fp 1; setprop .ct_snap 0; setprop vendor.debug.hwc.shim.scroll_wait_ms -1 ; script gs_a(11s long drags)+gs_b(8s short)+2 shade cycles
+- 00:58:50 cell c2: setprop perf 2; ct_fp 1; setprop vendor.debug.hwc.shim.ct_snap 1; setprop vendor.debug.hwc.shim.scroll_wait_ms -1 ; script gs_a(11s long drags)+gs_b(8s short)+2 shade cycles
+- 00:59:31 cell c3: setprop perf 2; ct_fp 1; setprop vendor.debug.hwc.shim.ct_snap 0; setprop vendor.debug.hwc.shim.scroll_wait_ms 0 ; script gs_a(11s long drags)+gs_b(8s short)+2 shade cycles
+- 01:00:11 cell c4: setprop perf 2; ct_fp 1; setprop vendor.debug.hwc.shim.ct_snap 1; setprop vendor.debug.hwc.shim.scroll_wait_ms 0 ; script gs_a(11s long drags)+gs_b(8s short)+2 shade cycles
+- 01:00:51 cell c4b: setprop perf 2; ct_fp 1; setprop vendor.debug.hwc.shim.ct_snap 1; setprop vendor.debug.hwc.shim.scroll_wait_ms 0 ; script gs_a(11s long drags)+gs_b(8s short)+2 shade cycles
+- 01:01:31 cell c3b: setprop perf 2; ct_fp 1; setprop vendor.debug.hwc.shim.ct_snap 0; setprop vendor.debug.hwc.shim.scroll_wait_ms 0 ; script gs_a(11s long drags)+gs_b(8s short)+2 shade cycles
+- 01:02:40 cells c1-c4b,c3b done (ct_snap/scroll_wait_ms set per cell by setprop; ct_snap 0 + scroll_wait_ms -1 reset after c3b). Host-side stray adb logcat processes (script bug) killed
+- 01:03:09 step 3: pushed gs_t.txt; setprop perf 2, ct_fp 1, ct_snap 1 (scroll_wait_ms -1); static 10 s, typing in Settings search (am start android.settings.APP_SEARCH_SETTINGS), app open/close Settings<->HOME
+- 01:04:07 step 4: gpu 0, ct_snap 0, ct_fp 0, perf 0, scroll_wait_ms -1 set (gpu never was on); verified step4-props.txt
+- 01:04:08 removed gs_play etc from tmp; pushed 0.1.62 zip, magisk --install-module (install-062.txt), removed zip; adb reboot now (planned reboot 2)
+- 01:05:35 0.1.62 booted OK (version 0.1.62, hash 4c853a13, scroll_wait_ms 0). Functional check: pushed gs_play gs_a.txt lab_win.sh, perf 2, one 11 s drag in Settings, perf 0 after
+- 01:05:56 functional drag done; perf 0; files removed
+- 01:05:57 svc power stayon false (restored to 0)
+- 01:06:16 final: home screen screenshot final.png looked at; module 0.1.62 live; tmp identical to before; stay-awake restored to 0

@@ -1,0 +1,4 @@
+-rw-rw-rw- 1 shell   shell    154865 2026-12-07 22:26 gs_a.txt
+-rwxr-xr-x 1 shell   shell      7240 2026-12-07 21:56 gs_play
+-rwxr-xr-x 1 shell   shell       686 2026-12-08 00:15 lab_win.sh
+32

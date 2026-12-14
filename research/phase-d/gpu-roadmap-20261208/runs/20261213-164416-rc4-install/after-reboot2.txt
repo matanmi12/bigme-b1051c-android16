@@ -1,0 +1,16 @@
+persist.b1051c.gpu_block=0
+vendor.debug.hwc.shim.gpu=2
+persist.b1051c.gpu_boost=20
+vendor.debug.b1051c.gpu_cap=1
+version=0.1.66-rc4
+versionCode=70
+ls: /data/adb/modules_update: No such file or directory
+1b1a1b4780853f63de8dcac2458ac1594ef5608c7e5afc0ec7113c52add7d970  /data/adb/modules/b1051c-eink-compat/bin/einkd
+system        1389     1   12007572 106292 binder_ioctl_write_read 0 S android.hardware.graphics.composer@2.3-service
+root          3488  1755   10774228   3740 do_sys_poll         0 S einkd
+--- guard log
+2026-12-13 16:51:32 epoch=1797173492 up=399.743s einkd=3182 event=recorded old=1391 new=0 powerctl='' shutdown_requested='' boot_completed='1'
+2026-12-13 16:51:58 epoch=1797173518 up=425.809s einkd=3182 event=pid-vanished old=1391 new=0 powerctl='' shutdown_requested='' boot_completed='1'
+2026-12-13 16:52:46 epoch=1797173566 up=27.175s einkd=3488 event=recorded old=1389 new=0 powerctl='' shutdown_requested='' boot_completed='1'
+--- tombstones
+none-new

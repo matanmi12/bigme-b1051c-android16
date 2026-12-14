@@ -1,0 +1,14 @@
+[vendor.debug.hwc.shim.gpu]: [0]
+[vendor.debug.hwc.shim.gpu_cmp]: []
+[vendor.debug.hwc.shim.gpu_inval]: []
+[vendor.debug.hwc.shim.gpu_reps]: []
+[vendor.debug.hwc.shim.gpu_sync]: []
+[vendor.debug.hwc.shim.gpu_var]: []
+[vendor.debug.hwc.shim.gpu_when]: []
+[vendor.debug.hwc.shim.perf]: [0]
+[vendor.debug.hwc.shim.scroll_wait_ms]: [-1]
+[vendor.debug.hwc.shim.wait_ms]: [-1]
+[vendor.xrz.enable_gpu_image_process]: [1]
+pid=1391 sf=2000 VmRSS: 139564 kB fds=156
+version=0.1.61-lab5
+39db9f6544a4

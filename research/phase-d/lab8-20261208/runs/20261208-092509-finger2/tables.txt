@@ -1,0 +1,50 @@
+wall-uptime off 1796709452.7756212 isc range 5265.22 5624.22 shim n 935 orig 810 ker 26 ker range 5365.442527 5607.477346
+isc sample interval median ms 29.99999999974534
+isc transitions 15
+gestures 41
+ISC transitions rel: [(5265.22, 0), (5267.48, 1), (5269.14, 0), (5271.25, 1), (5275.72, 0), (5278.15, 1), (5281.13, 0), (5283.29, 1), (5286.29, 0), (5288.35, 1), (5290.45, 0), (5293.37, 1), (5314.52, 0), (5314.55, 1), (5319.79, 0)]
+G00 down=5267.44 dur=1.17 mx= 405 nfr= 89 isc@down=0 on_rel=0.042 mv10_rel=0.039 | commits 21 (18/s) {'0xb3': 21} gap med 28 max 385 ms col 7.7 ioc 10.3 first_b3=+0.145
+G01 down=5271.20 dur=3.62 mx= 977 nfr=276 isc@down=0 on_rel=0.054 mv10_rel=0.052 | commits 101 (28/s) {'0xb3': 101} gap med 30 max 70 ms col 9.9 ioc 10.8 first_b3=+0.173
+G02 down=5277.96 dur=0.04 mx=   0 nfr=  3 isc@down=0 on_rel=0.194 mv10_rel=-1.000 | commits  0 (0/s) {} gap med 0 max 0 ms col 0.0 ioc 0.0 first_b3=+0.274
+G03 down=5278.11 dur=2.06 mx= 863 nfr=157 isc@down=0 on_rel=0.037 mv10_rel=0.052 | commits 63 (31/s) {'0xb4': 1, '0xb3': 62} gap med 26 max 126 ms col 9.7 ioc 11.1 first_b3=+0.117
+G04 down=5283.25 dur=2.38 mx=1062 nfr=182 isc@down=0 on_rel=0.041 mv10_rel=0.052 | commits 74 (31/s) {'0x4': 1, '0xb3': 73} gap med 28 max 63 ms col 9.2 ioc 10.6 first_b3=+0.179
+G05 down=5288.30 dur=0.35 mx= 169 nfr= 27 isc@down=0 on_rel=0.047 mv10_rel=0.052 | commits  7 (20/s) {'0xb3': 7} gap med 26 max 43 ms col 9.7 ioc 11.6 first_b3=+0.152
+G06 down=5288.79 dur=0.67 mx= 310 nfr= 51 isc@down=1 on_rel=-0.438 mv10_rel=0.065 | commits 17 (25/s) {'0xb3': 17} gap med 32 max 105 ms col 8.7 ioc 14.1 first_b3=+0.012
+G07 down=5293.35 dur=0.10 mx= 289 nfr=  8 isc@down=0 on_rel=0.021 mv10_rel=0.026 | commits  0 (0/s) {} gap med 0 max 0 ms col 0.0 ioc 0.0 first_b3=+0.105
+G08 down=5294.44 dur=0.13 mx= 431 nfr= 10 isc@down=1 on_rel=- mv10_rel=0.013 | commits  4 (31/s) {'0xb3': 4} gap med 24 max 35 ms col 7.7 ioc 11.8 first_b3=+0.006
+G09 down=5295.43 dur=0.07 mx= 163 nfr=  5 isc@down=1 on_rel=- mv10_rel=0.013 | commits  1 (15/s) {'0xb3': 1} gap med 0 max 0 ms col 7.6 ioc 9.1 first_b3=+0.004
+G10 down=5296.28 dur=0.08 mx= 171 nfr=  6 isc@down=1 on_rel=- mv10_rel=0.013 | commits  2 (26/s) {'0xb3': 2} gap med 24 max 24 ms col 7.6 ioc 15.4 first_b3=+0.003
+G11 down=5297.24 dur=0.09 mx= 212 nfr=  7 isc@down=1 on_rel=- mv10_rel=0.012 | commits  2 (22/s) {'0xb3': 2} gap med 29 max 29 ms col 4.9 ioc 15.2 first_b3=+0.002
+G12 down=5297.97 dur=0.08 mx= 225 nfr=  6 isc@down=1 on_rel=- mv10_rel=0.013 | commits  3 (38/s) {'0xb3': 3} gap med 36 max 37 ms col 24.2 ioc 11.1 first_b3=+0.003
+G13 down=5298.58 dur=0.08 mx= 238 nfr=  6 isc@down=1 on_rel=- mv10_rel=0.013 | commits  2 (26/s) {'0xb3': 2} gap med 25 max 25 ms col 5.9 ioc 18.6 first_b3=+0.021
+G14 down=5299.76 dur=0.10 mx= 272 nfr=  8 isc@down=1 on_rel=- mv10_rel=0.013 | commits  0 (0/s) {} gap med 0 max 0 ms col 0.0 ioc 0.0 first_b3=+0.110
+G15 down=5300.49 dur=0.08 mx= 221 nfr=  6 isc@down=1 on_rel=- mv10_rel=0.013 | commits  2 (26/s) {'0xb3': 2} gap med 35 max 35 ms col 15.6 ioc 12.5 first_b3=+0.031
+G16 down=5301.41 dur=0.10 mx= 326 nfr=  8 isc@down=1 on_rel=- mv10_rel=0.013 | commits  0 (0/s) {} gap med 0 max 0 ms col 0.0 ioc 0.0 first_b3=+0.249
+G17 down=5301.99 dur=0.06 mx= 184 nfr=  5 isc@down=1 on_rel=- mv10_rel=0.013 | commits  0 (0/s) {} gap med 0 max 0 ms col 0.0 ioc 0.0 first_b3=+0.149
+G18 down=5302.71 dur=0.08 mx= 196 nfr=  6 isc@down=1 on_rel=- mv10_rel=0.013 | commits  2 (26/s) {'0xb3': 2} gap med 43 max 43 ms col 13.2 ioc 9.6 first_b3=+0.003
+G19 down=5303.57 dur=0.12 mx= 310 nfr=  9 isc@down=1 on_rel=- mv10_rel=0.013 | commits  2 (17/s) {'0xb3': 2} gap med 62 max 62 ms col 37.2 ioc 14.9 first_b3=+0.053
+G20 down=5304.29 dur=0.10 mx= 293 nfr=  8 isc@down=1 on_rel=- mv10_rel=0.014 | commits  3 (29/s) {'0xb3': 3} gap med 40 max 41 ms col 10.3 ioc 10.9 first_b3=+0.002
+G21 down=5304.83 dur=0.09 mx= 232 nfr=  7 isc@down=1 on_rel=- mv10_rel=0.013 | commits  0 (0/s) {} gap med 0 max 0 ms col 0.0 ioc 0.0 first_b3=+0.123
+G22 down=5305.41 dur=0.06 mx= 183 nfr=  5 isc@down=1 on_rel=- mv10_rel=0.011 | commits  1 (16/s) {'0xb3': 1} gap med 0 max 0 ms col 6.5 ioc 9.9 first_b3=+0.029
+G23 down=5305.84 dur=0.12 mx= 278 nfr=  9 isc@down=1 on_rel=- mv10_rel=0.013 | commits  0 (0/s) {} gap med 0 max 0 ms col 0.0 ioc 0.0 first_b3=+0.128
+G24 down=5306.54 dur=0.10 mx= 212 nfr=  8 isc@down=1 on_rel=- mv10_rel=0.028 | commits  3 (29/s) {'0xb3': 3} gap med 24 max 26 ms col 17.1 ioc 9.2 first_b3=+0.002
+G25 down=5307.42 dur=0.08 mx= 237 nfr=  6 isc@down=1 on_rel=- mv10_rel=0.016 | commits  2 (26/s) {'0xb3': 2} gap med 31 max 31 ms col 7.0 ioc 15.8 first_b3=+0.007
+G26 down=5307.99 dur=0.06 mx= 174 nfr=  5 isc@down=1 on_rel=- mv10_rel=0.014 | commits  1 (15/s) {'0xb3': 1} gap med 0 max 0 ms col 32.9 ioc 10.1 first_b3=+0.014
+G27 down=5308.60 dur=0.12 mx= 354 nfr=  9 isc@down=1 on_rel=- mv10_rel=0.013 | commits  2 (17/s) {'0xb3': 2} gap med 27 max 27 ms col 10.0 ioc 19.6 first_b3=+0.041
+G28 down=5309.20 dur=0.06 mx= 124 nfr=  5 isc@down=1 on_rel=- mv10_rel=0.013 | commits  0 (0/s) {} gap med 0 max 0 ms col 0.0 ioc 0.0 first_b3=+0.101
+G29 down=5309.87 dur=0.12 mx= 285 nfr=  9 isc@down=1 on_rel=- mv10_rel=0.013 | commits  4 (34/s) {'0xb3': 4} gap med 18 max 31 ms col 5.7 ioc 18.1 first_b3=+0.034
+G30 down=5310.51 dur=0.06 mx= 185 nfr=  5 isc@down=1 on_rel=- mv10_rel=0.013 | commits  2 (31/s) {'0xb3': 2} gap med 19 max 19 ms col 5.9 ioc 19.3 first_b3=+0.042
+G31 down=5311.01 dur=0.06 mx= 157 nfr=  5 isc@down=1 on_rel=- mv10_rel=0.013 | commits  0 (0/s) {} gap med 0 max 0 ms col 0.0 ioc 0.0 first_b3=+0.485
+G32 down=5311.37 dur=0.10 mx= 301 nfr=  8 isc@down=1 on_rel=- mv10_rel=0.013 | commits  0 (0/s) {} gap med 0 max 0 ms col 0.0 ioc 0.0 first_b3=+0.125
+G33 down=5311.93 dur=0.11 mx= 268 nfr=  8 isc@down=1 on_rel=- mv10_rel=0.015 | commits  2 (19/s) {'0xb3': 2} gap med 49 max 49 ms col 26.7 ioc 12.2 first_b3=+0.026
+G34 down=5312.59 dur=0.06 mx= 178 nfr=  5 isc@down=1 on_rel=- mv10_rel=0.013 | commits  1 (15/s) {'0xb3': 1} gap med 0 max 0 ms col 12.3 ioc 9.6 first_b3=+0.028
+G35 down=5313.36 dur=0.59 mx= 624 nfr= 45 isc@down=1 on_rel=- mv10_rel=0.026 | commits 11 (19/s) {'0xb3': 11} gap med 38 max 165 ms col 8.1 ioc 12.0 first_b3=+0.016
+G36 down=5314.53 dur=0.14 mx= 525 nfr= 11 isc@down=0 on_rel=0.016 mv10_rel=0.013 | commits  0 (0/s) {} gap med 0 max 0 ms col 0.0 ioc 0.0 first_b3=+0.174
+G37 down=5315.32 dur=0.12 mx= 421 nfr=  9 isc@down=1 on_rel=- mv10_rel=0.013 | commits  4 (34/s) {'0xb3': 4} gap med 31 max 38 ms col 7.7 ioc 11.4 first_b3=+0.016
+G38 down=5316.02 dur=0.10 mx= 391 nfr=  8 isc@down=1 on_rel=- mv10_rel=0.017 | commits  3 (29/s) {'0xb3': 3} gap med 22 max 24 ms col 7.0 ioc 12.0 first_b3=+0.019
+G39 down=5316.77 dur=0.12 mx= 370 nfr=  9 isc@down=1 on_rel=- mv10_rel=0.013 | commits  4 (34/s) {'0xb3': 4} gap med 18 max 46 ms col 7.4 ioc 10.9 first_b3=+0.030
+G40 down=5317.74 dur=0.05 mx= 152 nfr=  4 isc@down=1 on_rel=- mv10_rel=0.013 | commits  2 (39/s) {'0xb3': 2} gap med 47 max 47 ms col 13.8 ioc 16.5 first_b3=+0.001
+ker lines by time: [(5365.4, '0xb4'), (5365.7, '0xb4'), (5365.8, '0xb4'), (5366.1, '0xb4'), (5366.3, '0xb4'), (5366.5, '0xb4'), (5366.8, '0xb4'), (5367.0, '0xb4'), (5367.2, '0xb4'), (5367.5, '0xb4'), (5367.7, '0xb4'), (5367.9, '0xb4'), (5368.1, '0xb4'), (5368.4, '0xb4'), (5368.7, '0xb4'), (5368.9, '0xb4'), (5369.1, '0xb4'), (5369.3, '0xb4'), (5369.6, '0xb4'), (5369.8, '0xb4'), (5370.1, '0xb4'), (5370.4, '0xb4'), (5370.5, '0xb4'), (5370.7, '0xb4'), (5487.5, '0xb4'), (5607.5, '0xb4')]
+all shim modes Counter({'0xb3': 809, '0xb4': 119, '0x4': 5, '0xb2': 2})
+orig modes Counter({'0xb2': 805, '0xb1': 3, '0x4': 2})
+isc=1 total s 40.60000000000127

@@ -1,0 +1,15 @@
+293 commits
+all gaps ms n=292 med=167.0 p10=149.0 p90=800.0
+0xb2 commits 261 gap<500 n=224 med=160.0 p10=148.0 p90=182.0 color ms n=261 med=20.4 p10=14.8 p90=34.7 ioctl ms n=261 med=11.0 p10=8.2 p90=16.2 commit ms n=261 med=37.0 p10=27.5 p90=54.8
+0xb4 commits 26 gap<500 n=11 med=240.0 p10=204.0 p90=376.0 color ms n=26 med=99.0 p10=14.6 p90=134.8 ioctl ms n=26 med=21.5 p10=18.3 p90=46.6 commit ms n=26 med=121.6 p10=51.1 p90=178.8
+0x4 commits 6 gap<500 n=3 med=169.0 p10=164.0 p90=436.0 color ms n=6 med=15.0 p10=11.6 p90=39.4 ioctl ms n=6 med=28.4 p10=17.4 p90=36.5 commit ms n=6 med=59.4 p10=29.2 p90=130.1
+gap hist(25ms bins): [(0, 2), (25, 5), (50, 3), (125, 27), (150, 148), (175, 28), (200, 7), (225, 3), (250, 2), (275, 2), (300, 1), (350, 1), (375, 3), (400, 1), (425, 2), (450, 1), (475, 2), (550, 1), (575, 2), (600, 2), (650, 1), (700, 1), (725, 1), (750, 3), (775, 13), (800, 10), (850, 2)]
+stretch start 86119.3 dur 6.40s n=39 rate=5.9/s modes={'0xb2': 39}
+stretch start 86188.2 dur 3.34s n=22 rate=6.3/s modes={'0x4': 1, '0xb2': 21}
+stretch start 86092.4 dur 2.47s n=15 rate=5.7/s modes={'0xb2': 15}
+stretch start 86165.0 dur 1.97s n=11 rate=5.1/s modes={'0xb2': 11}
+stretch start 86148.0 dur 1.80s n=11 rate=5.5/s modes={'0xb2': 11}
+stretch start 86099.6 dur 1.76s n=10 rate=5.1/s modes={'0xb2': 10}
+stretch start 86155.6 dur 1.63s n=11 rate=6.1/s modes={'0xb2': 11}
+stretch start 86088.5 dur 1.61s n=11 rate=6.2/s modes={'0xb2': 11}
+is_scrolling=1 frac 0.5266666666666666 150 samples

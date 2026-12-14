@@ -1,0 +1,47 @@
+lab8 A/B 2026-12-08, shim b4ad4a06 (0.1.61-lab8), one boot, 6 rounds alternating opt 1/0, ct_snap 1, scroll_wait_ms 0, perf 2, ct_fp 1, gpu 0. Full per-round + pooled tables: analysis.txt
+
+=== POOLED by opt / scenario / mode (ms; n)
+opt0 app    b4/b1      n=   35 color med/p10/p90=106.8/39.7/133.0 ioctl med=26.1 scan(thr-sum) med=18.7 conv med=39.4 cpy med=0.3 rows med=1860
+opt0 drag   b2         n= 2357 color med/p10/p90=18.3/15.9/28.3 ioctl med=9.9 scan(thr-sum) med=21.2 conv med=12.1 cpy med=1.7 rows med=598
+opt0 shade  b2         n=   50 color med/p10/p90=21.8/17.0/32.9 ioctl med=9.9 scan(thr-sum) med=19.3 conv med=39.4 cpy med=8.2 rows med=1860
+opt0 shade  b4/b1      n=   33 color med/p10/p90=130.3/103.9/159.3 ioctl med=37.1 scan(thr-sum) med=20.6 conv med=77.0 cpy med=0.4 rows med=1860
+opt0 short  b2         n= 1580 color med/p10/p90=18.6/15.9/29.0 ioctl med=9.8 scan(thr-sum) med=21.3 conv med=12.2 cpy med=1.7 rows med=598
+opt0 type   b2         n=  352 color med/p10/p90=21.5/11.0/34.2 ioctl med=11.5 scan(thr-sum) med=24.1 conv med=7.0 cpy med=7.0 rows med=138
+opt0 type   other:0x10 n=   20 color med/p10/p90=13.2/8.4/38.5 ioctl med=10.2 scan(thr-sum) med=19.7 conv med=0.0 cpy med=8.2 rows med=0
+opt0 type   other:0x4  n=    1 color med/p10/p90=34.1/34.1/34.1 ioctl med=31.7 scan(thr-sum) med=32.0 conv med=28.3 cpy med=7.1 rows med=1389
+opt1 app    b4/b1      n=   33 color med/p10/p90=85.7/80.4/106.0 ioctl med=24.7 scan(thr-sum) med=25.7 conv med=24.6 cpy med=0.5 rows med=1860
+opt1 drag   b2         n= 2949 color med/p10/p90=10.4/7.9/17.8 ioctl med=10.1 scan(thr-sum) med=20.9 conv med=6.0 cpy med=3.2 rows med=598
+opt1 shade  b2         n=   50 color med/p10/p90=16.4/12.6/22.5 ioctl med=9.9 scan(thr-sum) med=23.6 conv med=14.8 cpy med=14.4 rows med=1860
+opt1 shade  b4/b1      n=   34 color med/p10/p90=95.9/26.0/107.5 ioctl med=37.4 scan(thr-sum) med=26.9 conv med=0.0 cpy med=0.0 rows med=1860
+opt1 short  b2         n= 1985 color med/p10/p90=10.5/8.1/18.6 ioctl med=9.9 scan(thr-sum) med=22.0 conv med=5.9 cpy med=3.1 rows med=598
+opt1 type   b2         n=  360 color med/p10/p90=12.1/7.9/19.6 ioctl med=11.4 scan(thr-sum) med=21.0 conv med=1.8 cpy med=7.6 rows med=138
+opt1 type   other:0x10 n=   11 color med/p10/p90=9.3/6.9/13.6 ioctl med=8.6 scan(thr-sum) med=19.0 conv med=1.5 cpy med=6.0 rows med=172
+
+=== commits/s per scenario, CPU
+opt0 app    commits=35 secs=70 rate=0.5/s
+opt0 drag   commits=2357 secs=91 rate=25.8/s
+opt0 shade  commits=83 secs=62 rate=1.3/s
+opt0 short  commits=1580 secs=67 rate=23.7/s
+opt0 type   commits=373 secs=49 rate=7.5/s
+opt1 app    commits=33 secs=70 rate=0.5/s
+opt1 drag   commits=2949 secs=91 rate=32.3/s
+opt1 shade  commits=84 secs=62 rate=1.4/s
+opt1 short  commits=1985 secs=67 rate=29.8/s
+opt1 type   commits=371 secs=49 rate=7.5/s
+opt0 composer cores per round [1.95, 1.94, 1.96] sf [0.9, 0.86, 0.89]
+opt1 composer cores per round [2.12, 2.21, 2.21] sf [0.89, 0.86, 0.88]
+
+=== TORN pooled
+('opt0', 'app') [0, 50]
+('opt0', 'drag') [0, 2359]
+('opt0', 'shade') [0, 85]
+('opt0', 'short') [0, 1578]
+('opt0', 'type') [0, 412]
+('opt1', 'app') [0, 48]
+('opt1', 'drag') [0, 2950]
+('opt1', 'shade') [0, 87]
+('opt1', 'short') [0, 1981]
+('opt1', 'type') [0, 381]
+
+TORN (ct_fp) 0 of ~10900 fingerprinted commits in all 6 rounds (ct_snap 1 in both arms).
+ret=-1: 0. Verdict: 0xb2 colour median 10.4 ms opt1 (PASS <=13); flip commits 0xb4/0xb1 median 85.7 (app) / 95.9 (shade) ms opt1 (FAIL <=70); no ret=-1 (PASS).

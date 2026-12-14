@@ -1,5 +1,13 @@
 # Changelog
 
+## v1.2-20261214 (Magisk update, no new ROM zip)
+
+The ROM stays at 1.1 (`InKognito-B1051CPro-v1.1-20261206`). This release only carries a display module update and a new E-Ink Control APK, both installed over a running system:
+
+- Display module (eink-compat) 0.1.66: Blend, about 25-30 updates per second while scrolling (was 6), tear fix, faster color pass, mask dither, blue gradient fix, optional GPU color pass (on by default with E-Ink Control 0.16.11, switches itself off after a display crash), pen triggers fast scroll, separate finger and pen scroll modes (Off, Clean, Fast, Extreme). Details: `rom/updates/b1051c-eink-compat.md`.
+- E-Ink Control 0.16.11 (install it over the existing app, settings are kept): GPU switch and tile, editable and custom light and color presets, "Manual" slider slot, scroll modes.
+- Tested on one tablet as an update (release candidates of the same code), not via clean install.
+
 ## 1.1 (`InKognito-B1051CPro-v1.1-20261206`), 2026-12-06
 
 **Status:** the second stable release, InKognito 1.1. It is 1.0 (below) plus the changes here. **A fresh install
@@ -57,7 +65,7 @@ New:
   start-up step copies them there from a drop box (`/data/local/tmp/b1051c-lut`), after checking size and SHA-256, and keeps
   a private copy in `/data/adb/b1051c/lut`. `inkognito.py luts` reads them from your own backup (or stock system image)
   on your computer and sends them to the drop box. A new `install` saves them next to your backup
-  (`<backup folder>/color-luts`) and tells you to send them. With both files the output is meant to be identical to 0.1.59 (checked on the computer, not yet on a tablet); without
+  (`<backup folder>/color-luts`) and tells you to send them. With both files the output is meant to be identical to 0.1.59 (checked on the computer; on one tablet, as an update, the colors looked the same by eye); without
   them the stock-table step is skipped and colors are paler. Existing tablets: see the note at the top of this section.
 - **Display module 0.1.59 (included)** carries the B6 contrast of 0.1.58 (luminance-adaptive contrast: midtones and shadows get
   more separation, highlights stay clean; `vendor.debug.hwc.shim.con_b6 0` gives the 0.1.57 look).

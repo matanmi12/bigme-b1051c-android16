@@ -1,0 +1,25 @@
+b4ad4a06c2713d456c0b1b7319d307124f07bdc87d35bdb807aee0b74eb1760a  /vendor/lib64/hw/hwcomposer.mtk_common.so
+version=0.1.61-lab8
+1386 1998
+total 847
+drwxrwxr-x  2 system     system   3452 2026-12-06 11:11 .
+drwxrwx--x 51 system     system   4096 2026-12-08 07:57 ..
+-rw-rw-r--  1 tombstoned system 259175 2026-12-06 10:59 tombstone_00
+-rw-rw-r--  1 tombstoned system 151506 2026-12-06 10:59 tombstone_00.pb
+-rw-rw-r--  1 tombstoned system 272460 2026-12-06 11:10 tombstone_01
+-rw-rw-r--  1 tombstoned system 164344 2026-12-06 11:10 tombstone_01.pb
+12-08 07:57:58.024  1386  1484 I hwcshim : standby: buffer 2480x1860 RGBA, dma-buf fd 31
+12-08 07:57:58.050  1386  1484 I hwcshim : standby: loaded #1 from /data/vendor/b1051c/sleep/frame.rgbx (18451200 B) in 31 ms
+12-08 07:57:58.051  1386  1484 I hwcshim : standby clock: CK2, 11 glyphs for #1, box [810,86 181x139] x0=852 24h
+12-08 07:58:10.651  1386  1543 I hwcshim : setPowerMode display=0 mode=2
+12-08 07:58:10.782  1386  1543 I hwcshim : setPowerMode ON: vendor ON 130 ms err=0
+12-08 07:58:10.789  1386  1543 I hwcshim : layer 6 buffer: 324x1860 stride=336(px) vstride=1860 alloc=2499840 fmt=0x1(RGBA_8888) usage=0x1 q17=0xb00 ion_fd=74 bytes/row@32bpp=1344 @8bpp=336 @2bpp=84
+12-08 07:58:10.789  1386  1543 I hwcshim : layer 6 buffer: sf_info[0..7]=00000000 00000000 00000000 00000000 00000000 00000000 00000000 00000000
+12-08 07:58:10.789  1386  1543 I hwcshim : layer 6 buffer: handle=0xb400007e2934f010 ver=12 fds=3 ints=76 fd[73,74,75] ints[0,144,744,1,150,744,150,744,262500,0,b00,400000,b00,400000,1,0,1,0,3141592,0,144,744,1,0,b00,400000,b00,400000,150,0,1,0,0,150
+12-08 07:58:11.049  1386  1484 I hwcshim : lut: /data/vendor/b1051c/color/g_c001.rgb loaded
+12-08 07:58:11.072  1386  1484 I hwcshim : lut: /data/vendor/b1051c/color/g_c002.rgb loaded
+12-08 07:58:11.183  1386  1484 I hwcshim : colour tables: vivid=86 contrast=30 brightness=0 mode=4 levels=0/0 ok_sat=60(n20) tone=0 lut=-1 cal=0 gamut=1 lut_interp=1 conb6=1 path=3D-LUT (189 ms)
+12-08 07:58:11.184  1386  1484 I hwcshim : retetra: 0 rows re-converted with tetra in 0.0 ms, interrupted=n, full pass (main pass converts all rows with tetra) (totals: passes=2 rows=1860 bails=0)
+12-08 07:58:11.206  1386  1484 I hwcshim : colour-lab pixel_interp=2 mode=3d rows=1860 req=22148
+12-08 07:58:11.230  1386  1484 I hwcshim : full refresh (settled): colour pass re-sent as 0x4 area=[0,0,2479,1859] fd=77 rows=1860/1860 ret=0 23539us retetra=0
+12-08 07:58:11.753  1386  1538 I hwcshim : processImage OUT: ret=1

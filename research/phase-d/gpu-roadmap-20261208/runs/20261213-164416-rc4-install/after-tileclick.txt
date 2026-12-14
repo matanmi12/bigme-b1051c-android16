@@ -1,0 +1,4 @@
+persist.b1051c.gpu_block=1
+vendor.debug.hwc.shim.gpu=0
+persist.b1051c.gpu_boost=-1
+vendor.debug.b1051c.gpu_cap=1

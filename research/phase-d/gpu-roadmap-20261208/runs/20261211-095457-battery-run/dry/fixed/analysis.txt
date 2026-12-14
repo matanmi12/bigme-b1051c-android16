@@ -1,0 +1,24 @@
+ASSUMED UNITS: current_now = dUA, voltage_now = uV, CLK_TCK = 100 (flags --current-unit/--voltage-unit/--hz; unit NOT verified on the device)
+
+Per cell (window = measured window only; CPU % = of ONE core; clock = actual GPU OPP index share / einkd node share)
+cell      valid mean_mA  med_mA  mean_mW  upd/s  comp% einkd%    sf%   sys%  clock(actual) | node
+c01_I       yes    24.8    23.7     99.2    0.0    0.3    0.1    0.0    1.7  37:100% | 37:100%
+c02_A       yes    81.5    80.6    327.1   32.5  206.4    0.7   83.6   21.4  37:100% | 37:100%
+c03_B       yes    73.8    70.6    295.2   19.2  101.2    0.7   86.8   23.5  37:100% | 37:100%
+c04_C       yes    67.2    67.6    268.8   24.1  110.6    0.9   88.4   23.9  20:94% 36:6% | 20:94% 37:6%
+c05_D       yes    78.3    80.4    309.0   25.4  111.5    0.9   86.8   23.5  0:94% 11:6% | 0:94% 37:6%
+
+Per config (mean of cell means +- sample stdev over repeats, [min..max])
+idle             n=1  24.8 +- n/a mA [24.8..24.8]  99 mW  net of idle 0.0 mA
+A  CPU           n=1  81.5 +- n/a mA [81.5..81.5]  327 mW  net of idle 56.7 mA
+B  GPU boost -1  n=1  73.8 +- n/a mA [73.8..73.8]  295 mW  net of idle 49.0 mA
+C  GPU boost 20  n=1  67.2 +- n/a mA [67.2..67.2]  269 mW  net of idle 42.4 mA
+D  GPU boost 0   n=1  78.3 +- n/a mA [78.3..78.3]  309 mW  net of idle 53.5 mA
+idle drift first vs last idle cell: n/a mA (used as a noise floor)
+
+Delta vs A (CPU)
+B  GPU boost -1  -7.7 mA  (-9.5% of A gross, -13.6% of A net of idle)  -> cannot judge: fewer than 2 valid repeats
+C  GPU boost 20  -14.3 mA  (-17.5% of A gross, -25.2% of A net of idle)  -> cannot judge: fewer than 2 valid repeats
+D  GPU boost 0   -3.2 mA  (-3.9% of A gross, -5.7% of A net of idle)  -> cannot judge: fewer than 2 valid repeats
+
+Caveat: 3 repeats per config give a rough stdev; the mirrored order (ABCD DCBA ABCD) cancels linear drift of battery voltage/temperature but not everything. Gross figures include screen + front light + radios.

@@ -1,0 +1,12 @@
+== (b) live settings: sat 86 contrast 30 brightness 0 mode 4 ok_sat 60 gamut 1 lut_interp 1 con_b6 1
+nodes changed: 1276 of 262144; max change 121 LSB, mean change over changed nodes 51.36 (max-channel); r range 0..52, g range 0..45, b range 5..62
+  (table lattice indices 0..63)
+== (c) blue axis (0,0,b) b=0..255, monotone non-decreasing in B
+settings checked: 27 (contrast 0,10,16,20,22,30,40,42,50 x brightness 0,10,25, sat 86, rest live)
+old bisection NOT monotone (con, bri, nearest_ok, tetra_ok): [(30, 0, False, False), (30, 25, False, False), (16, 0, False, False), (20, 0, False, False), (22, 0, False, False), (22, 25, False, False), (42, 0, False, False), (50, 25, False, False)]
+new scan NOT monotone: []
+== (d) 50/50/50 (sat 50 con 50 bri 50 mode 4)
+nodes changed: 162; max 108
+== (e) bake time, relative (Mac, 4 threads, median of 5 rebakes)
+live: old 25.5 ms, new 40.7 ms, ratio 1.60
+50/50/50: old 25.8 ms, new 42.8 ms, ratio 1.66

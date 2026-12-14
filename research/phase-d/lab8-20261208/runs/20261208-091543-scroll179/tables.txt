@@ -1,0 +1,23 @@
+== s178
+shim perf1 (mode, is_scrolling)->n: {('0xb2', '1'): 505, ('0xb4', '0'): 1, ('0x4', '0'): 1}
+shim commits in window 506 span 16.6s
+kernel update image modes: {'0xb2': 223, '0xb4': 1, '0x4': 1} n 225 span 8.1s
+== s179
+shim perf1 (mode, is_scrolling)->n: {('0xb3', '1'): 412, ('0xb4', '0'): 1, ('0x4', '0'): 1}
+shim commits in window 413 span 16.9s
+kernel update image modes: {'0xb3': 217, '0xb4': 1, '0x4': 2} n 220 span 10.1s
+== short179
+shim perf1 (mode, is_scrolling)->n: {('0xb3', '1'): 514, ('0xb4', '0'): 1, ('0x4', '0'): 1}
+shim commits in window 515 span 21.8s
+kernel update image modes: {'0xb3': 214, '0xb4': 1, '0x4': 2} n 217 span 9.8s
+== flick179
+shim perf1 (mode, is_scrolling)->n: {('0xb3', '1'): 187}
+shim commits in window 187 span 13.7s
+kernel update image modes: {'0xb3': 187, '0x4': 1} n 188 span 14.6s
+== slow179
+shim perf1 (mode, is_scrolling)->n: {('0xb3', '1'): 102, ('0xb3', '0'): 5, ('0xb4', '0'): 10, ('0x4', '0'): 4}
+shim commits in window 121 span 18.0s
+kernel update image modes: {'0xb3': 107, '0xb4': 10, '0x4': 4} n 121 span 18.0s
+== p1_179
+shim perf1 (mode, is_scrolling)->n: {}
+kernel update image modes: {'0xb3': 194, '0xb4': 1, '0x4': 2} n 197 span 9.3s

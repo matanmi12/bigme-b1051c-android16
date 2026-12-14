@@ -1,0 +1,19 @@
+List of devices attached
+<SERIAL>	device
+
+    versionCode=84 minSdk=31 targetSdk=35
+    minExtensionVersions=[]
+    versionName=0.16.5
+    apkSigningVersion=3
+    privateFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+    signatures=PackageSignatures{b15f8e5 version:3, signatures:[3a9b28ca], past signatures:[]}
+    privatePkgFlags=[ PRIVATE_FLAG_ACTIVITIES_RESIZE_MODE_RESIZEABLE_VIA_SDK_VERSION ALLOW_AUDIO_PLAYBACK_CAPTURE PRIVATE_FLAG_ALLOW_NATIVE_HEAP_POINTER_TAGGING ]
+system        1389     1   12150356 102988 binder_ioctl_write_read 0 S android.hardware.graphics.composer@2.3-service
+root          3310  1760   10839156   3572 do_sys_poll         0 S einkd
+vendor.debug.hwc.shim.gpu=0
+vendor.debug.b1051c.scroll_finger=178
+vendor.debug.b1051c.scroll_pen=178
+persist.b1051c.gpu_boost=-1
+37
+0
+version=0.1.66-rc1

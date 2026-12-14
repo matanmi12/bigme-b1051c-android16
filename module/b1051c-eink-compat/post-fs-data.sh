@@ -35,7 +35,9 @@ sp vendor.debug.hwc.shim.con_b6 1
 sp vendor.debug.hwc.shim.text 0
 # HD 256 smoothing on our own pass in Regal / HD (owner 2026-10-26, eye A/B on the baseline card: "looking better";
 # the calibrated table lost the same evening). research/phase-d/color/HD256-SMOOTHING.md
-sp vendor.debug.hwc.shim.smooth 1
+# 0.1.65: 2 = the CFA-aware blue-noise mask dither (stateless, same 16 levels, owner A/B 2026-12-08: preferred over Floyd-Steinberg);
+# 1 = Floyd-Steinberg as in 0.1.38..0.1.64 (set it from a root shell to compare; the next boot sets 2 again).
+sp vendor.debug.hwc.shim.smooth 2
 # A full refresh / the sleep picture after a Fast or Extreme update re-sent that commit's dither (3 / 6): 1-bit
 # instead of 16 levels (dmesg 2026-10-26). Dither 0 for both (owner A/B: "looks better now").
 sp vendor.debug.hwc.shim.gc16_prep 1
@@ -43,6 +45,18 @@ sp vendor.debug.hwc.shim.standby_dither 0
 # End of a scroll in HD 256 / Regal: the frame again in the app's mode instead of a GC16 (owner 2026-11-28: too many
 # flashes in Regal; 1 = the vendor-style full refresh, the shim's default).
 sp vendor.debug.hwc.shim.scroll_clean 2
+# Blend (pixel_interp, 0.1.61; owner A/B 2026-12-06): per-pixel tetrahedral color conversion (smooth gradients) in 2 = still-only
+# mode: interactive commits (page turn, scroll, pen, keyboard, video) stay nearest, tetra runs only in the settled pass
+# (settled refresh, scroll end, wake) and never in Pen mode. 0 = off. The E-Ink Control "Blend" tile / Color tab writes a
+# pref and re-applies it at every boot, so a user's "off" overrides this default (same as scroll_clean).
+sp vendor.debug.hwc.shim.pixel_interp 2
+# Scroll wait (0.1.62; owner eye test 2026-12-08: 0 > 20 > 40): while a scroll runs the vendor HWC's fixed 120 ms per-frame wait
+# ("skip,wait for next frame") is cut to this many ms (0 = none; -1 = stock). End-of-scroll cleanup unchanged.
+sp vendor.debug.hwc.shim.scroll_wait_ms 0
+# Client-target snapshot (0.1.63): two-phase colour pass + ring validation, no torn frames while scrolling (13 % of commits at stock wait, 2-4 % at wait 0, 0 with it on the tablet 2026-12-08); 0 = the 0.1.62 pass.
+sp vendor.debug.hwc.shim.ct_snap 1
+# Capability flag (0.1.66): the shim in this module supports GPU rendering; E-Ink Control reads it and offers the GPU switch only when it is 1.
+sp vendor.debug.b1051c.gpu_cap 1
 # Sleep picture (Lock & Sleep app, 0.1.35): the app publishes the panel's raw frame here as root; the composer (uid
 # system, vendor domain; sepolicy.rule) only reads it. Pre-created so the labels are right from the first boot.
 mkdir -p /data/vendor/b1051c/sleep && chown root:root /data/vendor/b1051c /data/vendor/b1051c/sleep \

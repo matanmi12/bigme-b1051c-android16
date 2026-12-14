@@ -1,0 +1,10 @@
+after_cpu 23:33:58 mtktscpu=30321 mtktsAP=27097 batt=24500 pid=1388 crash=0 gpufreq=37 385000
+after_live385 23:37:47 mtktscpu=31024 mtktsAP=27676 batt=25100 pid=1388 crash=0 gpufreq=37 385000
+after_live683s0 23:42:07 mtktscpu=30794 mtktsAP=27676 batt=25550 pid=1388 crash=0 gpufreq=20 683000
+after_live683s1 23:45:41 mtktscpu=34907 mtktsAP=29856 batt=25775 pid=1388 crash=0 gpufreq=20 683000
+after_live950 23:49:23 mtktscpu=33714 mtktsAP=29769 batt=25950 pid=1388 crash=0 gpufreq=0 950000
+end 23:51:35 mtktscpu=34769 mtktsAP=28007 batt=26000 pid=1388 crash=0 gpufreq=4 902000
+end_v3 00:00:07 mtktscpu=32935 mtktsAP=27146 batt=25600 pid=1388 crash=0 gpufreq=33 456000
+after_v2_950 00:06:05 mtktscpu=34020 mtktsAP=29856 batt=25875 pid=1388 crash=0 gpufreq=0 950000
+after_v2_385 00:07:03 mtktscpu=39447 mtktsAP=29899 batt=26000 pid=1388 crash=0 gpufreq=37 385000
+end_v2 00:07:27 mtktscpu=34693 mtktsAP=28747 batt=26000 pid=1388 crash=0 gpufreq=37 385000

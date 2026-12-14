@@ -22,4 +22,7 @@ Clock.shimLevel(): versionCode >= 60 -> CK2, no plate; 49..59 -> CK1 + the small
 
 ## Rollback
 Device backups: /data/local/tmp/hwc-clock2-pre.so.0158.bak (0eb63f24...), /data/local/tmp/module.prop.0158.bak (fe19ee7c...).
+
+> **SUPERSEDED 2026-12-06:** do not swap the shim in place (breaks panel GC16 refresh until reboot). Install via `magisk --install-module <zip>` + reboot.
+
 `setprop ctl.stop vendor.hwcomposer-2-3; cat /data/local/tmp/hwc-clock2-pre.so.0158.bak > /data/adb/modules/b1051c-eink-compat/system/vendor/lib64/hw/hwcomposer.mtk_common.so; cat /data/local/tmp/module.prop.0158.bak > .../module.prop; setprop ctl.start vendor.hwcomposer-2-3; setprop ctl.restart surfaceflinger` (the framework restarts and the screen sleeps for a moment). Then install sleep-0.3.1.apk (it writes CK1 again, which both shims read) or leave 0.3.2 (level 1 with module 59). Full: work/module/b1051c-eink-compat-v0.1.58.zip.

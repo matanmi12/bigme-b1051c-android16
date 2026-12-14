@@ -1,0 +1,2 @@
+q6 exhaustive: OK (256/256)
+conv_nearest over all 2^24 RGB values (random alpha): 0 mismatches

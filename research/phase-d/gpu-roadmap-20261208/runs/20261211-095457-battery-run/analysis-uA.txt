@@ -1,0 +1,28 @@
+ASSUMED UNITS: current_now = uA, voltage_now = uV, CLK_TCK = 100 (flags --current-unit/--voltage-unit/--hz; unit NOT verified on the device)
+
+Per cell (window = measured window only; CPU % = of ONE core; clock = actual GPU OPP index share / einkd node share)
+cell      valid mean_mA  med_mA  mean_mW  upd/s  comp% einkd%    sf%   sys%  clock(actual) | node
+c01_I       yes   274.1   241.6   1094.4    n/a    0.5    0.0    2.8    2.0  37:100% | 37:100%
+c02_A       yes   806.9   820.9   3208.3   32.8  212.6    0.7   82.9   21.7  37:100% | 37:100%
+c03_B       yes   725.8   722.6   2848.7   19.1  103.3    0.9   90.3   23.0  37:100% | 37:100%
+c04_C       yes   769.1   795.2   3018.9   23.8  109.8    0.8   88.7   22.8  20:100% | 20:100%
+c05_D       yes   807.6   813.5   3177.2   25.3  111.5    0.8   87.1   22.6  0:100% | 0:100%
+c06_D       yes   797.2   812.9   3118.3   25.7  112.4    0.9   87.7   23.2  0:100% | 0:100%
+c07_C       yes   777.2   776.3   3034.8   23.7  109.5    0.8   89.8   22.6  20:100% | 20:100%
+c08_B       yes   757.6   753.4   2957.5   19.2  101.0    0.8   89.8   22.6  37:100% | 37:100%
+c09_A       yes   841.8   841.0   3269.8   32.4  208.6    0.7   81.5   21.0  37:100% | 37:100%
+
+Per config (mean of cell means +- sample stdev over repeats, [min..max])
+idle             n=1  274.1 +- n/a mA [274.1..274.1]  1094 mW  net of idle 0.0 mA
+A  CPU           n=2  824.3 +- 24.7 mA [806.9..841.8]  3239 mW  net of idle 550.2 mA
+B  GPU boost -1  n=2  741.7 +- 22.5 mA [725.8..757.6]  2903 mW  net of idle 467.6 mA
+C  GPU boost 20  n=2  773.2 +- 5.7 mA [769.1..777.2]  3027 mW  net of idle 499.1 mA
+D  GPU boost 0   n=2  802.4 +- 7.4 mA [797.2..807.6]  3148 mW  net of idle 528.3 mA
+idle drift first vs last idle cell: n/a mA (used as a noise floor)
+
+Delta vs A (CPU)
+B  GPU boost -1  -82.6 mA  (-10.0% of A gross, -15.0% of A net of idle)  -> difference beyond repeat spread: B uses 82.6 mA less than A (spread 33.4 mA)
+C  GPU boost 20  -51.1 mA  (-6.2% of A gross, -9.3% of A net of idle)  -> difference beyond repeat spread: C uses 51.1 mA less than A (spread 25.3 mA)
+D  GPU boost 0   -21.9 mA  (-2.7% of A gross, -4.0% of A net of idle)  -> NO DIFFERENCE MEASURED (|delta| 21.9 mA <= repeat spread 25.7 mA)
+
+Caveat: 3 repeats per config give a rough stdev; the mirrored order (ABCD DCBA ABCD) cancels linear drift of battery voltage/temperature but not everything. Gross figures include screen + front light + radios.

@@ -1,0 +1,1 @@
+2026-12-13 16:51:32 epoch=1797173492 up=399.743s einkd=3182 event=recorded old=1391 new=0 powerctl='' shutdown_requested='' boot_completed='1'

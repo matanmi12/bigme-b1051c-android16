@@ -1,0 +1,48 @@
+InKognito B1051C Pro
+  status: 2
+  level: 100
+  Capacity level: 5
+system        1390     1   12087820 105888 0                   0 S android.hardware.graphics.composer@2.3-service
+root          3207  1754   10808820   2864 0                   0 S einkd
+6ee31df892f46973401ae23d688645b4c10da3983f56eea1bea47785f2489907  /data/adb/modules/b1051c-eink-compat/bin/einkd
+version=0.1.66-rc3
+versionCode=69
+persist.b1051c.gpu_block=0
+vendor.debug.hwc.shim.gpu=2
+persist.b1051c.gpu_boost=20
+vendor.debug.b1051c.gpu_cap=1
+drwxr-xr-x 9 root root 3452 2026-12-13 15:56 /data/adb/b1051c/
+apps.installed
+backup-einkctl-20261209-1442
+backup-einkctl-20261209-145347
+backup-einkctl-20261211-101933
+backup-einkctl-20261211-110400
+backup-einkctl-20261211-110410
+backup-einkctl-20261213-155623
+einkd.orig-d7a7bc91
+lut
+migrate.alpha7.done
+migrate.beta1.done
+modules.installed
+payload.version
+post-setup.done
+provision.log
+setup-choices.json
+stage1.attempts
+stage1.done
+stage2.apps.done
+stage2.cfg.done
+stage2.done
+stage2.post.done
+stage2.setupui.done
+stage2.sys.done
+system-defaults.done
+theme
+update.attempts
+update.stage1.done
+ls: /data/adb/modules_update: No such file or directory
+tombstone_00.pb
+tombstone_01
+tombstone_01.pb
+0
+600000

@@ -1,0 +1,6 @@
+== click 1
+vendor.debug.hwc.shim.gpu=2 persist.b1051c.gpu_block=0 persist.b1051c.gpu_boost=20 
+== click 2
+vendor.debug.hwc.shim.gpu=0 persist.b1051c.gpu_block=0 persist.b1051c.gpu_boost=-1 
+== click 3
+vendor.debug.hwc.shim.gpu=2 persist.b1051c.gpu_block=0 persist.b1051c.gpu_boost=20 

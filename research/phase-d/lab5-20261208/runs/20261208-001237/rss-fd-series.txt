@@ -1,0 +1,27 @@
+pid=1391 sf=2000 VmRSS: 95228 kB fds=142
+b1 start pid=1391 sf=2000 VmRSS: 138492 kB fds=172
+b1 after-longdrag pid=1391 sf=2000 VmRSS: 138888 kB fds=180
+b1 after-shade pid=1391 sf=2000 VmRSS: 138832 kB fds=157
+b1 end-of-phase pid=1391 sf=2000 VmRSS: 139096 kB fds=173
+b1r start pid=1391 sf=2000 VmRSS: 138748 kB fds=173
+b1r after-longdrag pid=1391 sf=2000 VmRSS: 138996 kB fds=182
+b1r after-shade pid=1391 sf=2000 VmRSS: 138924 kB fds=157
+b1r end-of-phase pid=1391 sf=2000 VmRSS: 139020 kB fds=181
+b2 start pid=1391 sf=2000 VmRSS: 138536 kB fds=173
+b2 end-of-phase pid=1391 sf=2000 VmRSS: 138784 kB fds=172
+b3a start pid=1391 sf=2000 VmRSS: 138488 kB fds=173
+b3a end-of-phase pid=1391 sf=2000 VmRSS: 138856 kB fds=174
+b3b start pid=1391 sf=2000 VmRSS: 138548 kB fds=176
+b3b end-of-phase pid=1391 sf=2000 VmRSS: 139124 kB fds=174
+b3c start pid=1391 sf=2000 VmRSS: 138924 kB fds=176
+b3c end-of-phase pid=1391 sf=2000 VmRSS: 139328 kB fds=174
+b3d start pid=1391 sf=2000 VmRSS: 138864 kB fds=173
+b3d end-of-phase pid=1391 sf=2000 VmRSS: 139240 kB fds=174
+b3e start pid=1391 sf=2000 VmRSS: 138908 kB fds=176
+b3e end-of-phase pid=1391 sf=2000 VmRSS: 139284 kB fds=174
+b3f start pid=1391 sf=2000 VmRSS: 138860 kB fds=176
+b3f end-of-phase pid=1391 sf=2000 VmRSS: 139932 kB fds=174
+b4 start pid=1391 sf=2000 VmRSS: 139628 kB fds=179
+b4 end-of-phase pid=1391 sf=2000 VmRSS: 140136 kB fds=177
+b2r start pid=1391 sf=2000 VmRSS: 139868 kB fds=176
+b2r end-of-phase pid=1391 sf=2000 VmRSS: 140156 kB fds=174

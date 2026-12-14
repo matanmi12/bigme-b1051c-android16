@@ -1,0 +1,4 @@
+12-13 16:51:48.004  1391  1537 I hwcshim : gpu live: frame #2 handed to the kernel: buffer 1 fd=138 ret=0 ioctl=9196 us (check dmesg of the e-ink driver)
+12-13 16:51:48.981  1391  1537 I hwcshim : gpu live: verify(dither) #1 var=2 rows=64 px=158720 exact_diff_vs_cpu_nearest=30334 | vs nearest: max=85 mean=1.235 | vs tetra: max=0 mean=0.000
+12-13 16:51:49.005  1391  1537 I hwcshim : gpu live: frame #3 handed to the kernel: buffer 2 fd=141 ret=0 ioctl=23461 us (check dmesg of the e-ink driver)
+12-13 16:51:44.789  1391  1537 I hwcshim : gpu live: ARMED after 3 validated self-tests (6 tries, 3 inconclusive): qualifying fast commits now go through the GPU, var=2 (asked 2)

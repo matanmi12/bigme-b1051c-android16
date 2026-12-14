@@ -1,0 +1,1 @@
+Starting: Intent { cmp=org.b1051c.einkctl/.MainActivity }

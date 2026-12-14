@@ -1,0 +1,30 @@
+
+[  106.621490] (5)[249:wdtk-5][wdk-c] cpu=5 o_k=5 lbit=0x20 cbit=0xff,df,7,1,975225540,ff,0,0,0,0,[106621458023,15000000] 20
+[  106.641271] (4)[248:wdtk-4][wdk-c] cpu=4 o_k=4 lbit=0x30 cbit=0xff,cf,7,1,975225540,ff,0,0,0,0,[106641244484,14980213] 20
+[  106.673214] (0)[244:wdtk-0][wdk-c] cpu=0 o_k=0 lbit=0x31 cbit=0xff,ce,7,1,975225540,ff,0,0,0,0,[106673187254,14948270] 20
+[  106.673237] (1)[245:wdtk-1][wdk-c] cpu=1 o_k=1 lbit=0x33 cbit=0xff,cc,7,1,975225540,ff,0,0,0,0,[106673208254,14948250] 20
+[  106.673256] (2)[246:wdtk-2][wdk-c] cpu=2 o_k=2 lbit=0x37 cbit=0xff,c8,7,1,975225540,ff,0,0,0,0,[106673229484,14948228] 20
+[  106.673263] (7)[251:wdtk-7][wdk-c] cpu=7 o_k=7 lbit=0xb7 cbit=0xff,48,7,1,975225540,ff,0,0,0,0,[106673249177,14948208] 20
+[  106.673342] (6)[250:wdtk-6][wdk-c] cpu=6 o_k=6 lbit=0xf7 cbit=0xff,8,7,1,975225540,ff,0,0,0,0,[106673329484,14948128] 20
+[  106.673385] (3)[247:wdtk-3][thread:247] 2026-12-07 22:58:22.85887 UTC;android time 2026-12-07 22:58:22.85887
+[  106.673398] (3)[247:wdtk-3][wdk-k] cpu=3 o_k=3 lbit=0xff cbit=0xff,0,7,1,975225540,ff,0,0,0,0,[106673346023,14948112] 20
+[  107.100821] (6)[946:watchdogd][wdtk] kick watchdog
+[  107.142954] (6)[5268:screencap]binder: 5268:5268 ioctl 40046210 7fe19e3b14 returned -22
+[  107.155697] (3)[549:servicemanager]servicemanager: Caller(pid=5268,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+[  107.156139] (0)[5270:binder:5268_1]binder: 5268:5270 ioctl 40046210 724d2618a4 returned -22
+[  107.169229] (3)[549:servicemanager]servicemanager: Caller(pid=5268,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+[  107.169779] (6)[5268:screencap][ION]ion_dma_buf_begin_cpu_access iommu device, to cache sync
+[  107.217082] (6)[5268:screencap]mddpw_drv_get_mddp_feature before MD ready!
+[  107.217084] (6)[5268:screencap]mddpw_drv_get_mddp_feature before MD ready!
+[  107.217086] (6)[5268:screencap]mddpw_drv_get_mddp_feature before MD ready!
+[  107.217087] (6)[5268:screencap]mddpw_drv_get_mddp_feature before MD ready!
+[  107.395947] (0)[382:kworker/0:2][Gsensor] sc7a20x= 332
+ sc7a20y= -49
+ sc7a20z= -979
+
+[  107.433037] (6)[5268:screencap][ION]ion_dma_buf_end_cpu_access iommu device, to cache sync
+[  107.442282] (6)[5270:binder:5268_1][ION]ion_client_destroy:hdl=000000000af8611e,buf=0000000040a551c4,sz=18571264,ref=3,kmp=0
+[  107.442287] (6)[5270:binder:5268_1][ION]ion_client_destroy:client=5268,disp=5268-0,dbg=gralloc
+[  107.537264] (5)[277:mddp_rx]port ccci_0_200 read data fail when md_state = 0
+[  107.665893] (1)[5276:main]binder: 5276:5276 ioctl 40046210 7fcc99c5a4 returned -22
+[  107.668249] (1)[5276:main]binder: 5276:5276 ioctl 40046210 7fcc99c544 returned -22

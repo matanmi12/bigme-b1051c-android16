@@ -15,16 +15,16 @@ import org.json.JSONObject;
  */
 public class ProfileActivity extends Activity {
     static final String EXTRA_KEY = "key", EXTRA_LABEL = "label";
-    private static final String[] TRI = {"Inherit", "On", "Off"};
+    private static final String[] TRI = {"Use global", "On", "Off"};
     private static final int[] NS = {0, 1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 30};
 
     private String key, label;
     private Ink.Pal pal;
     private LinearLayout root, body;
 
-    // the selection per field, index 0 = Inherit
-    private int refreshSel, presetSel, greySel, invertSel, hcSel, nSel, shakeSel, satSel, blackSel, scrollSel;
-    private String[] presets;
+    // the selection per field, index 0 = Use global
+    private int refreshSel, presetSel, greySel, invertSel, hcSel, nSel, shakeSel, satSel, blackSel, scrollSel, scrollPenSel;
+    private java.util.List<Presets.Profile> presets;
     private int[] satSteps, blackSteps;
 
     // No uiMode in the manifest configChanges (as MainActivity): Android's Dark theme recreates the screen.
@@ -64,9 +64,10 @@ public class ProfileActivity extends Activity {
         body.removeAllViews();
         JSONObject o = Profiles.get(this, key);
         refreshSel = o.has(Profiles.F_REFRESH) ? 1 + Eink.modeIndex(o.optInt(Profiles.F_REFRESH)) : 0;
-        presets = Profiles.presetNames(this);
+        presets = Presets.list(this, Presets.COLOR);
         presetSel = 0;
-        for (int i = 0; i < presets.length; i++) if (presets[i].equals(o.optString(Profiles.F_PRESET, null))) presetSel = i + 1;
+        Presets.Profile ref = Presets.find(this, Presets.COLOR, o.optString(Profiles.F_PRESET, null));   // stored as an id
+        if (ref != null) presetSel = 1 + Presets.indexOf(presets, ref.id);
         greySel = tri(o, Profiles.F_GREY);
         invertSel = tri(o, Profiles.F_INVERT);
         hcSel = tri(o, Profiles.F_HC);
@@ -78,11 +79,14 @@ public class ProfileActivity extends Activity {
         satSel = stepSel(satSteps, o, Profiles.F_SAT);
         blackSel = stepSel(blackSteps, o, Profiles.F_BLACK);
         scrollSel = o.has(Profiles.F_SCROLL) ? 1 + Math.max(0, Eink.stepIndex(Profiles.SCROLL_VALUES, o.optInt(Profiles.F_SCROLL))) : 0;
+        scrollPenSel = o.has(Profiles.F_SCROLL_PEN) ? 1 + Math.max(0, Eink.stepIndex(Profiles.SCROLL_VALUES, o.optInt(Profiles.F_SCROLL_PEN))) : 0;
 
-        String[] modes = withInherit(Eink.MODE_NAMES);
-        String[] presetOpts = withInherit(presets);
+        String[] modes = withGlobal(Eink.MODE_NAMES);
+        String[] presetNames = new String[presets.size()];
+        for (int i = 0; i < presetNames.length; i++) presetNames[i] = presets.get(i).name;
+        String[] presetOpts = withGlobal(presetNames);
         String[] nOpts = new String[NS.length + 1];
-        nOpts[0] = "Inherit";
+        nOpts[0] = "Use global";
         for (int i = 0; i < NS.length; i++) nOpts[i + 1] = NS[i] == 0 ? "Off" : "Every " + NS[i];
 
         LinearLayout[] col = new LinearLayout[2];
@@ -95,17 +99,23 @@ public class ProfileActivity extends Activity {
         longField(l, "Full refresh every N", nOpts, () -> nSel, i -> nSel = i);
         shortField(l, "Grayscale", TRI, greySel, i -> greySel = i);
         shortField(l, "Inverted colors", TRI, invertSel, i -> invertSel = i);
-        shortField(l, "While scrolling", withInherit(Profiles.SCROLL_NAMES), scrollSel, i -> scrollSel = i);
-
-        shortField(r, "High-contrast text", TRI, hcSel, i -> hcSel = i);
-        shortField(r, "Anti-shake", TRI, shakeSel, i -> shakeSel = i);
+        shortField(l, "High-contrast text", TRI, hcSel, i -> hcSel = i);
+        shortField(l, "Anti-shake", TRI, shakeSel, i -> shakeSel = i);
         shortField(r, "Color boost", stepNames(satSteps, Eink.SAT_VALUES, Eink.SAT_TITLES, " %"),
                 stepSubs(satSteps, Eink.SAT_VALUES, Eink.SAT_SUBS), satSel, i -> satSel = i);
         shortField(r, "Darker text", stepNames(blackSteps, Eink.TEXT_VALUES, Eink.TEXT_TITLES, ""),
                 stepSubs(blackSteps, Eink.TEXT_VALUES, Eink.TEXT_SUBS), blackSel, i -> blackSel = i);
+        String[] scrollOpts = new String[Profiles.SCROLL_NAMES.length + 1], scrollSubs = new String[scrollOpts.length];
+        scrollOpts[0] = "Use global";
+        System.arraycopy(Profiles.SCROLL_NAMES, 0, scrollOpts, 1, Profiles.SCROLL_NAMES.length);
+        System.arraycopy(Profiles.SCROLL_SUBS, 0, scrollSubs, 1, Profiles.SCROLL_SUBS.length);
+        shortField(r, "Finger scrolling", scrollOpts, scrollSubs, scrollSel, i -> scrollSel = i);
+        shortField(r, "Pen scrolling", scrollOpts, scrollSubs, scrollPenSel, i -> scrollPenSel = i);
 
-        body.addView(Ui.note(this, pal, "Inherit = use the global setting. Inverted colors is skipped while Dark theme is on. "
-                + "A Colors preset also suggests a refresh mode."));
+        body.addView(Ui.note(this, pal, "Use global = the setting from the other tabs"
+                + (Profiles.RECENTS.equals(key) || Profiles.homePackages(this).contains(key)
+                        ? " (for the home screen and Recents: the Home screen row first, then the global setting)" : "")
+                + ". Inverted colors is skipped while Dark theme is on. A Colors preset also suggests a refresh mode."));
         body.addView(Ui.pillButton(this, pal, "Reset", () -> {
             Profiles.put(this, key, new JSONObject());
             Profiles.apply(this, AppProfileService.currentPackage(), true);
@@ -129,7 +139,7 @@ public class ProfileActivity extends Activity {
         col.addView(self[0], Ui.lp(this, 0, 10));
     }
 
-    /** A short list: a label and cards, Inherit first. */
+    /** A short list: a label and cards, Use global first. */
     private void shortField(LinearLayout col, String title, String[] opts, int cur, java.util.function.IntConsumer set) {
         shortField(col, title, opts, null, cur, set);
     }
@@ -146,7 +156,7 @@ public class ProfileActivity extends Activity {
         JSONObject x = new JSONObject();
         try {
             if (refreshSel > 0) x.put(Profiles.F_REFRESH, Eink.MODES[refreshSel - 1]);
-            if (presetSel > 0) x.put(Profiles.F_PRESET, presets[presetSel - 1]);
+            if (presetSel > 0) x.put(Profiles.F_PRESET, presets.get(presetSel - 1).id);
             putTri(x, Profiles.F_GREY, greySel);
             putTri(x, Profiles.F_INVERT, invertSel);
             putTri(x, Profiles.F_HC, hcSel);
@@ -155,14 +165,15 @@ public class ProfileActivity extends Activity {
             if (satSel > 0) x.put(Profiles.F_SAT, satSteps[satSel - 1]);
             if (blackSel > 0) x.put(Profiles.F_BLACK, blackSteps[blackSel - 1]);
             if (scrollSel > 0) x.put(Profiles.F_SCROLL, Profiles.SCROLL_VALUES[scrollSel - 1]);
+            if (scrollPenSel > 0) x.put(Profiles.F_SCROLL_PEN, Profiles.SCROLL_VALUES[scrollPenSel - 1]);
         } catch (JSONException ignored) {}
         Profiles.put(this, key, x);
         Profiles.apply(this, AppProfileService.currentPackage(), true);
     }
 
-    private static String[] withInherit(String[] names) {
+    private static String[] withGlobal(String[] names) {
         String[] out = new String[names.length + 1];
-        out[0] = "Inherit";
+        out[0] = "Use global";
         System.arraycopy(names, 0, out, 1, names.length);
         return out;
     }
@@ -178,7 +189,7 @@ public class ProfileActivity extends Activity {
 
     private static String[] stepNames(int[] steps, int[] base, String[] names, String unit) {
         String[] out = new String[steps.length + 1];
-        out[0] = "Inherit";
+        out[0] = "Use global";
         for (int i = 0; i < steps.length; i++) out[i + 1] = i < base.length ? names[i] : steps[i] + unit;
         return out;
     }

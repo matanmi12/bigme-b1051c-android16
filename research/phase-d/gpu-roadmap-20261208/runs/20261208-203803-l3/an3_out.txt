@@ -1,0 +1,59 @@
+== cpu cell b: reps=3 commits=16 ticks/rep=[251, 197, 207] (per s [27.4, 21.5, 22.7]) ticks/commit=40.9
+   paths: {('0xb4', 'cpu'): 16}
+   0xb4 cpu n=16 color=20.7/33.2 commit=42.1/83.5 ioctl=21.1 sm_us=6.8
+== cpu cell a: reps=3 commits=66 ticks/rep=[179, 192, 220] (per s [36.8, 38.8, 44.5]) ticks/commit=9.0
+   paths: {('0xb4', 'cpu'): 7, ('0xb2', 'cpu'): 59}
+   0xb2 cpu n=59 color=13.3/19.1 commit=25.2/32.5 ioctl=10.7 sm_us=0.0
+   0xb4 cpu n=7 color=25.7/33.3 commit=71.0/78.9 ioctl=37.4 sm_us=18.5
+== cpu cell c: reps=3 commits=15 ticks/rep=[203, 206, 213] (per s [33.2, 33.6, 34.3]) ticks/commit=41.5
+   paths: {('0xb4', 'cpu'): 15}
+   0xb4 cpu n=15 color=14.9/25.9 commit=40.7/57.8 ioctl=24.7 sm_us=6.6
+== cpu cell g: reps=3 commits=1493 ticks/rep=[3172, 3310, 3301] (per s [182.6, 190.8, 190.3]) ticks/commit=6.6
+   paths: {('0x4', 'cpu'): 1, ('0xb2', 'cpu'): 1492}
+   0x4 cpu n=1 color=9.0/9.0 commit=29.4/29.4 ioctl=20.2 sm_us=0.0
+   0xb2 cpu n=1492 color=9.5/17.9 commit=26.4/41.0 ioctl=10.0 sm_us=0.0
+   0xb2 commits per rep [491, 504, 497] -> /s over 15 s drag [32.7, 33.6, 33.1]
+== live cell b: reps=3 commits=16 ticks/rep=[194, 175, 183] (per s [21.2, 19.2, 20.0]) ticks/commit=34.5
+   paths: {('0xb4', 'gpu-live'): 16}
+   0xb4 gpu-live n=16 color=24.2/91.5 commit=81.7/122.5 ioctl=38.9 sm_us=0.0 draw=24.0/27.8 live_total=24.2 blit=0.0 retries_sum=7 redraws/commit=0.44
+== live cell a: reps=3 commits=51 ticks/rep=[113, 96, 114] (per s [23.3, 19.8, 23.7]) ticks/commit=6.3
+   paths: {('0xb4', 'cpu-fallback(unvalidated)'): 2, ('0xb2', 'gpu-live'): 44, ('0xb4', 'gpu-live'): 5}
+   0xb2 gpu-live n=44 color=15.2/43.5 commit=29.7/59.6 ioctl=13.6 sm_us=0.0 draw=13.7/18.5 live_total=15.2 blit=0.0 retries_sum=10 redraws/commit=0.23
+   0xb4 cpu-fallback(unvalidated) n=2 color=43.2/43.9 commit=204.7/207.6 ioctl=23.0 sm_us=10.5
+   0xb4 gpu-live n=5 color=24.4/32.4 commit=84.0/85.1 ioctl=58.8 sm_us=0.0 draw=24.0/32.3 live_total=24.4 blit=0.0 retries_sum=0 redraws/commit=0.0
+== live cell c: reps=3 commits=15 ticks/rep=[181, 179, 181] (per s [29.3, 29.3, 29.6]) ticks/commit=36.1
+   paths: {('0xb4', 'gpu-live'): 15}
+   0xb4 gpu-live n=15 color=25.4/78.9 commit=71.8/116.9 ioctl=35.5 sm_us=0.0 draw=23.9/26.0 live_total=25.4 blit=0.0 retries_sum=8 redraws/commit=0.53
+== live cell g: reps=3 commits=1015 ticks/rep=[1662, 1653, 1655] (per s [95.8, 95.2, 95.4]) ticks/commit=4.9
+   paths: {('0xb2', 'gpu-live'): 1012, ('0xb2', 'cpu-fallback(unvalidated)'): 2, ('0xb2', 'cpu'): 1}
+   0xb2 cpu n=1 color=29.2/29.2 commit=47.4/47.4 ioctl=10.4 sm_us=0.0
+   0xb2 cpu-fallback(unvalidated) n=2 color=26.9/29.1 commit=116.3/119.2 ioctl=9.2 sm_us=0.0
+   0xb2 gpu-live n=1012 color=15.2/39.0 commit=42.7/65.0 ioctl=13.2 sm_us=0.0 draw=12.2/15.6 live_total=15.2 blit=0.0 retries_sum=489 redraws/commit=0.48
+   0xb2 commits per rep [338, 338, 339] -> /s over 15 s drag [22.5, 22.5, 22.6]
+cpu_a_r1.gpu freq kHz hist {'385000': 13} util[0] med 0 max 41
+cpu_a_r2.gpu freq kHz hist {'385000': 13} util[0] med 0 max 38
+cpu_a_r3.gpu freq kHz hist {'385000': 13} util[0] med 0 max 58
+cpu_b_r1.gpu freq kHz hist {'385000': 20} util[0] med 0.0 max 39
+cpu_b_r2.gpu freq kHz hist {'385000': 21} util[0] med 0 max 32
+cpu_b_r3.gpu freq kHz hist {'385000': 20} util[0] med 0.0 max 39
+cpu_c_r1.gpu freq kHz hist {'385000': 15} util[0] med 0 max 39
+cpu_c_r2.gpu freq kHz hist {'385000': 15} util[0] med 0 max 40
+cpu_c_r3.gpu freq kHz hist {'385000': 15} util[0] med 0 max 20
+cpu_g_r1.gpu freq kHz hist {'385000': 34} util[0] med 30.5 max 43
+cpu_g_r2.gpu freq kHz hist {'385000': 34} util[0] med 30.0 max 43
+cpu_g_r3.gpu freq kHz hist {'385000': 34} util[0] med 32.5 max 46
+live_a_r1.gpu freq kHz hist {'385000': 11, '438000': 1} util[0] med 0.0 max 57
+live_a_r2.gpu freq kHz hist {'385000': 11, '420000': 2} util[0] med 0 max 45
+live_a_r3.gpu freq kHz hist {'385000': 9, '438000': 1, '402000': 3} util[0] med 0 max 51
+live_b_r1.gpu freq kHz hist {'385000': 20} util[0] med 0.0 max 77
+live_b_r2.gpu freq kHz hist {'385000': 20} util[0] med 0.0 max 68
+live_b_r3.gpu freq kHz hist {'385000': 17, '456000': 1, '438000': 2} util[0] med 0.0 max 80
+live_c_r1.gpu freq kHz hist {'385000': 15} util[0] med 0 max 27
+live_c_r2.gpu freq kHz hist {'385000': 15} util[0] med 0 max 52
+live_c_r3.gpu freq kHz hist {'385000': 15} util[0] med 0 max 29
+live_g_r1.gpu freq kHz hist {'385000': 34} util[0] med 55.0 max 67
+live_g_r2.gpu freq kHz hist {'385000': 34} util[0] med 53.0 max 70
+live_g_r3.gpu freq kHz hist {'385000': 34} util[0] med 52.5 max 67
+off_b_r1.gpu freq kHz hist {'385000': 20} util[0] med 0.0 max 34
+off_b_r2.gpu freq kHz hist {'385000': 20} util[0] med 0.0 max 31
+off_b_r3.gpu freq kHz hist {'385000': 21} util[0] med 0 max 39

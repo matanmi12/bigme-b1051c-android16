@@ -1,0 +1,20 @@
+[  205.665348] (6)[342:fresh irq threa][SYV776A] papyrus_hw_power_req(544): papyrus: i2c pwr onoff: 0
+[  205.873360] (4)[277:mddp_rx]port ccci_0_200 read data fail when md_state = 0
+[  205.983246] (5)[122:dlpt_notify_thr]mt635x-auxadc mt635x-auxadc: name:BATADC, channel=0, adc_out=0x5963, adc_result=4399
+[  205.985146] (5)[122:dlpt_notify_thr]mt635x-auxadc mt635x-auxadc: name:BATADC, channel=0, adc_out=0x5962, adc_result=4399
+[  205.985160] (5)[122:dlpt_notify_thr][PBM] [ma_to_mw] 4399(mV) * 5500(mA) = 24194(mW)
+[  205.985309] (5)[122:dlpt_notify_thr][DLPT_final] 5500,98,98,1,5500
+[  206.193937] (6)[53:kworker/6:1][SYV776A] v3p3_off_work_func(377): papyrus: Operation_Mode_Control before reg_data=128
+[  206.194526] (6)[53:kworker/6:1][SYV776A] v3p3_off_work_func(385): papyrus: Operation_Mode_Control after reg_data=0
+[  206.194532] (6)[53:kworker/6:1][SYV776A] v3p3_off_work_func(404): __pm_relax(sess->syv776a_poweroff_lock)
+[  206.299986] (4)[387:kworker/4:2][Gsensor] sc7a20x= 113
+ sc7a20y= -43
+ sc7a20z= -997
+
+[  206.321495] (6)[0:swapper/6]mddpw_drv_get_mddp_feature before MD ready!
+[  206.321518] (6)[0:swapper/6]mddpw_drv_get_mddp_feature before MD ready!
+[  206.321522] (6)[0:swapper/6]mddpw_drv_get_mddp_feature before MD ready!
+[  206.321524] (6)[0:swapper/6]mddpw_drv_get_mddp_feature before MD ready!
+[  206.324737] (0)[5:kworker/0:0]ufshcd-mtk 11270000.ufshci: rr,ret 0,1568 us
+[  206.512170] -(2)[2124:AlarmManager]alarmtimer_enqueue, 3744550000000
+[  206.513356] -(4)[2109:eduling.default]alarmtimer_enqueue, 916197000000

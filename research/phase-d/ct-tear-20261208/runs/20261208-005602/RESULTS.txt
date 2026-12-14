@@ -1,0 +1,13 @@
+lab6 ct_snap A/B 2026-12-08 (module 0.1.61-lab6, shim 6f8c149c), ct_fp=1 (every commit), perf=2. Cell = 11 s dense long drags + 10 s short drags + 2 shade cycles (~30 s incl. gaps).
+Per-cell detail: cN.summary (an6.py). Logs trimmed to the cell window. Stray host logcat processes (script bug) appended later cells to earlier logs before trimming; analysis filtered by time.
+cell  ct_snap wait  | TORN all (n)      TORN long-drag | retries/commit(ctsnap1) unval | read-window ms med | colour ms med/p90 (perf1) | gap med/p90 | commits/s drag | composer cores
+c1    0      -1     | 17/129 13.2%      8/60 13.3%     | -                          -     | 21.4 (whole pass)       | 22.6/41.9                 | 164/188      | 5.4  | 0.89
+c2    1      -1     | 0/131  0%         0/63           | 19 retries/130 (14%), 1.15 scans  0 | 7.2 (scan)   | 26.6/43.5 | 169/188 | 5.6 | 0.92
+c3    0       0     | 18/515 3.5%       12/275 4.4%    | -                          -     | 17.0                    | 18.5/28.2                 | 37/50        | 24.8 | 1.84
+c4    1       0     | 0/492  0%         0/265          | 60 retries/490 (12%), 1.12 scans 0  | 6.5          | 19.9/30.3                 | 39/52        | 23.5 | 1.85
+c4b   1       0     | 0/488  0%         0/264          | 59/485 (12%), 1.12                0 | 6.3          | 20.0/30.5                 | 39/52        | 23.5 | 1.89
+c3b   0       0     | 11/511 2.2%       8/271 3.0%     | -                          -     | 17.0                    | 18.5/28.6                 | 38/50        | 24.3 | 1.83
+ct_snap=1: TORN with validated scan = 0 of 1111 fingerprinted commits; unvalidated = 0. dist_end for ct_snap=1 never > 1; for ct_snap=0 dist_end>=2 on ~60 % (c1 85/129, c3 319/515).
+scan wall med 6.2-6.9 ms (p90 12-15), convert wall 11.6-15.7 ms (ct_snap=1). present fence: signalled_at_return 0 of ~6600 calls, none-fence 0.
+Step 3 (ct_snap=1): static 10 s 0 commits; typing ~20 s (incl. opening the search) 139 commits (modes b2 128, b4 3, b1 1, 0x10 7), 0 TORN/140, 0 retries, 0 unvalidated; app open/close 10 commits, 0 retries.
+Final 0.1.62: version 0.1.62 / 63, hash 4c853a13 (vendor + module), scroll_wait_ms 0, props = baseline production set (counters differ). Functional drag (11.2 s, perf 2): 277 commits, 24.8/s, gap med 35 ms (p10 29, p90 46), colour 16.9 ms, ioctl 9.8 ms, is_scrolling=1 44/45, composer 1.77 cores, sf 0.80.

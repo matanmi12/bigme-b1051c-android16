@@ -17,6 +17,6 @@ public class TileColorRestore extends TileService {
 
     private void update() {
         boolean on = Eink.prefs(this).getBoolean("color_restoration", false);
-        Tiles.show(this, "Color restore", on ? "on" : "off", on);
+        Tiles.show(this, "Dith", on ? "on" : "off", on);
     }
 }

@@ -1,0 +1,3 @@
+- Knobs: setprop vendor.debug.hwc.shim.{log,commit_use_ct,ct_src,refresh_mode,disable}
+- Installing custom sepolicy rules
+- Done

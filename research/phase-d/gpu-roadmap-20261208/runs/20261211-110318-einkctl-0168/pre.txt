@@ -1,0 +1,13 @@
+vendor.debug.hwc.shim.gpu=0
+vendor.debug.hwc.shim.pixel_interp=2
+persist.b1051c.gpu_block=1
+persist.b1051c.gpu_boost=-1
+composer=system 1390 1 11585296 59464 0 0 S android.hardware.graphics.composer@2.3-service
+einkd=root 3303 1767 10781812 2840 do_sys_poll 0 S einkd
+ 11:03:26 up 12 min,  0 users,  load average: 16.93, 15.56, 9.47
+751.64 5583.24
+Fri Dec 11 11:03:26 IST 2026
+tiles=
+internet,bt,airplane,rotation,dnd,dark,custom(org.b1051c.einkctl/.TileRefresh),custom(org.b1051c.einkctl/.TileLightPreset),custom(org.b1051c.einkctl/.TileColour),custom(org.b1051c.einkctl/.TileGpu),custom(org.b1051c.einkctl/.TileAntiShake),custom(org.b1051c.einkctl/.TileColorRestore),custom(org.b1051c.einkctl/.TileBoost),custom(org.b1051c.einkctl/.TileScrollClean),custom(org.b1051c.einkctl/.TilePixelInterp)
+0
+600000

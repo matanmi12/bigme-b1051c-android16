@@ -632,9 +632,12 @@ final class Ui {
                 paint.setTypeface(face);
                 float ty = y + 4 * d;
                 for (float sp : sizes) {
+                    String line = blk == 0 ? "Quick brown fox 0123" : "Jumps over a lazy dog";
                     paint.setTextSize(sp * d);
+                    float room = w - 12 * d, wide = paint.measureText(line);   // same 6 dp margin on both sides
+                    if (wide > room) paint.setTextSize(sp * d * room / wide);  // shrink to fit: no clipped last character
                     ty += sp * d * 1.05f;
-                    cv.drawText(blk == 0 ? "Quick brown fox 0123" : "Jumps over a lazy dog", 6 * d, ty, paint);
+                    cv.drawText(line, 6 * d, ty, paint);
                     ty += sp * d * 0.2f;
                 }
                 y += textH() * d + g;

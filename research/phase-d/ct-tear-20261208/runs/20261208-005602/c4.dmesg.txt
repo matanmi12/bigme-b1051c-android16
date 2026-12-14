@@ -1,0 +1,30 @@
+[  257.054401] (5)[549:servicemanager]servicemanager: Caller(pid=6439,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+[  257.054940] (5)[6441:binder:6439_1]binder: 6439:6441 ioctl 40046210 7ce78ae8a4 returned -22
+[  257.075436] (5)[549:servicemanager]servicemanager: Caller(pid=6439,uid=2000,sid=u:r:shell:s0) Could not find android.hardware.graphics.allocator.IAllocator/default in the VINTF manifest. No alternative instances declared in VINTF.
+[  257.076153] (6)[6439:screencap][ION]ion_dma_buf_begin_cpu_access iommu device, to cache sync
+[  257.105275] (2)[277:mddp_rx]port ccci_0_200 read data fail when md_state = 0
+[  257.118504] (1)[946:watchdogd][wdtk] kick watchdog
+[  257.294049] (7)[6443:dumpsys]binder: 6443:6443 ioctl 40046210 7fc290b044 returned -22
+[  257.297092] (6)[6439:screencap]mddpw_drv_get_mddp_feature before MD ready!
+[  257.297094] (6)[6439:screencap]mddpw_drv_get_mddp_feature before MD ready!
+[  257.297095] (6)[6439:screencap]mddpw_drv_get_mddp_feature before MD ready!
+[  257.297097] (6)[6439:screencap]mddpw_drv_get_mddp_feature before MD ready!
+[  257.333085] (7)[251:wdtk-7][wdk-c] cpu=7 o_k=7 lbit=0x80 cbit=0xff,7f,7,1,975225540,ff,0,0,0,0,[257333079997,15000000] 29
+[  257.333090] (6)[250:wdtk-6][wdk-c] cpu=6 o_k=6 lbit=0xc0 cbit=0xff,3f,7,1,975225540,ff,0,0,0,0,[257333085151,14999995] 29
+[  257.333163] (1)[245:wdtk-1][wdk-c] cpu=1 o_k=1 lbit=0xc2 cbit=0xff,3d,7,1,975225540,ff,0,0,0,0,[257333138074,14999943] 29
+[  257.333182] (2)[246:wdtk-2][wdk-c] cpu=2 o_k=2 lbit=0xc6 cbit=0xff,39,7,1,975225540,ff,0,0,0,0,[257333157228,14999924] 29
+[  257.333201] (4)[248:wdtk-4][wdk-c] cpu=4 o_k=4 lbit=0xd6 cbit=0xff,29,7,1,975225540,ff,0,0,0,0,[257333176305,14999904] 29
+[  257.333219] (0)[244:wdtk-0][wdk-c] cpu=0 o_k=0 lbit=0xd7 cbit=0xff,28,7,1,975225540,ff,0,0,0,0,[257333195613,14999885] 29
+[  257.333290] (3)[247:wdtk-3][wdk-c] cpu=3 o_k=3 lbit=0xdf cbit=0xff,20,7,1,975225540,ff,0,0,0,0,[257333265843,14999815] 29
+[  257.333329] (5)[249:wdtk-5][thread:249] 2026-12-07 23:00:52.745832 UTC;android time 2026-12-07 23:00:52.745832
+[  257.333340] (5)[249:wdtk-5][wdk-k] cpu=5 o_k=5 lbit=0xff cbit=0xff,0,7,1,975225540,ff,0,0,0,0,[257333292613,14999788] 29
+[  257.341029] (6)[6439:screencap][ION]ion_dma_buf_end_cpu_access iommu device, to cache sync
+[  257.360186] (5)[6441:binder:6439_1][ION]ion_client_destroy:hdl=00000000e815161a,buf=000000002c6def06,sz=18571264,ref=3,kmp=0
+[  257.360195] (5)[6441:binder:6439_1][ION]ion_client_destroy:client=6439,disp=6439-0,dbg=gralloc
+[  257.458704] (1)[383:kworker/1:2]ufshcd-mtk 11270000.ufshci: rr,ret 0,1310 us
+[  257.545759] (0)[382:kworker/0:2][Gsensor] sc7a20x= 330
+ sc7a20y= -45
+ sc7a20z= -989
+
+[  257.561249] (7)[6451:main]binder: 6451:6451 ioctl 40046210 7fd1274b84 returned -22
+[  257.562238] (7)[6451:main]binder: 6451:6451 ioctl 40046210 7fd1274b24 returned -22

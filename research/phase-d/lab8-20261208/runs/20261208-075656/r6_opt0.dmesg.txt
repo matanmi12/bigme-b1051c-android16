@@ -1,0 +1,20 @@
+
+[  865.781260] (3)[198:kworker/3:1][conninfra_thermal_query_cb] query thermal
+[  865.782035] (3)[198:kworker/3:1][Thermal/TZ/PMIC] [pmic_raw_to_temp] t_current=25690
+[  865.782047] (3)[198:kworker/3:1][Thermal/TZ/PMIC] [pmic_debug] Raw=700, T=25690
+[  865.782057] (3)[198:kworker/3:1][Thermal/TZ/PMIC] [mtktspmic_get_hw_temp] pre_temp1=25690
+[  865.797272] (1)[1479:conninfra_cored]Consys HW version id(0x2060002)
+[  865.797911] (1)[1479:conninfra_cored]conninfra@(consys_thermal_query_mt6877:485) [consys_thermal_query_mt6877] efuse:[0xa8000000][0x00bb00c4][0x0000b4f7][0x7b7b7f7f] thermal dump: [0x10003838][0x3c0334ff][0x38110001][0x00000000][0xffffffff][0x48040000][0x50305a00][0x00003838][0x00003838][0x00083838][0x00003838]
+[  865.797929] (1)[1479:conninfra_cored]conninfra@(calculate_thermal_temperature:418) y=[56] b=[59] constOffset=[28] [0] [0] => t=[22]
+[  865.965246] (6)[0:swapper/6]mddpw_drv_get_mddp_feature before MD ready!
+[  865.965251] (6)[0:swapper/6]mddpw_drv_get_mddp_feature before MD ready!
+[  865.965256] (6)[0:swapper/6]mddpw_drv_get_mddp_feature before MD ready!
+[  865.965259] (6)[0:swapper/6]mddpw_drv_get_mddp_feature before MD ready!
+[  865.973663] (6)[53:kworker/6:1][SYV776A] v3p3_off_work_func(377): papyrus: Operation_Mode_Control before reg_data=128
+[  865.974414] (6)[53:kworker/6:1][SYV776A] v3p3_off_work_func(385): papyrus: Operation_Mode_Control after reg_data=0
+[  865.974419] (6)[53:kworker/6:1][SYV776A] v3p3_off_work_func(404): __pm_relax(sess->syv776a_poweroff_lock)
+[  866.166893] (7)[323:kworker/7:2]ufshcd-mtk 11270000.ufshci: rr,ret 0,1159 us
+[  866.277482] (7)[10316:main]binder: 10316:10316 ioctl 40046210 7fef521494 returned -22
+[  866.278456] (7)[10316:main]binder: 10316:10316 ioctl 40046210 7fef521434 returned -22
+[  866.350372] (6)[10327:main]binder: 10327:10327 ioctl 40046210 7fecb2f984 returned -22
+[  866.351167] (6)[10327:main]binder: 10327:10327 ioctl 40046210 7fecb2f924 returned -22

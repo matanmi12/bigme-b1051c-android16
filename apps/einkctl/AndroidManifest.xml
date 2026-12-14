@@ -53,6 +53,10 @@
         <activity android:name=".ProfileActivity" android:exported="false"
             android:configChanges="orientation|screenSize|density|keyboardHidden" />
 
+        <!-- light / color preset manager and editor, opened from the Light and Color tabs (extra kind) -->
+        <activity android:name=".PresetsActivity" android:exported="false"
+            android:configChanges="orientation|screenSize|density|keyboardHidden" />
+
         <service android:name=".KeeperService" android:exported="false"
             android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
@@ -151,6 +155,16 @@
             <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
         </service>
         <service android:name=".TileScrollClean" android:label="@string/tile_scrollclean" android:icon="@drawable/ic_tile_scrollclean"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+        <service android:name=".TileSmoothScroll" android:label="@string/tile_smooth" android:icon="@drawable/ic_tile_smooth"
+            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true">
+            <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
+            <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />
+        </service>
+        <service android:name=".TileGpu" android:label="@string/tile_gpu" android:icon="@drawable/ic_tile_gpu"
             android:permission="android.permission.BIND_QUICK_SETTINGS_TILE" android:exported="true">
             <intent-filter><action android:name="android.service.quicksettings.action.QS_TILE" /></intent-filter>
             <meta-data android:name="android.service.quicksettings.TOGGLEABLE_TILE" android:value="true" />

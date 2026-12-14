@@ -1,0 +1,3 @@
+  * ServiceRecord{327cd2b u0 org.b1051c.einkctl/.KeeperService c:org.b1051c.einkctl}
+    intent={cmp=org.b1051c.einkctl/.KeeperService}
+    infoAllowStartForeground=[callingPackage: org.b1051c.einkctl; callingUid: 10180; uidState: BFGS; uidBFSL: [BFSL]; intent: Intent { xflg=0x4 cmp=org.b1051c.einkctl/.KeeperService }; code:ACTIVITY_STARTER; tempAllowListReason:<231fb84 android.intent.action.BOOT_COMPLETED/u0,reasonCode:BOOT_COMPLETED,duration:20000,callingUid:1000>; allowWiu:52; targetSdkVersion:35; callerTargetSdkVersion:35; startForegroundCount:0; bindFromPackage:null: isBindService:false]

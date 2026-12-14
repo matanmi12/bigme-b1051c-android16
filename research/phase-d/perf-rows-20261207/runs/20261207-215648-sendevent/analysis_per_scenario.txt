@@ -1,0 +1,86 @@
+dropped: {'after-gap': 48, 'full pass': 24, 'gc16/full mode': 7}
+
+a1_long_drag mode=0xb2 threads=4 text=0  y=color_us  n=86  rows min/med/max=0/598/605
+  OLS: y = 9574 + 27.69 * rows   R^2=0.048   (a = fixed cost us, b = us per changed row)
+  mean per commit (thread-summed us): ts_scan=24831 ts_conv=25885 ts_cpy=2592 | mean color(wall)=25755 commit=45507 ioctl=10787
+  ioctl us p10/p50/p90/max = 7347/9787/15079/28837   color p50/p90 = 22367/43869   commit p50/p90 = 43527/62858
+  rows    0-50    n=1    median=15376us
+  rows   50-150   n=1    median=8720us
+  rows  300-600   n=83   median=22367us
+  rows  600-1000  n=1    median=43869us
+
+a2_long_drag mode=0xb2 threads=4 text=0  y=color_us  n=88  rows min/med/max=598/598/598
+  OLS: y = 26828 + 0.00 * rows   R^2=0.000   (a = fixed cost us, b = us per changed row)
+  mean per commit (thread-summed us): ts_scan=26019 ts_conv=26933 ts_cpy=2659 | mean color(wall)=26828 commit=48011 ioctl=11324
+  ioctl us p10/p50/p90/max = 7816/10212/13292/34842   color p50/p90 = 24278/42253   commit p50/p90 = 45962/65462
+  rows  300-600   n=88   median=23690us
+
+a3_long_drag mode=0xb2 threads=4 text=0  y=color_us  n=95  rows min/med/max=0/598/598
+  OLS: y = 12441 + 23.53 * rows   R^2=0.034   (a = fixed cost us, b = us per changed row)
+  mean per commit (thread-summed us): ts_scan=25785 ts_conv=27783 ts_cpy=2191 | mean color(wall)=26364 commit=47334 ioctl=11476
+  ioctl us p10/p50/p90/max = 8372/10815/14162/30933   color p50/p90 = 24318/39274   commit p50/p90 = 45808/60841
+  rows    0-50    n=1    median=12441us
+  rows  300-600   n=94   median=24484us
+
+b1_short_drag mode=0xb2 threads=4 text=0  y=color_us  n=72  rows min/med/max=27/598/598
+  OLS: y = 6734 + 31.97 * rows   R^2=0.055   (a = fixed cost us, b = us per changed row)
+  mean per commit (thread-summed us): ts_scan=24780 ts_conv=25313 ts_cpy=2605 | mean color(wall)=25596 commit=46778 ioctl=10982
+  ioctl us p10/p50/p90/max = 8083/10002/13601/31924   color p50/p90 = 22579/41587   commit p50/p90 = 45854/60804
+  rows    0-50    n=1    median=7597us
+  rows  300-600   n=71   median=22579us
+
+b2_short_drag mode=0xb2 threads=4 text=0  y=color_us  n=69  rows min/med/max=0/598/598
+  OLS: y = 12114 + 22.86 * rows   R^2=0.145   (a = fixed cost us, b = us per changed row)
+  mean per commit (thread-summed us): ts_scan=23418 ts_conv=24051 ts_cpy=2362 | mean color(wall)=24991 commit=45948 ioctl=11429
+  ioctl us p10/p50/p90/max = 7995/10125/15544/27674   color p50/p90 = 23407/38428   commit p50/p90 = 44924/61490
+  rows    0-50    n=4    median=12626us
+  rows  300-600   n=65   median=23965us
+
+b3_short_drag mode=0xb2 threads=4 text=0  y=color_us  n=34  rows min/med/max=581/598/598
+  OLS: y = 147926 + -193.82 * rows   R^2=0.007   (a = fixed cost us, b = us per changed row)
+  mean per commit (thread-summed us): ts_scan=27346 ts_conv=34860 ts_cpy=7986 | mean color(wall)=32119 commit=52203 ioctl=10839
+  ioctl us p10/p50/p90/max = 7552/10245/14406/15187   color p50/p90 = 32201/39789   commit p50/p90 = 53445/62579
+  rows  300-600   n=34   median=32063us
+
+b3_short_drag mode=0xb4 threads=4 text=0  y=color_us  n=6  rows min/med/max=0/0/1860
+  OLS: y = 16913 + 48.70 * rows   R^2=0.985   (a = fixed cost us, b = us per changed row)
+  mean per commit (thread-summed us): ts_scan=25623 ts_conv=7922 ts_cpy=0 | mean color(wall)=33090 commit=74887 ioctl=33230
+  ioctl us p10/p50/p90/max = 21564/37407/45953/45953   color p50/p90 = 20609/107698   commit p50/p90 = 66123/134997
+  rows    0-50    n=4    median=17465us
+  rows   50-150   n=1    median=20609us
+  rows 1500-max   n=1    median=107698us
+
+c1_typing_fast mode=0x10 threads=4 text=0  y=color_us  n=2  rows min/med/max=169/202/236
+  OLS: y = 9698 + 0.00 * rows   R^2=0.000   (a = fixed cost us, b = us per changed row)
+  mean per commit (thread-summed us): ts_scan=17436 ts_conv=5222 ts_cpy=1069 | mean color(wall)=9698 commit=21418 ioctl=11387
+  ioctl us p10/p50/p90/max = 11332/11442/11442/11442   color p50/p90 = 10896/10896   commit p50/p90 = 22730/22730
+  rows  150-300   n=2    median=9698us
+
+c1_typing_fast mode=0xb2 threads=4 text=0  y=color_us  n=55  rows min/med/max=0/128/973
+  OLS: y = 13992 + 15.08 * rows   R^2=0.107   (a = fixed cost us, b = us per changed row)
+  mean per commit (thread-summed us): ts_scan=26289 ts_conv=7789 ts_cpy=1904 | mean color(wall)=16335 commit=35862 ioctl=12117
+  ioctl us p10/p50/p90/max = 8151/11151/17207/22076   color p50/p90 = 15300/26686   commit p50/p90 = 33614/52077
+  rows    0-50    n=1    median=15467us
+  rows   50-150   n=52   median=14992us
+  rows  600-1000  n=2    median=28172us
+
+c2_typing_slow mode=0x10 threads=4 text=0  y=color_us  n=1  rows min/med/max=0/0/0
+  OLS: y = 9890 + 0.00 * rows   R^2=0.000   (a = fixed cost us, b = us per changed row)
+  mean per commit (thread-summed us): ts_scan=34555 ts_conv=0 ts_cpy=944 | mean color(wall)=9890 commit=31003 ioctl=12990
+  ioctl us p10/p50/p90/max = 12990/12990/12990/12990   color p50/p90 = 9890/9890   commit p50/p90 = 31003/31003
+  rows    0-50    n=1    median=9890us
+
+c2_typing_slow mode=0xb2 threads=4 text=0  y=color_us  n=31  rows min/med/max=0/128/128
+  OLS: y = 12274 + -33.75 * rows   R^2=0.508   (a = fixed cost us, b = us per changed row)
+  mean per commit (thread-summed us): ts_scan=22281 ts_conv=2095 ts_cpy=1276 | mean color(wall)=9487 commit=27339 ioctl=10894
+  ioctl us p10/p50/p90/max = 6862/7506/18706/19181   color p50/p90 = 8867/15530   commit p50/p90 = 22007/46810
+  rows    0-50    n=11   median=10774us
+  rows   50-150   n=20   median=8016us
+
+e1_shade mode=0xb2 threads=4 text=0  y=color_us  n=53  rows min/med/max=0/1569/1860
+  OLS: y = 13813 + 6.35 * rows   R^2=0.257   (a = fixed cost us, b = us per changed row)
+  mean per commit (thread-summed us): ts_scan=22699 ts_conv=34031 ts_cpy=8256 | mean color(wall)=21238 commit=33416 ioctl=11366
+  ioctl us p10/p50/p90/max = 7585/10011/18529/19090   color p50/p90 = 18480/38552   commit p50/p90 = 31176/49517
+  rows    0-50    n=14   median=13430us
+  rows 1000-1500  n=4    median=24889us
+  rows 1500-max   n=35   median=18996us

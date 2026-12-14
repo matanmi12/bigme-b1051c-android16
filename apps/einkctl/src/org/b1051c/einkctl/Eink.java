@@ -132,7 +132,7 @@ final class Eink {
         SharedPreferences p = prefs(c);
         SharedPreferences.Editor e = p.edit().putBoolean("light_on", cold + warm > 0);
         if (cold + warm > 0) {
-            e.putBoolean("link_brightness", false).putInt("light_preset", LIGHT_CUSTOM);   // a slider moved: Custom
+            e.putBoolean("link_brightness", false).putString(Presets.SEL_LIGHT, Presets.CUSTOM);   // a slider moved: Manual
             e.putInt("cold", clamp(cold, 0, FL_MAX)).putInt("warm", clamp(warm, 0, FL_MAX));
         }
         e.apply();
@@ -153,19 +153,19 @@ final class Eink {
     //   Night   ~3.8 lux 80 % warm (evening reading in a lit room)
     //   Bed     ~0.8 lux amber only (dark room)
     //   Color   ~41 lux 54 % warm (most neutral grays + skin near its hue, light-mix test 22.10; calibration target)
-    // Custom = the sliders (moving one, in the app, in the shade or from KOReader, switches to it).
-    static final String[] LIGHT_NAMES = {"Morning", "Night", "Bed", "Color", "Custom"};
+    // Manual (id "custom") = the sliders (moving one, in the app, in the shade or from KOReader, switches to it).
+    static final String[] LIGHT_NAMES = {"Morning", "Night", "Bed", "Color", "Manual"};
     /** {cold, warm}, raw 0..FL_MAX; Custom (-1) keeps the sliders. */
     static final int[][] LIGHT_PRESETS = {{212, 175}, {87, 134}, {0, 90}, {196, 202}, {-1, -1}};
     static final int LIGHT_CUSTOM = 4;
 
-    static int lightPreset(Context c) { return clamp(prefs(c).getInt("light_preset", LIGHT_CUSTOM), 0, LIGHT_CUSTOM); }
-
-    /** Select a light preset: switches the light on at its values (the QS sliders follow), or keeps the sliders. */
-    static void selectLight(Context c, int idx) {
-        idx = clamp(idx, 0, LIGHT_CUSTOM);
-        SharedPreferences.Editor e = prefs(c).edit().putInt("light_preset", idx);
-        int[] v = LIGHT_PRESETS[idx];
+    /** Select a light preset by id (0.16.5: ids, values = factory + the user's edits): switches the light on at its
+     *  values (the QS sliders follow), or keeps the sliders (the Manual slot). An unknown id selects the Manual slot. */
+    static void selectLight(Context c, String id) {
+        Presets.Profile pr = Presets.find(c, Presets.LIGHT, id);
+        if (pr == null) pr = Presets.find(c, Presets.LIGHT, Presets.CUSTOM);
+        SharedPreferences.Editor e = prefs(c).edit().putString(Presets.SEL_LIGHT, pr.id);
+        int[] v = pr.v;
         if (v[0] >= 0) e.putBoolean("light_on", true).putBoolean("link_brightness", false).putInt("cold", v[0]).putInt("warm", v[1]);
         e.apply();
         applyFrontlight(c);
@@ -196,12 +196,6 @@ final class Eink {
     static final String[] MODE_TITLES = {"Auto", "HD 256", "Fast", "Extreme", "Regal", "A2", "Pen"};
     static final String[] MODE_SUBS = {"Chosen per content", "Best quality", "Some ghosting", "More ghosting", "GU16",
             "Black and white", "Ink layer"};
-
-    /** Light preset subtitle: its cold / warm values, or "Your own mix" for Custom. */
-    static String lightSub(int idx) {
-        int[] v = LIGHT_PRESETS[idx];
-        return v[0] >= 0 ? "cold " + v[0] + " · warm " + v[1] : "Your own mix";
-    }
 
     static int normMode(int m) {   // app <= 0.5 stored -1 for Auto
         if (m == -1) return 0;
@@ -250,7 +244,7 @@ final class Eink {
     }
 
     // ---- colour profiles (stock Eink Center presets; rendered by the HWC shim's port of Bigme's shader) --
-    static final String[] PROFILE_NAMES = {"Default", "Magazine", "Comic", "Video", "Custom"};
+    static final String[] PROFILE_NAMES = {"Default", "Magazine", "Comic", "Video", "Manual"};
     /** The shim's OKLCh chroma stage (vendor.debug.hwc.shim.ok_sat) when a preset does not set its own: the owner's
      *  pick from the colour A/B of 2026-10-22 (research/phase-d/color-baseline-2026-10-22/round2/RESULTS.md). */
     static final int OK_SAT = 60;
@@ -287,8 +281,7 @@ final class Eink {
     /** One-line description of a built-in preset, from PRESETS (stock sys.maga_* / sys.comic_* / sys.video_*): the sliders
      *  it sets when any is non-zero; else the refresh mode it suggests ("Extreme refresh"); else "No enhancement" (all
      *  color values 0, color mode 0, no refresh change = stock Default). Custom has no values of its own. */
-    static String presetSub(int idx) {
-        int[] v = PRESETS[idx];
+    static String presetSub(int[] v) {
         if (v[1] < 0) return "Your sliders";
         StringBuilder sb = new StringBuilder();
         if (v[1] != 0) sb.append("vivid ").append(v[1]);
@@ -304,10 +297,12 @@ final class Eink {
         return "vivid " + vivid + " · contrast " + contrast + (cbright != 0 ? " · bright " + cbright : "");
     }
 
-    /** Select a profile: stores its values (Custom keeps the sliders) and applies everything. */
-    static void selectProfile(Context c, int idx) {
-        SharedPreferences.Editor e = prefs(c).edit().putInt("profile", idx);
-        int[] v = PRESETS[idx];
+    /** Select a color preset by id: stores its values (the Manual slot keeps the sliders) and applies everything. */
+    static void selectProfile(Context c, String id) {
+        Presets.Profile pr = Presets.find(c, Presets.COLOR, id);
+        if (pr == null) pr = Presets.find(c, Presets.COLOR, Presets.IDS[Presets.COLOR][0]);
+        SharedPreferences.Editor e = prefs(c).edit().putString(Presets.SEL_COLOR, pr.id);
+        int[] v = pr.v;
         if (v[0] != UNSET) e.putInt("mode", v[0]);
         if (v[5] >= 0) e.putBoolean("auto_clean", v[5] == 1);
         if (v[6] >= 0) e.putBoolean("anti_flicker", v[6] == 1);
@@ -364,12 +359,65 @@ final class Eink {
             Root.async("setprop " + TileScrollClean.PROP + " " + TileScrollClean.value(c));
     }
 
+    /**
+     * Blend is always on: pixel_interp 2 (tetrahedral color in the settled pass only), written at every boot / app start.
+     * No switch and no pref; an old stored "pixel_interp" pref is ignored.
+     */
+    static void applyPixelInterp(Context c) {
+        Root.async("setprop vendor.debug.hwc.shim.pixel_interp 2");
+    }
+
+    /** Smooth scroll tile / chip: scroll_wait_ms 0 (no vendor wait while scrolling) / -1 (stock). Always applied, default on. */
+    static void applySmoothScroll(Context c) {
+        Root.async("setprop " + TileSmoothScroll.PROP + " " + (TileSmoothScroll.on(c) ? 0 : -1));
+    }
+
+    /**
+     * GPU rendering tile / chip. ON: the variant props first, then gpu 2 last (the variant must be set before gpu becomes 2),
+     * then the einkd GPU clock boost. OFF: gpu 0 first, then boost -1 (the shim leaves GPU mode at its next frame).
+     * Runtime props are lost at reboot, so applyAll calls this at every keeper start; there is no cached-value shortcut.
+     * The ON write waits (up to 15 s, the queue is one worker) for sys.boot_completed, so gpu 2 is never set from an
+     * early-boot path; if boot has not completed by then, nothing is written and the next keeper start retries.
+     * Crash guard: einkd sets persist.b1051c.gpu_block 1 (and gpu 0) when the composer restarts while GPU mode is on.
+     * The boot / applyAll path (user false) writes nothing GPU-related while the block is set (it only keeps gpu 0 and
+     * no boost); a user toggle (user true) clears the block first, ON or OFF.
+     * Capability: without vendor.debug.b1051c.gpu_cap 1 (the module publishes it at boot, 0.1.66+) nothing above is written
+     * (checked in the root shell, so there is no race with an app-side read); the boost is only forced to -1.
+     */
+    static void applyGpu(Context c) { applyGpu(c, false); }
+
+    static void applyGpu(Context c, boolean user) {
+        String cmd;
+        // No capability flag (module older than 0.1.66): no gpu prop is written; only a boost left over in the persist prop is cleared.
+        String noCap = "[ \"$(getprop " + TileGpu.CAP_PROP + ")\" = 1 ] || { [ \"$(getprop " + TileGpu.BOOST_PROP + ")\" = "
+                + TileGpu.BOOST_OFF + " ] || setprop " + TileGpu.BOOST_PROP + " " + TileGpu.BOOST_OFF + "; exit 0; }; ";
+        if (TileGpu.on(c)) {
+            cmd = noCap + (user ? "setprop " + TileGpu.BLOCK_PROP + " 0; "
+                    : "[ \"$(getprop " + TileGpu.BLOCK_PROP + ")\" = 1 ] && { setprop " + TileGpu.PROP + " 0; setprop "
+                    + TileGpu.BOOST_PROP + " " + TileGpu.BOOST_OFF + "; exit 0; }; ")
+                + "n=0; while [ \"$(getprop sys.boot_completed)\" != 1 ] && [ $n -lt 30 ]; do sleep 0.5; n=$((n+1)); done; "
+                + "[ \"$(getprop sys.boot_completed)\" = 1 ] || exit 0; "
+                + "setprop vendor.debug.hwc.shim.gpu_modes 1; setprop vendor.debug.hwc.shim.gpu_post 2; "
+                + "setprop vendor.debug.hwc.shim.gpu_var 2; setprop vendor.debug.hwc.shim.gpu_verify 8; "
+                + "setprop vendor.debug.hwc.shim.gpu_snap 0; setprop " + TileGpu.PROP + " 2; "
+                + "setprop " + TileGpu.BOOST_PROP + " " + TileGpu.BOOST_ON;
+        } else {
+            cmd = noCap + "setprop " + TileGpu.PROP + " 0; setprop " + TileGpu.BOOST_PROP + " " + TileGpu.BOOST_OFF
+                    + "; setprop " + TileGpu.BLOCK_PROP + " 0";
+        }
+        Root.async(cmd);
+    }
+
     static void applyAll(Context c) {
+        Profiles.invalidateScroll();   // boot / app start: rewrite the scroll props even if the cached value matches
         Root.async("setprop vendor.xrz.force_global_refresh_mode -1; setprop persist.b1051c.pen_palm "
                 + (prefs(c).getBoolean("pen_palm", true) ? 1 : 0));
         applySystemModes(c);
         applyTurbo(c);
         applyScrollClean(c);
+        applyPixelInterp(c);
+        applySmoothScroll(c);
+        applyGpu(c);
         applyRefreshMode(c);
         applyImage(c);
         applyFrontlight(c);

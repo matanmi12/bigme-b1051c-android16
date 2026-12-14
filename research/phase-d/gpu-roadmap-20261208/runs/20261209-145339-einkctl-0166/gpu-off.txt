@@ -1,0 +1,5 @@
+tap OFF at 14:58:23.809839000
+--- off+1 14:58:25
+gpu=0 gpu_var=2 gpu_post=2 gpu_modes=1 gpu_verify=8 gpu_snap=0 boost=-1 clk=37 comp=1389
+--- off+after-updates 14:58:30
+gpu=0 gpu_var=2 gpu_post=2 gpu_modes=1 gpu_verify=8 gpu_snap=0 boost=-1 clk=37 comp=1389

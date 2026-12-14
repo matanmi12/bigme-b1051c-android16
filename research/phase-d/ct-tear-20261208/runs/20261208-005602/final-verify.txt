@@ -1,0 +1,6 @@
+version=0.1.62
+versionCode=63
+updateJson=https://raw.githubusercontent.com/matanmi12/bigme-b1051c-android16/main/rom/updates/b1051c-eink-compat.json
+4c853a1379c7b1e0af6863b4eac2563deb844d913da40fc5cd65877c20b92c81  /vendor/lib64/hw/hwcomposer.mtk_common.so
+4c853a1379c7b1e0af6863b4eac2563deb844d913da40fc5cd65877c20b92c81  /data/adb/modules/b1051c-eink-compat/system/vendor/lib64/hw/hwcomposer.mtk
+pid 1384 sf 2002 VmRSS: 97876 kB fds 147

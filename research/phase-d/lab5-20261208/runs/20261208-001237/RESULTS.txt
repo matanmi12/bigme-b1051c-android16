@@ -1,0 +1,8 @@
+lab5 20261208 run summary. Per-run: *.summary (Part A), b*.log/.gpulines/.gf (Part B), probe.txt, rss-fd-series.txt, final-props.txt, final.png.
+Part A (scroll_wait_ms -> median gap / commits per s / color ms / ioctl ms / composer cores / SF cores):
+ -1 (ctl1): 165 ms, 5.8/s, 21.3, 10.6, 0.92, 0.96 ; ctl2: 162 ms, 6.0/s
+ 80: 125, 7.8, 23.7, 10.4, 0.99, 0.91
+ 40: 81, 11.8, 20.2, 10.4, 1.20, 0.88
+ 20: 59, 16.3, 18.7, 10.2, 1.39, 0.84
+ 0: 36, 26.0, 17.5, 9.9, 1.87, 0.83
+See Part B numbers in the final report.

@@ -67,6 +67,9 @@ adb shell "su -c 'cd /data/local/tmp; md5sum post-fs-data.sh module.prop hwc-016
 (The two scripts land in /data/local/tmp as shell-owned files named like the module files; they are copied below, not moved.)
 
 ## 5. [WRITES] Install in place (no reboot yet)
+
+> **SUPERSEDED 2026-12-06:** do not swap the shim in place (breaks panel GC16 refresh until reboot). Install via `magisk --install-module <zip>` + reboot.
+
 Scripts first, then the shim with the composer stopped (recipe from MODULE-0.1.59.md / bigme-fps-budget):
 ```
 adb shell "su -c 'M=/data/adb/modules/b1051c-eink-compat; cat /data/local/tmp/post-fs-data.sh > \$M/post-fs-data.sh; cat /data/local/tmp/module.prop > \$M/module.prop; md5sum \$M/post-fs-data.sh \$M/module.prop'"
@@ -126,6 +129,9 @@ Owner glance: one look at the baseline color card (as in the 2026-11-28 tests) i
 
 ## 10. Rollback (each line **[WRITES]**)
 Fast, files only (the tablet is up; this is the 0.1.59 state; `lut_install` is gone from post-fs-data so the dormant LUT files do nothing):
+
+> **SUPERSEDED 2026-12-06:** do not swap the shim in place (breaks panel GC16 refresh until reboot). Install via `magisk --install-module <zip>` + reboot.
+
 ```
 adb shell "su -c 'M=/data/adb/modules/b1051c-eink-compat; cat /data/local/tmp/post-fs-data.sh.0159.bak > \$M/post-fs-data.sh; cat /data/local/tmp/module.prop.0159.bak > \$M/module.prop; setprop ctl.stop vendor.hwcomposer-2-3; cat /data/local/tmp/hwc-0159.so.0159.bak > \$M/system/vendor/lib64/hw/hwcomposer.mtk_common.so; setprop ctl.start vendor.hwcomposer-2-3; sleep 2; setprop ctl.restart surfaceflinger; md5sum \$M/post-fs-data.sh \$M/module.prop \$M/system/vendor/lib64/hw/hwcomposer.mtk_common.so'"
 #   2742e404dfcf2bbab09f93dc49ff4887 / 63ca9873503527358522aaaf2547ebaf / 05c7a0b143791b8afaf4dee3d73101a2

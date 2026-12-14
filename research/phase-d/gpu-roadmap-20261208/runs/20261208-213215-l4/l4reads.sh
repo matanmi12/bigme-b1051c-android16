@@ -1,0 +1,4 @@
+#!/system/bin/sh
+for d in /sys/kernel/ged/hal/ /sys/module/ged/parameters/ /sys/kernel/ged/ /proc/gpufreqv2/ /proc/gpufreq/; do echo "== ls -l $d"; ls -l $d 2>&1; done
+for f in /sys/kernel/ged/hal/custom_boost_gpu_freq /sys/kernel/ged/hal/custom_upbound_gpu_freq /sys/kernel/ged/hal/gpu_boost_level /sys/module/ged/parameters/gpu_cust_boost_freq /sys/module/ged/parameters/gpu_cust_upbound_freq /sys/module/ged/parameters/gpu_dvfs_enable /sys/kernel/ged/hal/current_freqency /sys/kernel/ged/hal/gpu_utilization /proc/gpufreqv2/gpu_working_opp_table /proc/gpufreqv2/gpu_signed_opp_table /proc/gpufreqv2/gpufreq_status /proc/gpufreqv2/fix_target_opp_index /proc/gpufreqv2/fix_custom_freq_volt /proc/gpufreq/gpufreq_opp_dump /proc/gpufreq/gpufreq_opp_freq /proc/gpufreq/gpufreq_var_dump; do echo "== cat $f"; ls -l $f 2>&1; cat $f 2>&1 | head -60; done
+echo "== avc"; dmesg | grep -i avc | tail -10

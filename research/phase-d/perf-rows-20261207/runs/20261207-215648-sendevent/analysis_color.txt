@@ -1,0 +1,10 @@
+dropped: {'after-gap': 638, 'gc16/full mode': 1}
+
+c1_typing_fast mode=0x10 threads=4 text=0  y=color_us  n=1  rows min/med/max=169/169/169
+  OLS: y = 10896 + 0.00 * rows   R^2=0.000   (a = fixed cost us, b = us per changed row)
+  rows   50-200   n=1    median=10896us
+
+e1_shade mode=0xb2 threads=4 text=0  y=color_us  n=31  rows min/med/max=0/1570/1860
+  OLS: y = 11949 + 7.96 * rows   R^2=0.198   (a = fixed cost us, b = us per changed row)
+  rows    0-50    n=4    median=11032us
+  rows 1000-2000  n=27   median=19321us

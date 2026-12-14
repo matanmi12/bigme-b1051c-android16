@@ -1,0 +1,75 @@
+== props
+[persist.b1051c.gpu_block]: [1]
+[persist.b1051c.gpu_boost]: [-1]
+[persist.b1051c.pen_palm]: [1]
+[vendor.debug.b1051c.scroll_finger]: [178]
+[vendor.debug.b1051c.scroll_pen]: [178]
+[vendor.debug.hwc.shim.boot_damage]: [0]
+[vendor.debug.hwc.shim.color_threads]: [4]
+[vendor.debug.hwc.shim.commit_use_ct]: [1]
+[vendor.debug.hwc.shim.con_b6]: [1]
+[vendor.debug.hwc.shim.ct_snap]: [1]
+[vendor.debug.hwc.shim.gamut]: [1]
+[vendor.debug.hwc.shim.gc16_prep]: [1]
+[vendor.debug.hwc.shim.gc16_req]: [2434557]
+[vendor.debug.hwc.shim.gpu]: [0]
+[vendor.debug.hwc.shim.gpu_modes]: []
+[vendor.debug.hwc.shim.gpu_post]: []
+[vendor.debug.hwc.shim.gpu_snap]: []
+[vendor.debug.hwc.shim.gpu_var]: []
+[vendor.debug.hwc.shim.gpu_verify]: []
+[vendor.debug.hwc.shim.ime_clean_ms]: [1500]
+[vendor.debug.hwc.shim.ime_mode]: [178]
+[vendor.debug.hwc.shim.ime_rect]: [0]
+[vendor.debug.hwc.shim.ime_swipe_mode]: [16]
+[vendor.debug.hwc.shim.ink]: [0]
+[vendor.debug.hwc.shim.level_black]: [0]
+[vendor.debug.hwc.shim.log]: [1]
+[vendor.debug.hwc.shim.lut_interp]: [1]
+[vendor.debug.hwc.shim.nav_mode]: [178]
+[vendor.debug.hwc.shim.ok_sat]: [0]
+[vendor.debug.hwc.shim.pixel_interp]: [2]
+[vendor.debug.hwc.shim.scroll]: [178]
+[vendor.debug.hwc.shim.scroll_clean]: [1]
+[vendor.debug.hwc.shim.scroll_wait_ms]: [0]
+[vendor.debug.hwc.shim.smooth]: [2]
+[vendor.debug.hwc.shim.standby]: [4]
+[vendor.debug.hwc.shim.standby_dither]: [0]
+[vendor.debug.hwc.shim.text]: [0]
+[vendor.debug.hwc.shim.video_mode]: [179]
+[vendor.debug.hwc.shim.vivid_fast]: [1]
+== battery
+Current Battery Service state:
+  AC powered: false
+  USB powered: false
+  Wireless powered: false
+  Dock powered: false
+  Max charging current: 0
+ Time when the latest updated value of the Max charging current was sent via battery changed broadcast: +16s655ms
+  Max charging voltage: 0
+  Charge counter: 2003280
+  status: 3
+  health: 2
+  present: true
+  level: 68
+  scale: 100
+  voltage: 4003
+ Time when the latest updated value of the voltage was sent via battery changed broadcast: +1h14m56s523ms
+ The last voltage value sent via the battery changed broadcast: 4003
+  temperature: 214
+  technology: Li-ion
+  Charging state: 0
+  Charging policy: 0
+  Capacity level: 3
+capacity 68
+status Discharging
+current_now -346000
+current_avg -252600
+voltage_now 4003000
+charge_counter 2003280
+charge_full 2946000
+temp 214
+== clock node=37 pids composer=1390 einkd=3239 sf=2001 system_server=1860
+== uname
+Linux localhost 4.19.191 #1 SMP PREEMPT Wed Mar 18 20:50:16 CST 2026 aarch64 Toybox
+google/treble_arm64_bvS/tdgsi_arm64_ab:16/BP2A.250605.031.A3/250617:userdebug/test-keys

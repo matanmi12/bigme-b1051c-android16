@@ -1,0 +1,27 @@
+dropped: {'after-gap': 48, 'full pass': 24, 'gc16/full mode': 7}
+
+ALL mode=0x10 threads=4 text=0  y=color_us  n=3  rows min/med/max=0/169/236
+  OLS: y = 10247 + -3.59 * rows   R^2=0.132   (a = fixed cost us, b = us per changed row)
+  mean per commit (thread-summed us): ts_scan=23142 ts_conv=3482 ts_cpy=1027 | mean color(wall)=9762 commit=24613 ioctl=11921
+  ioctl us p10/p50/p90/max = 11332/11442/12990/12990   color p50/p90 = 9890/10896   commit p50/p90 = 22730/31003
+  rows    0-50    n=1    median=9890us
+  rows  150-300   n=2    median=9698us
+
+ALL mode=0xb2 threads=4 text=0  y=color_us  n=583  rows min/med/max=0/598/1860
+  OLS: y = 19138 + 8.69 * rows   R^2=0.089   (a = fixed cost us, b = us per changed row)
+  mean per commit (thread-summed us): ts_scan=24947 ts_conv=24356 ts_cpy=3206 | mean color(wall)=24113 commit=43807 ioctl=11267
+  ioctl us p10/p50/p90/max = 7674/10115/15660/34842   color p50/p90 = 21916/39350   commit p50/p90 = 43103/60641
+  rows    0-50    n=33   median=12939us
+  rows   50-150   n=73   median=11249us
+  rows  300-600   n=435  median=24198us
+  rows  600-1000  n=3    median=34978us
+  rows 1000-1500  n=4    median=24889us
+  rows 1500-max   n=35   median=18996us
+
+ALL mode=0xb4 threads=4 text=0  y=color_us  n=6  rows min/med/max=0/0/1860
+  OLS: y = 16913 + 48.70 * rows   R^2=0.985   (a = fixed cost us, b = us per changed row)
+  mean per commit (thread-summed us): ts_scan=25623 ts_conv=7922 ts_cpy=0 | mean color(wall)=33090 commit=74887 ioctl=33230
+  ioctl us p10/p50/p90/max = 21564/37407/45953/45953   color p50/p90 = 20609/107698   commit p50/p90 = 66123/134997
+  rows    0-50    n=4    median=17465us
+  rows   50-150   n=1    median=20609us
+  rows 1500-max   n=1    median=107698us

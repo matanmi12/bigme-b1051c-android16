@@ -1,0 +1,11 @@
+shim_gpu=0
+shim_gpu_modes=
+shim_gpu_post=
+shim_gpu_var=
+shim_gpu_verify=
+shim_gpu_snap=
+p_boost=-1
+p_block=1
+s_timeout=600000
+s_bmode=0
+s_bright=103

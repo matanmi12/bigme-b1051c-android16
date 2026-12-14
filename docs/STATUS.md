@@ -1,9 +1,31 @@
-# Project status — Bigme B1051C Pro → Android 16 (updated 2026-12-06)
+# Project status — Bigme B1051C Pro → Android 16 (updated 2026-12-14)
 
 Plan: `~/.claude/plans/pasted-content-id-25ff-bigme-mellow-sutton.md` (approved; **Revision 2** at its top).
 Phase C procedure: `docs/PHASE-C-RUNBOOK.md`. Key evidence: `research/hidden-verity-warning-2026-10-17.md`,
 `research/codex-recovery-2026-10-17/RECOVERY.md`. Day-by-day log: `research/phase-c/settings-changes.log`.
 Feature plan: `docs/ROADMAP.md` (waves 0–8 → soak → Phase E ROM); owner test log: `docs/FEATURE-TESTS.md`.
+
+## 2026-12-07 → 12-14 — eink-compat 0.1.66 (GPU switch, finger/pen scroll modes) + einkctl 0.16.11: BUILT, LIVE on the tablet as rc4, NOT PUBLISHED
+
+- **Public today (unchanged since 6.12):** tag `v1.1-20261206`, eink-compat 0.1.60, einkctl 0.16.0. 0.1.61–0.1.65 were never published; 0.1.66 includes them all.
+- **Tablet now:** module 0.1.66-rc4 (vc 70) + einkctl 0.16.11 (vc 90), GPU on at 683 MHz boost. Installed 13.12 (run dirs `research/phase-d/gpu-roadmap-20261208/runs/20261213-155602-rc3-install/`, `…/20261213-164416-rc4-install/`). einkctl prefs backups: `/data/adb/b1051c/backup-einkctl-20261209-1442/`, `backups/einkctl-prefs-20261209-1442/`.
+- **Release candidates (host, sha prefixes):** `work/module/b1051c-eink-compat-v0.1.66.zip` (635d11c0…, vc 71 = rc4 + module.prop with updateJson/changelog), `work/app/einkctl-0.16.11.apk` (838e9d9c…). Drafts: `work/rom/updates/b1051c-eink-compat.{json,md}.proposed` (zipUrl `TAG-TBD`), `work/rom/payload.json.proposed` (module 0.1.66, einkctl 0.16.11; only needed for a ROM rebuild).
+- **What 0.1.62–0.1.66 bring:** vendor 120 ms scroll wait removed (`scroll_wait_ms 0`, ~25–30 upd/s instead of 6); tear fix `ct_snap`; faster color pass (~10 ms instead of 18); mask dither `smooth 2` default; blue-cusp fix `gamut_scan`; optional GPU color pass (`gpu_cap 1` capability prop; einkd raises the GPU clock only around input, `persist.b1051c.gpu_boost` 20 = 683 MHz); pen triggers fast scroll; separate finger/pen scroll modes Off/Clean/Fast/Extreme, global + per app (`vendor.debug.b1051c.scroll_finger` / `scroll_pen`); einkd composer-crash guard (guard2: trips only when a NEW composer pid replaces a vanished one; log `/data/adb/b1051c/einkd-guard.log`).
+- **einkctl 0.16.5 → 0.16.11:** GPU switch (Motion tab "Rendering" chip + QS tile "GPU"), default ON (0.16.9), unavailable without `gpu_cap` (0.16.10: "Needs module 0.1.66 or newer"), blocked state after a display crash (0.16.7); finger/pen scroll rows; editable light/color presets + unlimited custom presets; Blend always on, Blend tile removed (0.16.8); slider slot renamed "Manual", id still `custom` (0.16.11).
+- **Owner decisions:** CPU+GPU in one zip with a switch; GPU default ON; boost 683 MHz "for now" (battery run 11.12: CPU 824 mA @32.6 upd/s vs GPU 683 773 mA @24); pen default Fast; pen hover boost stays; Blend always on; "Use global" wording in per-app rows.
+- **Verified on the tablet:** guard fix across `adb reboot` and power-menu reboot (GPU stays on); gpu_cap; prefs migration; owner hands-on checks OK (blue ramp, scroll modes, GPU switch, presets, pen). Drain check 13.12: no GPU-specific drain found (`runs/20261213-115625-drain-check/`).
+- **Known / not done:** GPU arming slow on a static screen (20–50 s; fix later = idle-triggered self-test); guard never tested with a real composer crash (never test by killing the composer); 8 cosmetic `wrap attempt … rc=-22` E lines at arming (demote in the next shim build); avc denials from libEGL init in `hwcshim-gpu` (no effect, no sepolicy change); unexplained Regal+pen flicker report; SIGKILL of einkd during a Clean scroll would leave `wait_ms 0` until reboot; long pen sessions and true screen-off average not measured; stale Blend spec in `sysui_qs_tiles` (harmless).
+- **Next (owner 14.12):** publish 0.1.66 as a Magisk update (no ROM rebuild). Still untested from earlier releases: clean install of v1.1, `install --gapps`.
+
+## 2026-12-06 — InKognito v1.1 PUBLISHED (owner's explicit OK: "publish everything as is")
+
+- Release `v1.1-20261206`, regular, Latest: https://github.com/matanmi12/bigme-b1051c-android16/releases/tag/v1.1-20261206 . Public main = b89cdd9 (fast-forward from abc8336); temporary remote branch deleted.
+- Assets (GitHub digests match): ROM zip f172ad3c…23cc (1112746281 B), b1051c-eink-compat-v0.1.60.zip f5301fc9…70dd, HeliBoard-4.2-source.tar.gz 2ce8ea0e…4271, plus .sha256 files. updateJson on main says 0.1.60 / vc61, asset URL returns 200.
+- Upload trap: `gh release create` with the 1.1 GB zip failed twice with HTTP 408 (and deletes its draft). What worked: create the release as a draft with the small assets, upload the big zip with `curl --http1.1 -T` to uploads.github.com (retry), then PATCH draft=false + make_latest.
+- Release body differs from release/RELEASE-NOTES-v1.1-20261206.md in two lines (stale "not yet on a tablet" sentence corrected; table row closed). The same stale sentence shipped in CHANGELOG.md line 60 inside the zip and the commit; fixed in the private source after release.
+- Owner decisions: icon wording in LICENSES/CREDITS approved as written; icon look-alikes published as they are, no redraw planned.
+- Never push local branch prep-v1.1-20261206 (212a775) of the public clone.
+- Untested: clean install of v1.1, `install --gapps`. Next: owner posts on XDA (work/rom/release-src/XDA-POST.md).
 
 ## 2026-12-06 morning — device step done, docs finalized, v1.1 rebuilt and re-committed, STILL NOT PUBLISHED
 - **Device step done:** eink-compat 0.1.60 installed as an update on the owner's tablet (one reboot); both color tables loaded from files (sha256 matched the pins), composer stable, no related SELinux denials. Details: `docs/RESULT-0.1.60-device.md`. The owner looked at the panel: color "pretty much identical" to 0.1.59; accepted. That is ONE tablet, update path only: a clean install of v1.1 and `install --gapps` remain untested.
@@ -673,3 +695,9 @@ read-only — **done** 2026-10-18 23:30 (`chmod -R u+w` to undo); optional `brew
 - VNDK: TD16 ships no VNDK APEX; reported harmless on the twin.
 - Colour path (`panel_type=-1` on stock) needs the shim log-only capture (plan Phase D.5).
 - Magisk vs phh su coexistence on TD16; Magisk overlay timing for the composer.
+
+## 2026-12-06 — Load average 16 and Wi-Fi `ahb_apb_timeout` checked: both closed (read-only measurements)
+- Load ~16 = the 15 permanent D-state vendor kernel threads (wdtk-0..7, hang_detect, eink/MTK threads) + 1; PSI cpu ~0 → counting effect of sleeping threads, not CPU work, closed.
+- `ahb_apb_timeout` (~150/min from hif_thread): only with Wi-Fi on and screen on, 0 with Wi-Fi off or screen off; download ~116-122 Mbit/s; hif_thread ~1.2 % of one core idle → harmless log noise from the stock Wi-Fi driver, closed, no fix.
+- Details and tables: research/phase-d/wifi-load-20261206.md (backup of this file: docs/STATUS.md.bak-20261206-wifi-load).
+- **2026-12-06 Wi-Fi driver deep dive (closed):** `ahb_apb_timeout` = unconditional bus debug dump in the stock MT6877 conninfra driver on every power-save wake (dumps == driver-own transitions) plus a ~1/s periodic source; not a fault. Power save off cuts lines 58 % but costs +53 mA (+15 %) screen on → keep power save on, no fix. Details: research/phase-d/wifi-driver/FINDINGS.md.

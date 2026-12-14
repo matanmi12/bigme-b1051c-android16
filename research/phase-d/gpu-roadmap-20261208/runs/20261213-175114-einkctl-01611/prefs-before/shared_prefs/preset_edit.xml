@@ -1,0 +1,10 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <int name="warm" value="134" />
+    <int name="cbright" value="0" />
+    <int name="contrast" value="30" />
+    <int name="ok_sat" value="60" />
+    <int name="cold" value="87" />
+    <int name="vivid" value="0" />
+    <int name="level_black" value="0" />
+</map>

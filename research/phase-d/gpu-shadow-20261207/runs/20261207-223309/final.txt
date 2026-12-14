@@ -1,0 +1,63 @@
+version=0.1.61
+versionCode=62
+updateJson=https://raw.githubusercontent.com/matanmi12/bigme-b1051c-android16/main/rom/updates/b1051c-eink-compat.json
+8d58ce2534d43c150857f4a27aef4107856dfe0eaa63dbecabae32749507ce2d  /vendor/lib64/hw/hwcomposer.mtk_common.so
+[vendor.debug.hwc.shim.boot_damage]: [0]
+[vendor.debug.hwc.shim.color_threads]: [4]
+[vendor.debug.hwc.shim.commit_use_ct]: [1]
+[vendor.debug.hwc.shim.con_b6]: [1]
+[vendor.debug.hwc.shim.gamut]: [1]
+[vendor.debug.hwc.shim.gc16_prep]: [1]
+[vendor.debug.hwc.shim.gc16_req]: [22374]
+[vendor.debug.hwc.shim.ime_clean_ms]: [1500]
+[vendor.debug.hwc.shim.ime_mode]: [178]
+[vendor.debug.hwc.shim.ime_rect]: [0]
+[vendor.debug.hwc.shim.ime_swipe_mode]: [16]
+[vendor.debug.hwc.shim.ink]: [0]
+[vendor.debug.hwc.shim.level_black]: [0]
+[vendor.debug.hwc.shim.log]: [1]
+[vendor.debug.hwc.shim.lut_interp]: [1]
+[vendor.debug.hwc.shim.nav_mode]: [178]
+[vendor.debug.hwc.shim.ok_sat]: [60]
+[vendor.debug.hwc.shim.pixel_interp]: [2]
+[vendor.debug.hwc.shim.scroll]: [178]
+[vendor.debug.hwc.shim.scroll_clean]: [1]
+[vendor.debug.hwc.shim.smooth]: [1]
+[vendor.debug.hwc.shim.standby]: [1]
+[vendor.debug.hwc.shim.standby_dither]: [0]
+[vendor.debug.hwc.shim.text]: [0]
+[vendor.debug.hwc.shim.video_mode]: [179]
+[vendor.debug.hwc.shim.vivid_fast]: [1]
+
+2
+1386 2014
+app.png
+colorbench.sh
+dalvik-cache
+eink-compat-0.1.55.module.prop.bak
+eink-compat-0.1.55.post-fs-data.sh.bak
+einkctl.xml.pre-n30
+heliboard_preferences.before.xml
+hwc-0159.so.0159.bak
+hwc-0160.so
+hwc-clock2-pre.so.0158.bak
+hwc-clock2.so
+hwc-conb6.so
+hwc-pre-conb6.so.bak
+hwcomposer.mtk_common.so.0.1.56.bak
+hwcomposer.mtk_common.so.prod-0.1.55.bak
+module.prop
+module.prop.0157.bak
+module.prop.0158.bak
+module.prop.0159
+module.prop.0159.bak
+post-fs-data.sh
+post-fs-data.sh.0157.bak
+post-fs-data.sh.0159.bak
+post-fs-data.sh.pre-scrollclean
+prod.zip
+sc.png
+settings.reader.lua.before-homedir
+shim-device-before.so
+shim-perf.so
+shim-prod-0.1.55.so

@@ -1,0 +1,1 @@
+reps=4 replay_cs=1528 tcell_cs=6512 meas=60 dry=0 order=I A B C D D C B A node0=37

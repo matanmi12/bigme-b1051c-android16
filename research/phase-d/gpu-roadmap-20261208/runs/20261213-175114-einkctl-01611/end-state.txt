@@ -1,0 +1,1 @@
+preflight done; install 0.16.10->0.16.11 OK; end state: HOME

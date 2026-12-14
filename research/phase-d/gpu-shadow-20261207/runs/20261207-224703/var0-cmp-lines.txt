@@ -1,0 +1,8 @@
+12-07 22:49:51.109  1391  1535 I hwcshim : gpu cmp: var=0 ref=cpu-nearest (must be exact) compared=4612800 px differ=331648 maxdiff=255 first=(2109,204) cpu=ffacf6ff gpu=ffa9ffff (memory order R,G,B,A as a little-endian word)
+12-07 22:49:52.886  1391  1535 I hwcshim : gpu cmp: var=0 ref=cpu-nearest (must be exact) compared=4612800 px differ=521036 maxdiff=255 first=(1761,306) cpu=ffacf6ff gpu=ff8cf2ff (memory order R,G,B,A as a little-endian word)
+12-07 22:49:54.697  1391  1535 I hwcshim : gpu cmp: var=0 ref=cpu-nearest (must be exact) compared=4612800 px differ=551951 maxdiff=255 first=(968,306) cpu=ffa9ffff gpu=ffacf6ff (memory order R,G,B,A as a little-endian word)
+12-07 22:49:56.487  1391  1535 I hwcshim : gpu cmp: var=0 ref=cpu-nearest (must be exact) compared=4612800 px differ=0 maxdiff=0
+12-07 22:50:00.980  1391  1535 I hwcshim : gpu cmp: var=0 ref=cpu-nearest (must be exact) compared=4612800 px differ=0 maxdiff=0
+12-07 22:50:07.971  1391  1535 I hwcshim : gpu cmp: var=0 ref=cpu-nearest (must be exact) compared=4612800 px differ=0 maxdiff=0
+12-07 22:50:31.401  1391  1535 I hwcshim : gpu cmp: var=0 ref=cpu-nearest (must be exact) compared=4612800 px differ=0 maxdiff=0
+12-07 22:50:37.089  1391  1535 I hwcshim : gpu cmp: var=0 ref=cpu-nearest (must be exact) compared=4612800 px differ=0 maxdiff=0

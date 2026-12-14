@@ -1,0 +1,13 @@
+date Wed Dec  9 14:58:42 IST 2026
+stay_on=0
+vendor.debug.hwc.shim.gpu=0
+vendor.debug.b1051c.scroll_finger=178
+vendor.debug.b1051c.scroll_pen=178
+persist.b1051c.gpu_boost=-1
+clk=37
+system        1389     1   12150356 102540 binder_ioctl_write_read 0 S android.hardware.graphics.composer@2.3-service
+root          3310  1760   10839156   3572 do_sys_poll         0 S einkd
+    versionCode=85 minSdk=31 targetSdk=35
+    versionName=0.16.6
+  mCurrentFocus=Window{7f44c35 u0 app.lawnchair/app.lawnchair.LawnchairLauncher}
+0

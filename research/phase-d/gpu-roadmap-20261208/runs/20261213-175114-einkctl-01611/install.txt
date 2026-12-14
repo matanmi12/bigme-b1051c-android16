@@ -1,0 +1,4 @@
+Performing Streamed Install
+Success
+    versionCode=90 minSdk=31 targetSdk=35
+    versionName=0.16.11

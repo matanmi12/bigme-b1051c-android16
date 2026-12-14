@@ -1,0 +1,42 @@
+4c853a1379c7b1e0af6863b4eac2563deb844d913da40fc5cd65877c20b92c81  /vendor/lib64/hw/hwcomposer.mtk_common.so
+4c853a1379c7b1e0af6863b4eac2563deb844d913da40fc5cd65877c20b92c81  /data/adb/modules/b1051c-eink-compat/system/vendor/lib64/hw/hwcomposer.mtk_common.so
+  status: 2
+  level: 98
+  Capacity level: 4
+total 847
+drwxrwxr-x  2 system     system   3452 2026-12-06 11:11 .
+drwxrwx--x 51 system     system   4096 2026-12-08 01:04 ..
+-rw-rw-r--  1 tombstoned system 259175 2026-12-06 10:59 tombstone_00
+-rw-rw-r--  1 tombstoned system 151506 2026-12-06 10:59 tombstone_00.pb
+-rw-rw-r--  1 tombstoned system 272460 2026-12-06 11:10 tombstone_01
+-rw-rw-r--  1 tombstoned system 164344 2026-12-06 11:10 tombstone_01.pb
+1384 2002
+app.png
+colorbench.sh
+dalvik-cache
+eink-compat-0.1.55.module.prop.bak
+eink-compat-0.1.55.post-fs-data.sh.bak
+einkctl.xml.pre-n30
+heliboard_preferences.before.xml
+hwc-0159.so.0159.bak
+hwc-0160.so
+hwc-clock2-pre.so.0158.bak
+hwc-clock2.so
+hwc-conb6.so
+hwc-pre-conb6.so.bak
+hwcomposer.mtk_common.so.0.1.56.bak
+hwcomposer.mtk_common.so.prod-0.1.55.bak
+module.prop
+module.prop.0157.bak
+module.prop.0158.bak
+module.prop.0159
+module.prop.0159.bak
+post-fs-data.sh
+post-fs-data.sh.0157.bak
+post-fs-data.sh.0159.bak
+post-fs-data.sh.pre-scrollclean
+sc.png
+settings.reader.lua.before-homedir
+shim-device-before.so
+shim-perf.so
+shim-prod-0.1.55.so

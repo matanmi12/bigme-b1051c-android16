@@ -1,0 +1,1 @@
+dither_row NEON vs scalar: 69870 rows, 0 mismatches (all 256 values x every mask row x 2480 px, plus random rows, widths 2480/2560/2477/255/256/100/17/16/1, y 0..509)

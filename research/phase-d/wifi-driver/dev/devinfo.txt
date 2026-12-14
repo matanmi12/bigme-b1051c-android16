@@ -1,0 +1,70 @@
+Nss 1
+NssRx 1
+SpeIdxCtrl 0x0
+SGCfg 0x0
+ForceDbdcScanCtrl 1
+DbdcScanCtrl 1
+DbdcMode 0
+ForceTxStream 0x1====
+co_clock_flag=1
+
+===
+ls: /sys/module/wlan_drv_gen4m/parameters: No such file or directory
+gConnInfraMajor
+=
+=
+
+
+TEMP|LOUD|INFO|TRACE | EVENT|STATE|WARN|ERROR
+bit7|bit6|bit5|bit4 | bit3|bit2|bit1|bit0
+
+Usage: Module Index:Module Level, such as 0x00:0xff
+
+Debug Module	Index	Level	Debug Module	Index	Level
+
+DBG_INIT_IDX	(0x00):	0x2f	DBG_HAL_IDX	(0x01):	0x2f
+DBG_INTR_IDX	(0x02):	0x2f	DBG_REQ_IDX	(0x03):	0x2f
+DBG_TX_IDX	(0x04):	0x2f	DBG_RX_IDX	(0x05):	0x2f
+DBG_RFTEST_IDX	(0x06):	0x2f	DBG_EMU_IDX	(0x07):	0x2f
+DBG_SW1_IDX	(0x08):	0x2f	DBG_SW2_IDX	(0x09):	0x2f
+DBG_SW3_IDX	(0x0a):	0x2f	DBG_SW4_IDX	(0x0b):	0x2f
+DBG_HEM_IDX	(0x0c):	0x2f	DBG_AIS_IDX	(0x0d):	0x2f
+DBG_RLM_IDX	(0x0e):	0x2f	DBG_MEM_IDX	(0x0f):	0x2f
+DBG_CNM_IDX	(0x10):	0x2f	DBG_RSN_IDX	(0x11):	0x2f
+DBG_BSS_IDX	(0x12):	0x2f	DBG_SCN_IDX	(0x13):	0x2f
+DBG_SAA_IDX	(0x14):	0x2f	DBG_AAA_IDX	(0x15):	0x2f
+DBG_P2P_IDX	(0x16):	0x2f	DBG_QM_IDX	(0x17):	0x2f
+DBG_SEC_IDX	(0x18):	0x2f	DBG_BOW_IDX	(0x19):	0x2f
+DBG_WAPI_IDX	(0x1a):	0x2f	DBG_ROAMING_IDX	(0x1b):	0x2f
+DBG_TDLS_IDX	(0x1c):	0x2f	DBG_PF_IDX	(0x1d):	0x2f
+DBG_OID_IDX	(0x1e):	0x2f	DBG_NIC_IDX	(0x1f):	0x2f
+[ 3128.817028] (0)[1488:conninfra_cored][conninfra_thermal_query_cb] query thermal
+[ 3128.829059] (0)[1488:conninfra_cored]Consys HW version id(0x2060002)
+[ 3128.830274] (0)[1488:conninfra_cored]conninfra@(consys_thermal_query_mt6877:485) [consys_thermal_query_mt6877] efuse:[0xa8000000][0x00bb00c4][0x0000b4f7][0x7b7b7f7f] thermal dump: [0x10003838][0x3e0337ff][0x38110001][0x00000000][0xffffffff][0x48040000][0x50305a00][0x00003838][0x00003838][0x00083838][0x00003838]
+[ 3128.830292] (0)[1488:conninfra_cored]conninfra@(calculate_thermal_temperature:418) y=[56] b=[59] constOffset=[28] [0] [0] => t=[22]
+[ 3133.937030] (0)[1488:conninfra_cored][conninfra_thermal_query_cb] query thermal
+[ 3133.949061] (0)[1488:conninfra_cored]Consys HW version id(0x2060002)
+[ 3133.950280] (0)[1488:conninfra_cored]conninfra@(consys_thermal_query_mt6877:485) [consys_thermal_query_mt6877] efuse:[0xa8000000][0x00bb00c4][0x0000b4f7][0x7b7b7f7f] thermal dump: [0x10003838][0x3e0337ff][0x38110001][0x00000000][0xffffffff][0x48040000][0x50305a00][0x00003838][0x00003838][0x00083838][0x00003838]
+[ 3133.950297] (0)[1488:conninfra_cored]conninfra@(calculate_thermal_temperature:418) y=[56] b=[59] constOffset=[28] [0] [0] => t=[22]
+[ 3133.950338] -(0)[1488:conninfra_cored]opfunc_therm_ctrl: 1 callbacks suppressed
+[ 3133.950345] (2)[21760:kworker/2:1]conninfra@(_status_dump:242) Connsys status: bt wifi 
+[ 3133.950549] (2)[21760:kworker/2:1]conninfra@(conninfra_core_thermal_query:1670) ret=[0] temp=[22]
+[ 3139.057121] (0)[1488:conninfra_cored][conninfra_thermal_query_cb] query thermal
+[ 3139.069046] (0)[1488:conninfra_cored]Consys HW version id(0x2060002)
+[ 3139.070260] (0)[1488:conninfra_cored]conninfra@(consys_thermal_query_mt6877:485) [consys_thermal_query_mt6877] efuse:[0xa8000000][0x00bb00c4][0x0000b4f7][0x7b7b7f7f] thermal dump: [0x10003838][0x3e0337ff][0x38110001][0x00000000][0xffffffff][0x48040000][0x50305a00][0x00003838][0x00003838][0x00083838][0x00003838]
+[ 3139.070278] (0)[1488:conninfra_cored]conninfra@(calculate_thermal_temperature:418) y=[56] b=[59] constOffset=[28] [0] [0] => t=[22]
+[ 3144.177023] (0)[1488:conninfra_cored][conninfra_thermal_query_cb] query thermal
+[ 3144.189051] (0)[1488:conninfra_cored]Consys HW version id(0x2060002)
+[ 3144.190267] (0)[1488:conninfra_cored]conninfra@(consys_thermal_query_mt6877:485) [consys_thermal_query_mt6877] efuse:[0xa8000000][0x00bb00c4][0x0000b4f7][0x7b7b7f7f] thermal dump: [0x10003838][0x3e0337ff][0x38110001][0x00000000][0xffffffff][0x48040000][0x50305a00][0x00003838][0x00003838][0x00083838][0x00003838]
+[ 3144.190285] (0)[1488:conninfra_cored]conninfra@(calculate_thermal_temperature:418) y=[56] b=[59] constOffset=[28] [0] [0] => t=[22]
+[ 3144.190332] -(0)[1488:conninfra_cored]conn_wakeup:3133.949066:1; 3133.950327:0; 3139.069050:1; 3139.070308:0; 3144.189056:1; 3144.190314:0
+[ 3144.190346] -(0)[1488:conninfra_cored]opfunc_therm_ctrl: 1 callbacks suppressed
+[ 3144.190353] (2)[21760:kworker/2:1]conninfra@(_status_dump:242) Connsys status: bt wifi 
+[ 3144.190555] (2)[21760:kworker/2:1]conninfra@(conninfra_core_thermal_query:1670) ret=[0] temp=[22]
+[ 3149.296990] (1)[1488:conninfra_cored][conninfra_thermal_query_cb] query thermal
+[ 3149.309089] (1)[1488:conninfra_cored]Consys HW version id(0x2060002)
+[ 3149.310106] (1)[1488:conninfra_cored]conninfra@(consys_thermal_query_mt6877:485) [consys_thermal_query_mt6877] efuse:[0xa8000000][0x00bb00c4][0x0000b4f7][0x7b7b7f7f] thermal dump: [0x10003838][0x3e0337ff][0x38110001][0x00000000][0xffffffff][0x48040000][0x50305a00][0x00003838][0x00003838][0x00083838][0x00003838]
+[ 3149.310112] (1)[1488:conninfra_cored]conninfra@(calculate_thermal_temperature:418) y=[56] b=[59] constOffset=[28] [0] [0] => t=[22]
+[ 3154.417030] (1)[1488:conninfra_cored][conninfra_thermal_query_cb] query thermal
+[ 3154.429052] (1)[1488:conninfra_cored]Consys HW version id(0x2060002)
+[ 3154.430272] (1)[1488:conninfra_cored]conninfra@(consys_thermal_query_mt6877:485) [consys_thermal_query_mt6877] efuse:[0xa8000000][0x00bb00c4][0x0000b4f7][0x7b7b7f7f] thermal dump: [0x10003838][0x3e0337ff][0x38110001][0x00000000][0xffffffff][0x48040000][0x50305a00][0x00003838][0x00003838][0x00083838][0x00003838]

@@ -1,0 +1,5 @@
+- stock touch/pen IDC (ORIENTATION_270), lcd_density 350, phh-su stub (Magisk late stages)
+- einkd: check_commit pulses on touch/pen/keys (auto full refresh every N pages)
+- Knobs: setprop vendor.debug.hwc.shim.{log,commit_use_ct,ct_src,refresh_mode,disable}
+- Installing custom sepolicy rules
+- Done

@@ -1,0 +1,2 @@
+equiv OK: 15 sequences, 600 commits compared (retry scripted: 69)
+coverage (opt side, approx): soft-force candidates 73 (with text 18, snap0 38), hard/invalid 166, smoothing passes 107 (incremental/reuse 39); modes 178:97 180:142 177:98 other:263

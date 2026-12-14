@@ -1,0 +1,30 @@
+# tracer: nop
+#
+# entries-in-buffer/entries-written: 19/19   #P:8
+#
+#                              _-----=> irqs-off
+#                             / _----=> need-resched
+#                            | / _---=> hardirq/softirq
+#                            || / _--=> preempt-depth
+#                            ||| /     delay
+#           TASK-PID   CPU#  ||||    TIMESTAMP  FUNCTION
+#              | |       |   ||||       |         |
+     kworker/7:2-307   [007] d..2     1.788920: tracing_mark_write: B|307|cmdq_mbox_send_data
+     kworker/7:2-307   [007] d..2     1.788958: tracing_mark_write: E
+     kworker/7:2-307   [007] ...1     1.788975: tracing_mark_write: B|307|cmdq_pkt_wait_complete
+     kworker/7:2-307   [007] ...1     1.789004: tracing_mark_write: E
+     kworker/7:2-307   [007] d..2     1.789774: tracing_mark_write: B|307|cmdq_mbox_send_data
+     kworker/7:2-307   [007] d..2     1.789808: tracing_mark_write: E
+     kworker/7:2-307   [007] ...1     1.789810: tracing_mark_write: B|307|cmdq_pkt_wait_complete
+     kworker/7:2-307   [007] ...1     1.789830: tracing_mark_write: E
+     kworker/7:2-307   [007] d..2     1.790254: tracing_mark_write: B|307|cmdq_mbox_send_data
+     kworker/7:2-307   [007] d..2     1.790288: tracing_mark_write: E
+     kworker/7:2-307   [007] ...1     1.790290: tracing_mark_write: B|307|cmdq_pkt_wait_complete
+     kworker/7:2-307   [007] ...1     1.790309: tracing_mark_write: E
+     kworker/7:2-307   [007] d..2     2.101765: tracing_mark_write: B|307|cmdq_mbox_send_data
+     kworker/7:2-307   [007] d..2     2.101801: tracing_mark_write: E
+     kworker/7:2-307   [007] d..2     2.101879: tracing_mark_write: B|307|cmdq_mbox_send_data
+     kworker/7:2-307   [007] d..2     2.101886: tracing_mark_write: E
+     kworker/7:2-307   [007] ...1     2.101888: tracing_mark_write: B|307|cmdq_pkt_wait_complete
+     kworker/7:2-307   [007] ...1     2.110156: tracing_mark_write: E
+            init-415   [004] ...1     4.681749: tracing_mark_write: 415 [cpu_ctrl] [3] (2000000)(2000000) (2600000)(2600000) {2000000}{2000000} {2600000}{2600000} [0x 8] [0x 8] 

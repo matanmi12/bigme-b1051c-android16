@@ -1,0 +1,7 @@
+  10 denied  { read } for  comm="OverlayEngine_0" name="u:object_r:system_prop:s0"   scontext=u:r:hal_graphics_composer_default:s0 tcontext=u:object_r:system_prop:s0 tclass=file
+   4 denied  { read } for  comm="hwcshim-gpu" name="u:object_r:default_prop:s0"   scontext=u:r:hal_graphics_composer_default:s0 tcontext=u:object_r:default_prop:s0 tclass=file
+   1 denied  { set } for property=ro.vendor.xrz.screen_type pid=1391 uid=1000 gid=1003 scontext=u:r:hal_graphics_composer_default:s0 tcontext=u:object_r:vendor_default_prop:s0 tclass=property_service
+   1 denied  { search } for  comm="hwcshim-gpu" name="data" dev="dm-51"  scontext=u:r:hal_graphics_composer_default:s0 tcontext=u:object_r:system_data_file:s0:c512,c768 tclass=dir
+   1 denied  { read } for  comm="hwcshim-gpu" name="u:object_r:graphics_config_writable_prop:s0"   scontext=u:r:hal_graphics_composer_default:s0 tcontext=u:object_r:graphics_config_writable_prop:s0 tclass=file
+   1 denied  { read } for  comm="hwcshim-gpu" name="u:object_r:graphics_config_prop:s0"   scontext=u:r:hal_graphics_composer_default:s0 tcontext=u:object_r:graphics_config_prop:s0 tclass=file
+   1 denied  { find } for interface=android.hardware.configstore::ISurfaceFlingerConfigs sid=u:r:hal_graphics_composer_default:s0 pid=1391 scontext=u:r:hal_graphics_composer_default:s0 tcontext=u:object_r:hal_configstore_ISurfaceFlingerConfigs:s0 tclass=hwserv

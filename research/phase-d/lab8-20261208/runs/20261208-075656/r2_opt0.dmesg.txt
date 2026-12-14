@@ -1,0 +1,20 @@
+[  344.113363] (3)[277:mddp_rx]port ccci_0_200 read data fail when md_state = 0
+[  344.305785] (6)[53:kworker/6:1][SYV776A] v3p3_off_work_func(377): papyrus: Operation_Mode_Control before reg_data=128
+[  344.306664] (6)[53:kworker/6:1][SYV776A] v3p3_off_work_func(385): papyrus: Operation_Mode_Control after reg_data=0
+[  344.306670] (6)[53:kworker/6:1][SYV776A] v3p3_off_work_func(404): __pm_relax(sess->syv776a_poweroff_lock)
+[  344.565343] (4)[6840:kworker/4:0]ufshcd-mtk 11270000.ufshci: rr,ret 0,1518 us
+[  344.568432] (4)[6840:kworker/4:0][Gsensor] sc7a20x= 96
+ sc7a20y= -47
+ sc7a20z= -1004
+
+[  344.577198] (6)[0:swapper/6]mddpw_drv_get_mddp_feature before MD ready!
+[  344.577203] (6)[0:swapper/6]mddpw_drv_get_mddp_feature before MD ready!
+[  344.577207] (6)[0:swapper/6]mddpw_drv_get_mddp_feature before MD ready!
+[  344.577210] (6)[0:swapper/6]mddpw_drv_get_mddp_feature before MD ready!
+[  345.137335] (3)[277:mddp_rx]port ccci_0_200 read data fail when md_state = 0
+[  345.360116] (4)[6840:kworker/4:0][Gsensor] sc7a20x= 110
+ sc7a20y= -49
+ sc7a20z= -999
+
+[  345.386999] (7)[6878:main]binder: 6878:6878 ioctl 40046210 7fc5115cf4 returned -22
+[  345.387850] (7)[6878:main]binder: 6878:6878 ioctl 40046210 7fc5115c94 returned -22

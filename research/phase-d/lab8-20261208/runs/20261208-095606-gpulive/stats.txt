@@ -1,0 +1,15 @@
+base0 commits 513 per s 33.5 cpu cores comp 2.09 sf 0.89
+   0xb2 gap n=513 med=26583 p10=22106 p90=38438 max=4561508
+   0xb2 color n=513 med=9444 p10=6992 p90=16203 max=36036
+   0xb2 ioctl n=513 med=9814 p10=7932 p90=12492 max=28727
+   0xb2 commit n=513 med=25371 p10=21085 p90=37516 max=55633
+shadow1 commits 309 per s 20.2 cpu cores comp 1.70 sf 0.91
+   0xb2 gap n=309 med=44949 p10=38277 p90=69503 max=3870627
+   0xb2 color n=309 med=11297 p10=8464 p90=22115 max=47297
+   0xb2 ioctl n=309 med=10019 p10=8454 p90=12106 max=26363
+   0xb2 commit n=309 med=43530 p10=37736 p90=68469 max=121981
+live1 commits 497 per s 32.5 cpu cores comp 2.07 sf 0.89
+   0xb2 gap n=497 med=27424 p10=23113 p90=45368 max=3867036
+   0xb2 color n=497 med=9398 p10=6979 p90=16404 max=38120
+   0xb2 ioctl n=497 med=9907 p10=8104 p90=12664 max=30644
+   0xb2 commit n=497 med=26230 p10=22699 p90=42171 max=79840

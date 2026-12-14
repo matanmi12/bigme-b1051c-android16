@@ -1,0 +1,128 @@
+mask: lab10/bn255cfa_a4.r8 (and the one compiled into 0.1.65, see below) identical to dither/masks/bn255cfa_a4.r8: True
+cross-check vs dither/cands.py mask_quant on a 60x300 crop: identical
+rule: integer == float definition == (r > thr[m]) for all 65,536 (v, m) pairs; (v * 241) >> 12 == v / 17 for 0..255
+OK   0 S1-page-a mode=180 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=0 threads=4 snap=1 pi=0 text=0
+OK   1 S1-same mode=180 cfg_smooth=2 kind=2 rows=0 copied=1860 outidx=1 threads=4 snap=1 pi=0 text=0
+OK   2 S1-page-b mode=180 cfg_smooth=2 kind=2 rows=1466 copied=1860 outidx=2 threads=4 snap=1 pi=0 text=0
+OK   3 S1-same2 mode=180 cfg_smooth=2 kind=2 rows=0 copied=1466 outidx=0 threads=4 snap=1 pi=0 text=0
+OK   4 S1-same3 mode=180 cfg_smooth=2 kind=2 rows=0 copied=1466 outidx=1 threads=4 snap=1 pi=0 text=0
+OK   5 S1-same4 mode=180 cfg_smooth=2 kind=2 rows=0 copied=0 outidx=2 threads=4 snap=1 pi=0 text=0
+OK   6 S2-base mode=180 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=0 threads=1 snap=0 pi=0 text=0
+OK   7 S2-typing40 mode=177 cfg_smooth=2 kind=2 rows=40 copied=1860 outidx=1 threads=1 snap=0 pi=0 text=0
+OK   8 S2-scroll600 mode=180 cfg_smooth=2 kind=2 rows=530 copied=1860 outidx=2 threads=1 snap=0 pi=0 text=0
+OK   9 S2-shade1100 mode=180 cfg_smooth=2 kind=2 rows=1100 copied=1100 outidx=0 threads=1 snap=0 pi=0 text=0
+OK   10 S2-first-last-row mode=177 cfg_smooth=2 kind=2 rows=2 copied=1101 outidx=1 threads=1 snap=0 pi=0 text=0
+OK   11 S2-mask-wrap-rows mode=180 cfg_smooth=2 kind=2 rows=3 copied=1101 outidx=2 threads=1 snap=0 pi=0 text=0
+OK   12 S2-same mode=180 cfg_smooth=2 kind=2 rows=0 copied=5 outidx=0 threads=1 snap=0 pi=0 text=0
+OK   13 S3-178-a mode=178 cfg_smooth=2 kind=0 rows=1860 copied=1860 outidx=0 threads=4 snap=1 pi=0 text=0
+OK   14 S3-178-scroll mode=178 cfg_smooth=2 kind=0 rows=1044 copied=1860 outidx=1 threads=4 snap=1 pi=0 text=0
+OK   15 S3-flip-180 mode=180 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=2 threads=4 snap=1 pi=0 text=0
+OK   16 S3-180-typing mode=180 cfg_smooth=2 kind=2 rows=40 copied=1860 outidx=0 threads=4 snap=1 pi=0 text=0
+OK   17 S3-flip-178 mode=178 cfg_smooth=2 kind=0 rows=1860 copied=1860 outidx=1 threads=4 snap=1 pi=0 text=0
+OK   18 S3-178-scroll2 mode=178 cfg_smooth=2 kind=0 rows=535 copied=1860 outidx=2 threads=4 snap=1 pi=0 text=0
+OK   19 S3-flip-177 mode=177 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=0 threads=4 snap=1 pi=0 text=0
+OK   20 S3-flip-178-b mode=178 cfg_smooth=2 kind=0 rows=1860 copied=1860 outidx=1 threads=4 snap=1 pi=0 text=0
+OK   21 S3-flip-180-b mode=180 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=2 threads=4 snap=1 pi=0 text=0
+OK   22 S3-flip-4 mode=4 cfg_smooth=2 kind=0 rows=1860 copied=1860 outidx=0 threads=4 snap=1 pi=0 text=0
+OK   23 S3-back-180 mode=180 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=1 threads=4 snap=1 pi=0 text=0
+OK   24 S4-k2 mode=180 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=0 threads=4 snap=1 pi=0 text=0
+OK   25 S4-k1 mode=180 cfg_smooth=1 kind=1 rows=1860 copied=1860 outidx=1 threads=4 snap=1 pi=0 text=0
+OK   26 S4-k2-again mode=180 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=2 threads=4 snap=1 pi=0 text=0
+OK   27 S4-k0 mode=180 cfg_smooth=0 kind=0 rows=1860 copied=1860 outidx=0 threads=4 snap=1 pi=0 text=0
+OK   28 S4-k2-after-k0 mode=180 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=1 threads=4 snap=1 pi=0 text=0
+OK   29 S5-rand0-0 mode=180 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=0 threads=1 snap=1 pi=1 text=0
+OK   30 S5-rand0-1 mode=177 cfg_smooth=2 kind=2 rows=1425 copied=1860 outidx=1 threads=1 snap=1 pi=1 text=0
+OK   31 S5-rand0-2 mode=178 cfg_smooth=2 kind=0 rows=1860 copied=1860 outidx=2 threads=1 snap=1 pi=1 text=0
+OK   32 S5-rand0-3 mode=180 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=0 threads=1 snap=1 pi=1 text=0
+OK   33 S5-rand0-4 mode=180 cfg_smooth=2 kind=2 rows=31 copied=1860 outidx=1 threads=1 snap=1 pi=1 text=0
+OK   34 S5-rand0-5 mode=178 cfg_smooth=2 kind=0 rows=1860 copied=1860 outidx=2 threads=1 snap=1 pi=1 text=0
+OK   35 S5-rand0-6 mode=179 cfg_smooth=2 kind=0 rows=253 copied=1860 outidx=0 threads=1 snap=1 pi=1 text=0
+OK   36 S5-rand0-7 mode=179 cfg_smooth=2 kind=0 rows=353 copied=1860 outidx=1 threads=1 snap=1 pi=1 text=0
+OK   37 S5-rand0-8 mode=180 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=2 threads=1 snap=1 pi=1 text=0
+OK   38 S5-rand0-9 mode=4 cfg_smooth=2 kind=0 rows=1860 copied=1860 outidx=0 threads=1 snap=1 pi=1 text=0
+OK   39 S5-rand0-10 mode=180 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=1 threads=1 snap=1 pi=1 text=0
+OK   40 S5-rand0-11 mode=180 cfg_smooth=2 kind=2 rows=0 copied=1860 outidx=2 threads=1 snap=1 pi=1 text=0
+OK   41 S5-rand1-0 mode=180 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=0 threads=1 snap=1 pi=1 text=0
+OK   42 S5-rand1-1 mode=4 cfg_smooth=2 kind=0 rows=1860 copied=1860 outidx=1 threads=1 snap=1 pi=1 text=0
+OK   43 S5-rand1-2 mode=177 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=2 threads=1 snap=1 pi=1 text=0
+OK   44 S5-rand1-3 mode=4 cfg_smooth=1 kind=0 rows=1860 copied=1860 outidx=0 threads=1 snap=1 pi=1 text=0
+OK   45 S5-rand1-4 mode=177 cfg_smooth=1 kind=1 rows=1860 copied=1860 outidx=1 threads=1 snap=1 pi=1 text=0
+OK   46 S5-rand1-5 mode=178 cfg_smooth=1 kind=0 rows=1860 copied=1860 outidx=2 threads=1 snap=1 pi=1 text=0
+OK   47 S5-rand1-6 mode=177 cfg_smooth=1 kind=1 rows=1860 copied=1860 outidx=0 threads=1 snap=1 pi=1 text=0
+OK   48 S5-rand1-7 mode=4 cfg_smooth=2 kind=0 rows=1860 copied=1860 outidx=1 threads=1 snap=1 pi=1 text=0
+OK   49 S5-rand1-8 mode=179 cfg_smooth=2 kind=0 rows=2 copied=1860 outidx=2 threads=1 snap=1 pi=1 text=0
+OK   50 S5-rand1-9 mode=177 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=0 threads=1 snap=1 pi=1 text=0
+OK   51 S5-rand1-10 mode=179 cfg_smooth=2 kind=0 rows=1860 copied=1860 outidx=1 threads=1 snap=1 pi=1 text=0
+OK   52 S5-rand1-11 mode=178 cfg_smooth=2 kind=0 rows=0 copied=1860 outidx=2 threads=1 snap=1 pi=1 text=0
+OK   53 S5-rand2-0 mode=180 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=0 threads=1 snap=0 pi=0 text=0
+OK   54 S5-rand2-1 mode=178 cfg_smooth=2 kind=0 rows=1860 copied=1860 outidx=1 threads=1 snap=0 pi=0 text=0
+OK   55 S5-rand2-2 mode=180 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=2 threads=1 snap=0 pi=0 text=0
+OK   56 S5-rand2-3 mode=180 cfg_smooth=2 kind=2 rows=1048 copied=1860 outidx=0 threads=1 snap=0 pi=0 text=0
+OK   57 S5-rand2-4 mode=178 cfg_smooth=2 kind=0 rows=1860 copied=1860 outidx=1 threads=1 snap=0 pi=0 text=0
+OK   58 S5-rand2-5 mode=180 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=2 threads=1 snap=0 pi=0 text=0
+OK   59 S5-rand2-6 mode=180 cfg_smooth=2 kind=2 rows=435 copied=1860 outidx=0 threads=1 snap=0 pi=0 text=0
+OK   60 S5-rand2-7 mode=180 cfg_smooth=2 kind=2 rows=4 copied=1860 outidx=1 threads=1 snap=0 pi=0 text=0
+OK   61 S5-rand2-8 mode=180 cfg_smooth=2 kind=2 rows=428 copied=501 outidx=2 threads=1 snap=0 pi=0 text=0
+OK   62 S5-rand2-9 mode=180 cfg_smooth=2 kind=2 rows=0 copied=430 outidx=0 threads=1 snap=0 pi=0 text=0
+OK   63 S5-rand2-10 mode=178 cfg_smooth=2 kind=0 rows=1860 copied=1860 outidx=1 threads=1 snap=0 pi=0 text=0
+OK   64 S5-rand2-11 mode=180 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=2 threads=1 snap=0 pi=0 text=0
+OK   65 S5-rand3-0 mode=177 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=0 threads=3 snap=1 pi=0 text=0
+OK   66 S5-rand3-1 mode=180 cfg_smooth=2 kind=2 rows=293 copied=1860 outidx=1 threads=3 snap=1 pi=0 text=0
+OK   67 S5-rand3-2 mode=4 cfg_smooth=2 kind=0 rows=1860 copied=1860 outidx=2 threads=3 snap=1 pi=0 text=0
+OK   68 S5-rand3-3 mode=177 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=0 threads=3 snap=1 pi=0 text=0
+OK   69 S5-rand3-4 mode=177 cfg_smooth=2 kind=2 rows=2 copied=1860 outidx=1 threads=3 snap=1 pi=0 text=0
+OK   70 S5-rand3-5 mode=177 cfg_smooth=0 kind=0 rows=1860 copied=1860 outidx=2 threads=3 snap=1 pi=0 text=0
+OK   71 S5-rand3-6 mode=180 cfg_smooth=1 kind=1 rows=1860 copied=1860 outidx=0 threads=3 snap=1 pi=0 text=0
+OK   72 S5-rand3-7 mode=4 cfg_smooth=1 kind=0 rows=1860 copied=1860 outidx=1 threads=3 snap=1 pi=0 text=0
+OK   73 S5-rand3-8 mode=180 cfg_smooth=1 kind=1 rows=1860 copied=1860 outidx=2 threads=3 snap=1 pi=0 text=0
+OK   74 S5-rand3-9 mode=180 cfg_smooth=1 kind=1 rows=99 copied=1860 outidx=0 threads=3 snap=1 pi=0 text=0
+OK   75 S5-rand3-10 mode=180 cfg_smooth=1 kind=1 rows=758 copied=1860 outidx=1 threads=3 snap=1 pi=0 text=0
+OK   76 S5-rand3-11 mode=179 cfg_smooth=1 kind=0 rows=1860 copied=1860 outidx=2 threads=3 snap=1 pi=0 text=0
+OK   77 S5-rand4-0 mode=4 cfg_smooth=2 kind=0 rows=1860 copied=1860 outidx=0 threads=1 snap=0 pi=1 text=0
+OK   78 S5-rand4-1 mode=180 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=1 threads=1 snap=0 pi=1 text=0
+OK   79 S5-rand4-2 mode=180 cfg_smooth=2 kind=2 rows=373 copied=1860 outidx=2 threads=1 snap=0 pi=1 text=0
+OK   80 S5-rand4-3 mode=180 cfg_smooth=2 kind=2 rows=14 copied=1860 outidx=0 threads=1 snap=0 pi=1 text=0
+OK   81 S5-rand4-4 mode=180 cfg_smooth=2 kind=2 rows=10 copied=394 outidx=1 threads=1 snap=0 pi=1 text=0
+OK   82 S5-rand4-5 mode=180 cfg_smooth=1 kind=1 rows=1860 copied=1860 outidx=2 threads=1 snap=0 pi=1 text=0
+OK   83 S5-rand4-6 mode=180 cfg_smooth=1 kind=1 rows=1 copied=1860 outidx=0 threads=1 snap=0 pi=1 text=0
+OK   84 S5-rand4-7 mode=180 cfg_smooth=1 kind=1 rows=0 copied=1860 outidx=1 threads=1 snap=0 pi=1 text=0
+OK   85 S5-rand4-8 mode=180 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=2 threads=1 snap=0 pi=1 text=0
+OK   86 S5-rand4-9 mode=178 cfg_smooth=2 kind=0 rows=1860 copied=1860 outidx=0 threads=1 snap=0 pi=1 text=0
+OK   87 S5-rand4-10 mode=178 cfg_smooth=2 kind=0 rows=0 copied=1860 outidx=1 threads=1 snap=0 pi=1 text=0
+OK   88 S5-rand4-11 mode=4 cfg_smooth=2 kind=0 rows=355 copied=1860 outidx=2 threads=1 snap=0 pi=1 text=0
+OK   89 S5-rand5-0 mode=180 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=0 threads=4 snap=0 pi=0 text=0
+OK   90 S5-rand5-1 mode=178 cfg_smooth=2 kind=0 rows=1860 copied=1860 outidx=1 threads=4 snap=0 pi=0 text=0
+OK   91 S5-rand5-2 mode=180 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=2 threads=4 snap=0 pi=0 text=0
+OK   92 S5-rand5-3 mode=4 cfg_smooth=2 kind=0 rows=1860 copied=1860 outidx=0 threads=4 snap=0 pi=0 text=0
+OK   93 S5-rand5-4 mode=180 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=1 threads=4 snap=0 pi=0 text=0
+OK   94 S5-rand5-5 mode=4 cfg_smooth=2 kind=0 rows=1860 copied=1860 outidx=2 threads=4 snap=0 pi=0 text=0
+OK   95 S5-rand5-6 mode=4 cfg_smooth=2 kind=0 rows=0 copied=1860 outidx=0 threads=4 snap=0 pi=0 text=0
+OK   96 S5-rand5-7 mode=179 cfg_smooth=2 kind=0 rows=529 copied=1860 outidx=1 threads=4 snap=0 pi=0 text=0
+OK   97 S5-rand5-8 mode=177 cfg_smooth=2 kind=2 rows=1860 copied=1860 outidx=2 threads=4 snap=0 pi=0 text=0
+OK   98 S5-rand5-9 mode=180 cfg_smooth=2 kind=2 rows=179 copied=1860 outidx=0 threads=4 snap=0 pi=0 text=0
+OK   99 S5-rand5-10 mode=177 cfg_smooth=1 kind=1 rows=1860 copied=1860 outidx=1 threads=4 snap=0 pi=0 text=0
+OK   100 S5-rand5-11 mode=180 cfg_smooth=1 kind=1 rows=4 copied=1860 outidx=2 threads=4 snap=0 pi=0 text=0
+Mac host timings, median ms per commit (stage columns: smooth/dither = FS pass + copy-out for smooth 1, dither pass for smooth 2; conv = table conversion; scan = read + compare)
+scenario           mode thr smooth | total  scan  conv  smooth_stage
+full-frame(appsw)  180  1   1      |  14.22  0.63  1.66  12.09
+shade(1100 rows)   180  1   1      |   8.30  0.42  0.83   7.03
+scroll(600 rows)   180  1   1      |   4.62  0.42  0.29   3.92
+typing(40 rows)    180  1   1      |   0.68  0.37  0.05   0.26
+full-frame(appsw)  177  1   1      |  14.16  0.63  1.64  12.01
+full-frame(appsw)  180  1   2      |   3.36  0.62  1.58   1.21
+shade(1100 rows)   180  1   2      |   2.04  0.41  0.82   0.79
+scroll(600 rows)   180  1   2      |   1.09  0.40  0.26   0.42
+typing(40 rows)    180  1   2      |   0.44  0.37  0.05   0.03
+full-frame(appsw)  177  1   2      |   3.43  0.62  1.64   1.20
+full-frame(appsw)  180  4   1      |   5.53  0.35  0.53   4.70
+shade(1100 rows)   180  4   1      |   3.44  0.34  0.28   2.83
+scroll(600 rows)   180  4   1      |   2.10  0.32  0.13   1.64
+typing(40 rows)    180  4   1      |   0.45  0.27  0.04   0.13
+full-frame(appsw)  177  4   1      |   5.54  0.37  0.54   4.72
+full-frame(appsw)  180  4   2      |   1.27  0.34  0.52   0.43
+shade(1100 rows)   180  4   2      |   0.94  0.35  0.30   0.28
+scroll(600 rows)   180  4   2      |   0.66  0.34  0.15   0.17
+typing(40 rows)    180  4   2      |   0.37  0.30  0.04   0.03
+full-frame(appsw)  177  4   2      |   1.25  0.34  0.52   0.40
+
+SUMMARY: 101 commits checked (kind 2 mask dither: 54, kind 0 untouched: 35, kind 1 FS level-set only: 12), 4612800 px per commit compared exactly (kind 0 / 2), 0 FAILED, dcheck rc=0, 10 s

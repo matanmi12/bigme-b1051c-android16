@@ -1,0 +1,3 @@
+Round 2 2026-12-07 (gpushadow2, shim 59114413). Variant 0: EGL init ok 212 ms; handle<->fd check ok (via=1 gralloc_extra, hfd=65=ct_fd=65);
+AHardwareBuffer_createFromHandle FAILED rc=-22 EINVAL (desc 2480x1860 stride=2480 fmt=1 usage=0x100; handle usage=0x1) -> DISABLED for process life. 0 GPU frames, no compare lines.
+Variants 1,2,cmp=0 not run. Pids unchanged (composer 1383, SF 2003). Restored production 0.1.61. Logs: var0.log, var0.full.log, control1.log, *.stats, rss-fd-*.txt, final.txt.

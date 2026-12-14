@@ -1,0 +1,12 @@
+### y=ts_conv_us pooled mode 0xb2
+ALL mode=0xb2 threads=4 text=0  y=ts_conv_us_us  n=583  rows min/med/max=0/598/1860
+  OLS: y = 6956 + 30.39 * rows   R^2=0.438   (a = fixed cost us, b = us per changed row)
+### y=ts_scan_us pooled mode 0xb2
+ALL mode=0xb2 threads=4 text=0  y=ts_scan_us_us  n=583  rows min/med/max=0/598/1860
+  OLS: y = 27852 + -5.07 * rows   R^2=0.021   (a = fixed cost us, b = us per changed row)
+### y=ts_cpy_us pooled mode 0xb2
+ALL mode=0xb2 threads=4 text=0  y=ts_cpy_us_us  n=583  rows min/med/max=0/598/1860
+  OLS: y = 2114 + 1.91 * rows   R^2=0.028   (a = fixed cost us, b = us per changed row)
+### y=color pooled mode 0xb2
+ALL mode=0xb2 threads=4 text=0  y=color_us  n=583  rows min/med/max=0/598/1860
+  OLS: y = 19138 + 8.69 * rows   R^2=0.089   (a = fixed cost us, b = us per changed row)

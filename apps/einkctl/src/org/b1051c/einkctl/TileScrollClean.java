@@ -34,6 +34,6 @@ public class TileScrollClean extends TileService {
 
     private void update() {
         int v = value(this);
-        Tiles.show(this, "Scroll refresh", NAMES[Math.max(0, Eink.stepIndex(VALUES, v))], v != 0);
+        Tiles.show(this, "Clean", NAMES[Math.max(0, Eink.stepIndex(VALUES, v))], v != 0);
     }
 }

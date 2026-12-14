@@ -1,0 +1,7 @@
+tap at 14:56:10.799747000
+--- on+1 14:56:12
+gpu=2 gpu_var=2 gpu_post=2 gpu_modes=1 gpu_verify=8 gpu_snap=0 boost=20 clk=37 comp=1389
+--- on+2 14:56:14
+gpu=2 gpu_var=2 gpu_post=2 gpu_modes=1 gpu_verify=8 gpu_snap=0 boost=20 clk=37 comp=1389
+--- on+3 14:56:17
+gpu=2 gpu_var=2 gpu_post=2 gpu_modes=1 gpu_verify=8 gpu_snap=0 boost=20 clk=37 comp=1389

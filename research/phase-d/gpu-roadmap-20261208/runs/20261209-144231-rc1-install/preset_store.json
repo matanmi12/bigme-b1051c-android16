@@ -1,0 +1,24 @@
+{
+  "v": 1,
+  "light": {
+    "seq": 0
+  },
+  "color": {
+    "seq": 1,
+    "custom": [
+      {
+        "refresh": 180,
+        "vivid": 0,
+        "contrast": 30,
+        "cbright": 0,
+        "mode": 4,
+        "autoclean": -1,
+        "shake": -1,
+        "oksat": 60,
+        "black": 0,
+        "id": "u1",
+        "name": "KOReader"
+      }
+    ]
+  }
+}

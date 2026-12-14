@@ -1,0 +1,32 @@
+version=0.1.61
+versionCode=62
+93cd2430c42003f77dc020dd7edd868d642aa425ecffc2ef5f75a7e7df542e64  /vendor/lib64/hw/hwcomposer.mt6877.so
+8d58ce2534d43c150857f4a27aef4107856dfe0eaa63dbecabae32749507ce2d  /vendor/lib64/hw/hwcomposer.mtk_common.so
+1382 1993
+0
+[vendor.debug.hwc.shim.boot_damage]: [0]
+[vendor.debug.hwc.shim.color_threads]: [4]
+[vendor.debug.hwc.shim.commit_use_ct]: [1]
+[vendor.debug.hwc.shim.con_b6]: [1]
+[vendor.debug.hwc.shim.gamut]: [1]
+[vendor.debug.hwc.shim.gc16_prep]: [1]
+[vendor.debug.hwc.shim.gc16_req]: [22362]
+[vendor.debug.hwc.shim.ime_clean_ms]: [1500]
+[vendor.debug.hwc.shim.ime_mode]: [178]
+[vendor.debug.hwc.shim.ime_rect]: [0]
+[vendor.debug.hwc.shim.ime_swipe_mode]: [16]
+[vendor.debug.hwc.shim.ink]: [0]
+[vendor.debug.hwc.shim.level_black]: [0]
+[vendor.debug.hwc.shim.log]: [1]
+[vendor.debug.hwc.shim.lut_interp]: [1]
+[vendor.debug.hwc.shim.nav_mode]: [178]
+[vendor.debug.hwc.shim.ok_sat]: [60]
+[vendor.debug.hwc.shim.pixel_interp]: [2]
+[vendor.debug.hwc.shim.scroll]: [178]
+[vendor.debug.hwc.shim.scroll_clean]: [1]
+[vendor.debug.hwc.shim.smooth]: [1]
+[vendor.debug.hwc.shim.standby]: [1]
+[vendor.debug.hwc.shim.standby_dither]: [0]
+[vendor.debug.hwc.shim.text]: [0]
+[vendor.debug.hwc.shim.video_mode]: [179]
+[vendor.debug.hwc.shim.vivid_fast]: [1]

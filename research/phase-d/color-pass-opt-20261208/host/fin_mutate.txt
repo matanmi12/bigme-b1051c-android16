@@ -1,0 +1,17 @@
+mut 1 ['L.carry = e * 7;']: ['MISMATCH out0 at byte 19848 (row 2) commit 0 seed 2']
+mut 2 ['L.p0 = L.p1 + e * 5;']: ['MISMATCH out0 at byte 19848 (row 2) commit 0 seed 2']
+mut 3 ['if (t > 0) L.nxt[t - 1] = L.p0 + e * 3;']: ['MISMATCH out0 at byte 19840 (row 2) commit 0 seed 2']
+mut 4 ['L[r].store = !j->reuse || g_crowseq[y + r] == j-']: ['equiv OK: 30 sequences, 900 commits compared (retry scripted: 112)']
+mut 5: PATTERN NOT FOUND: 'g_crowtet[y] != want)) {\n                    uint64_t t0'
+mut 6 ['(j->soft && g_crowtet[y] != want)) {\n           ']: ['MISMATCH g_cproc at byte 9920 (row 1) commit 10 seed 15']
+mut 7 ['const int t0 = 2 * (R - 1), tend']: ['equiv OK: 30 sequences, 900 commits compared (retry scripted: 112)']
+mut 8 ['if (soft && (g_ct_snap || text > 0)) memset']: ['MISMATCH g_cchg at byte 0 (row 0) commit 22 seed 2']
+mut 9 ['vsraq_n_u16(t, t, 8), 8);']: ['MISMATCH g_cproc at byte 565444 (row 57) commit 0 seed 3']
+mut 10 ['if (vmaxvq_u8(x) != 0) {']: ['MISMATCH g_craw at byte 7348928 (row 740) commit 1 seed 2']
+mut 11: PATTERN NOT FOUND: 'if (!j->reuse || g_crowseq[y + r] > j->synced)'
+mut 12: PATTERN NOT FOUND: 'if (y < j->fs_top || y >= j->fs_bot) memcpy'
+mut 13 ['if (j->soft) { g_crowseq[y] = g_cseq; (*conv)++;']: ['MISMATCH g_crowseq at byte 0 (row 0) commit 2 seed 3']
+mut 14 ['L[r].down = y + r < j->y1 - 1;']: ['equiv OK: 30 sequences, 900 commits compared (retry scripted: 112)']
+mut 15 ['memset(err, 0, sizeof err);\n    int c0 = 0;']: ['MISMATCH out0 at byte 1245 (row 0) commit 0 seed 2']
+mut 16 ['const uint16x8_t t = vmlaq_n_u16(k128, vmovl_u8(']: ['MISMATCH g_cproc at byte 565440 (row 57) commit 0 seed 3']
+mut 17 ['if (vminvq_u32(vandq_u32(vceqq_u32(a, vprev), vc']: ['MISMATCH g_cproc at byte 895600 (row 90) commit 0 seed 3']

@@ -1,0 +1,50 @@
+<?xml version='1.0' encoding='utf-8' standalone='yes' ?>
+<map>
+    <boolean name="seeded_v3" value="true" />
+    <boolean name="auto_clean" value="true" />
+    <boolean name="cover_wake" value="true" />
+    <boolean name="seeded_v1" value="true" />
+    <boolean name="seeded_v2" value="true" />
+    <boolean name="turbo" value="false" />
+    <boolean name="theme_keyboard" value="true" />
+    <boolean name="light_on" value="true" />
+    <int name="cold" value="222" />
+    <int name="vivid" value="86" />
+    <boolean name="migrated_app_v1" value="true" />
+    <int name="mode" value="180" />
+    <boolean name="home_clean" value="true" />
+    <string name="light_sel">custom</string>
+    <string name="profile:com.amazon.kindle">{&quot;refresh&quot;:180,&quot;black&quot;:20}</string>
+    <string name="shutdown_screen">anim_bw</string>
+    <string name="wallpaper_dark">dark-D.png</string>
+    <string name="state_kb">3</string>
+    <int name="scroll_clean" value="1" />
+    <boolean name="nav_refresh" value="true" />
+    <string name="preset_store">{&quot;v&quot;:1,&quot;light&quot;:{&quot;seq&quot;:0},&quot;color&quot;:{&quot;seq&quot;:1,&quot;custom&quot;:[{&quot;refresh&quot;:180,&quot;vivid&quot;:0,&quot;contrast&quot;:30,&quot;cbright&quot;:0,&quot;mode&quot;:4,&quot;autoclean&quot;:-1,&quot;shake&quot;:-1,&quot;oksat&quot;:60,&quot;black&quot;:0,&quot;id&quot;:&quot;u1&quot;,&quot;name&quot;:&quot;KOReader&quot;}]}}</string>
+    <string name="profile:@shade">{&quot;refresh&quot;:178}</string>
+    <boolean name="anti_flicker" value="true" />
+    <boolean name="link_brightness" value="false" />
+    <string name="state_theme">light</string>
+    <int name="cbright" value="0" />
+    <string name="state_wp_name">wallpaper-D-cream.png</string>
+    <string name="color_sel">custom</string>
+    <int name="clean_every" value="15" />
+    <boolean name="anti_alias" value="false" />
+    <string name="profile:com.google.android.keep">{&quot;refresh&quot;: 1029}</string>
+    <string name="profile:@recents">{&quot;refresh&quot;:178}</string>
+    <int name="level_black" value="0" />
+    <boolean name="theme_wallpaper" value="true" />
+    <string name="profile:org.koreader.launcher">{&quot;refresh&quot;:180,&quot;preset&quot;:&quot;u1&quot;,&quot;n&quot;:0,&quot;black&quot;:20}</string>
+    <int name="ui_tab" value="3" />
+    <int name="warm" value="0" />
+    <boolean name="color_restoration" value="true" />
+    <boolean name="clean_on_dark" value="true" />
+    <string name="wallpaper_light">wallpaper-D-cream.png</string>
+    <int name="contrast" value="30" />
+    <boolean name="gpu_live" value="true" />
+    <int name="n_dark" value="0" />
+    <int name="ok_sat" value="0" />
+    <boolean name="ime_fast" value="true" />
+    <int name="state_wp_id" value="102" />
+    <boolean name="pixel_interp" value="true" />
+</map>

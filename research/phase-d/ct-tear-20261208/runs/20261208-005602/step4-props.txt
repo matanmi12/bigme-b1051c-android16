@@ -1,0 +1,5 @@
+[vendor.debug.hwc.shim.ct_fp]: [0]
+[vendor.debug.hwc.shim.ct_snap]: [0]
+[vendor.debug.hwc.shim.gpu]: [0]
+[vendor.debug.hwc.shim.perf]: [0]
+[vendor.debug.hwc.shim.scroll_wait_ms]: [-1]

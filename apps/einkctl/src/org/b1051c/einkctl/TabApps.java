@@ -40,7 +40,7 @@ final class TabApps {
 
     private static Ui.Card card(MainActivity a, Ink.Pal k, String label, String key) {
         Ui.Card[] self = new Ui.Card[1];
-        self[0] = Ui.card(a, k, label, Profiles.summary(Profiles.get(a, key)), false, () -> a.startActivity(new Intent(a, ProfileActivity.class)
+        self[0] = Ui.card(a, k, label, Profiles.summary(a, Profiles.get(a, key)), false, () -> a.startActivity(new Intent(a, ProfileActivity.class)
                 .putExtra(ProfileActivity.EXTRA_KEY, key).putExtra(ProfileActivity.EXTRA_LABEL, label)));
         self[0].subLines(2);
         self[0].wrapTitle();

@@ -17,6 +17,6 @@ public class TileAntiShake extends TileService {
 
     private void update() {
         boolean on = Eink.prefs(this).getBoolean("anti_flicker", false);
-        Tiles.show(this, "Anti-shake", on ? "on" : "off", on);
+        Tiles.show(this, "Shake", on ? "on" : "off", on);
     }
 }

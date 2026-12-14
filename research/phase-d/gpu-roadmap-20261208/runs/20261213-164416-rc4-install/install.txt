@@ -1,0 +1,23 @@
+ls: Unknown option 'time-style=full-iso' (see "ls --help")
+~/Desktop/Bigme/work/module/test/b1051c-eink-compat-v0.1.66-rc4.zip: 1 file pushed, 0 skipped. 433.7 MB/s (224442 bytes in 0.000s)
+72657fd193978af2d7131d12504d794ccb2db522ba89ce76123fcbdfd864560f  /data/local/tmp/rc4.zip
+- Current boot slot: _b
+- Device is system-as-root
+************************************************************
+ Bigme B1051C Pro E Ink compat (HWC shim + xrz props) 
+ by matanmi12 + port of awong-dev/hibreak-pro-color hwcshim 
+************************************************************
+*******************
+ Powered by Magisk 
+*******************
+- Extracting module files
+- B1051C E Ink compat: hwcomposer.mtk_common.so staged for /vendor/lib64/hw (magic mount)
+- stock touch/pen IDC (ORIENTATION_270), lcd_density 350, phh-su stub (Magisk late stages)
+- einkd: check_commit pulses on touch/pen/keys (auto full refresh every N pages)
+- Knobs: setprop vendor.debug.hwc.shim.{log,commit_use_ct,ct_src,refresh_mode,disable}
+- Installing custom sepolicy rules
+- Done
+version=0.1.66-rc4
+versionCode=70
+1b1a1b4780853f63de8dcac2458ac1594ef5608c7e5afc0ec7113c52add7d970  /data/adb/modules_update/b1051c-eink-compat/bin/einkd
+ls: /data/local/tmp/rc4.zip: No such file or directory

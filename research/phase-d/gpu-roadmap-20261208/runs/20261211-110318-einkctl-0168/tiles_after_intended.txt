@@ -1,0 +1,1 @@
+internet,bt,airplane,rotation,dnd,dark,custom(org.b1051c.einkctl/.TileRefresh),custom(org.b1051c.einkctl/.TileLightPreset),custom(org.b1051c.einkctl/.TileColour),custom(org.b1051c.einkctl/.TileGpu),custom(org.b1051c.einkctl/.TileAntiShake),custom(org.b1051c.einkctl/.TileColorRestore),custom(org.b1051c.einkctl/.TileBoost),custom(org.b1051c.einkctl/.TileScrollClean)

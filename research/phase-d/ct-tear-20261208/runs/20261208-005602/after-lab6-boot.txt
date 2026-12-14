@@ -1,0 +1,5 @@
+version=0.1.61-lab6
+versionCode=62
+6f8c149cf52f26645d72f9bc2fbff5e1ee268710012f196c2575d16d98de2b78  /vendor/lib64/hw/hwcomposer.mtk_common.so
+6f8c149cf52f26645d72f9bc2fbff5e1ee268710012f196c2575d16d98de2b78  /data/adb/modules/b1051c-eink-compat/system/vendor/lib
+pid 1384 sf 2001 VmRSS: 98324 kB fds 145

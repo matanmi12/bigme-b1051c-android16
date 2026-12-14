@@ -1,0 +1,6 @@
+total 18
+drwxrwx--x 2 u0_a180 u0_a180 3452 2026-12-11 10:25 .
+drwxr-xr-x 8 root    root    3452 2026-12-11 11:04 ..
+-rw-rw---- 1 u0_a180 u0_a180 2845 2026-12-11 10:25 einkctl.xml
+-rw-rw---- 1 u0_a180 u0_a180  330 2026-12-09 14:55 preset_edit.xml
+-rw-rw---- 1 u0_a180 u0_a180  170 2026-11-11 12:29 setup.xml

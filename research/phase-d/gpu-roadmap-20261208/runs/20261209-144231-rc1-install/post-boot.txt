@@ -1,0 +1,92 @@
+== module.prop
+version=0.1.66-rc1
+versionCode=67
+f42424219fe04a269da39a4a7966edf1da21ab9041340747bbe45b17bb277ec9  /vendor/lib64/hw/hwcomposer.mtk_common.so
+def791db0dff4f1b3c88cb42a1b1aaaf24150c966c9be4df83507e2e80f5d864  /data/adb/modules/b1051c-eink-compat/bin/einkd
+== composer
+system        1389     1   11604372  61712 binder_ioctl_write_read 0 S android.hardware.graphics.composer@2.3-service
+system        1389     1   11604372  61712 binder_ioctl_write_read 0 S android.hardware.graphics.composer@2.3-service
+== crash
+0
+total 847
+drwxrwxr-x  2 system     system   3452 2026-12-06 11:11 .
+drwxrwx--x 51 system     system   4096 2026-12-09 14:43 ..
+-rw-rw-r--  1 tombstoned system 259175 2026-12-06 10:59 tombstone_00
+-rw-rw-r--  1 tombstoned system 151506 2026-12-06 10:59 tombstone_00.pb
+-rw-rw-r--  1 tombstoned system 272460 2026-12-06 11:10 tombstone_01
+-rw-rw-r--  1 tombstoned system 164344 2026-12-06 11:10 tombstone_01.pb
+== hwcshim
+--------- beginning of main
+12-09 14:44:28.049  1389  1554 I hwcshim : setPowerMode display=0 mode=2
+12-09 14:44:28.180  1389  1554 I hwcshim : setPowerMode ON: vendor ON 130 ms err=0
+12-09 14:44:28.210  1389  1550 I hwcshim : processImage OUT: ret=1
+12-09 14:44:28.223  1389  1550 I hwcshim : processImage OUT: ret=1
+12-09 14:44:28.238  1389  1550 I hwcshim : processImage OUT: ret=0
+12-09 14:44:28.254  1389  1550 I hwcshim : processImage OUT: ret=0
+12-09 14:44:28.284  1389  1550 I hwcshim : processImage OUT: ret=0
+12-09 14:44:28.332  1389  1546 I hwcshim : Regal: HWC committed 177, forcing 180
+12-09 14:44:28.361  1389  1546 I hwcshim : lut: /data/vendor/b1051c/color/g_c001.rgb loaded
+12-09 14:44:28.376  1389  1546 I hwcshim : lut: /data/vendor/b1051c/color/g_c002.rgb loaded
+12-09 14:44:28.715  1389  1546 I hwcshim : colour tables: vivid=86 contrast=30 brightness=0 mode=4 levels=0/0 ok_sat=61(n20) tone=0 lut=-1 cal=0 gamut=1 lut_interp=1 conb6=1 gamut_scan=1 path=3D-LUT (382 ms)
+12-09 14:44:28.764  1389  1546 I hwcshim : colour-lab pixel_interp=2 mode=3d rows=1860 req=22189
+12-09 14:44:28.764  1389  1546 I hwcshim : colour: vivid=86 contrast=30 brightness=0 mode=4 text=0 rows=1860/1860 copied=1860 3D 431811us (text filter 0us thread time) fd=52 (e-ink mode 0xb4) [frames=6 mean rows=964 mean 142139us, text frames=0 mean filter 0us]
+12-09 14:44:28.819  1389  1546 I hwcshim : EINK_UPDATE(mtk_commit) ORIGINAL: mode=0xb1 area=[0,0,2479,1859] dither=0 fd=100 format=2 stride=2480 height=1860 rsvd0=0,0,0,0 rsvd1=0,0 rsvd2=0 ret=0 0us
+12-09 14:44:28.819  1389  1546 I hwcshim : EINK_UPDATE(mtk_commit) REWRITTEN: mode=0xb4 area=[0,0,2479,1859] dither=0 fd=52 format=2 stride=2480 height=1860 rsvd0=0,0,0,0 rsvd1=0,0 rsvd2=0 ret=0 54650us
+12-09 14:44:28.886  1389  1485 I hwcshim : retetra: 1860 rows re-converted with tetra in 65.6 ms, interrupted=n (totals: passes=2 rows=3720 bails=0)
+12-09 14:44:28.943  1389  1485 I hwcshim : full refresh (settled): colour pass re-sent as 0x4 area=[0,0,2479,1859] fd=29 rows=0/1860 ret=0 33218us retetra=1860
+== hwcshim W/E
+0
+== props
+[vendor.debug.hwc.shim.ct_snap]: [1]
+[vendor.debug.hwc.shim.scroll]: [178]
+[vendor.debug.hwc.shim.scroll_clean]: [1]
+[vendor.debug.hwc.shim.scroll_wait_ms]: [0]
+[vendor.debug.hwc.shim.smooth]: [2]
+== einkd
+u:r:magisk:s0                  root          3310  1760   10839156   3572 do_sys_poll         0 S einkd
+lrwxrwxrwx 1 root root 0 2026-12-09 14:43 /proc/3310/exe -> /data/adb/modules/b1051c-eink-compat/bin/einkd
+0
+== avc
+/data/adb/modules/b1051c-eink-compat/post-fs-data.sh:47:sp vendor.debug.hwc.shim.scroll_clean 2
+/data/adb/modules/b1051c-eink-compat/post-fs-data.sh:51:# pref and re-applies it at every boot, so a user's "off" overrides this default (same as scroll_clean).
+1
+apps.installed
+backup-einkctl-20261209-1442
+einkd.orig-d7a7bc91
+lut
+migrate.alpha7.done
+migrate.beta1.done
+modules.installed
+payload.version
+post-setup.done
+provision.log
+setup-choices.json
+stage1.attempts
+stage1.done
+stage2.apps.done
+stage2.cfg.done
+stage2.done
+stage2.post.done
+stage2.setupui.done
+stage2.sys.done
+system-defaults.done
+theme
+update.attempts
+update.stage1.done
+bin
+module.prop
+post-fs-data.sh
+sepolicy.rule
+service.sh
+system
+== e1 compat (old app, new einkd)
+drag 1796820351.6389036 1796820360.3775828 dur 8.74
+  t= -1.00  scrolling=0 wait_ms=
+  t=  0.87  scrolling=1 wait_ms=
+  t=  9.30  scrolling=0 wait_ms=
+during drag (8.7s): {'0xb4': 1, '0xb2': 19}  rate/s=2.29
+outside window: {'0xb2': 2, '0xb4': 1, '0x4': 1}
+
+
+system        1389     1   11604680  61420 binder_ioctl_write_read 0 S android.hardware.graphics.composer@2.3-service
+0

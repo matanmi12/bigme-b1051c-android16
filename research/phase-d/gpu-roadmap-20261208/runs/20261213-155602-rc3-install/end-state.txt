@@ -1,0 +1,8 @@
+0
+600000
+vendor.debug.hwc.shim.gpu=2
+persist.b1051c.gpu_block=0
+persist.b1051c.gpu_boost=20
+vendor.debug.b1051c.gpu_cap=1
+  mCurrentFocus=Window{d1a1bea u0 app.lawnchair/app.lawnchair.LawnchairLauncher}
+1

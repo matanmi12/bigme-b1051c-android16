@@ -29,9 +29,9 @@ public class ActionReceiver extends BroadcastReceiver {
     static final String PLUGIN_CHECK = "org.b1051c.einkctl.PLUGIN_CHECK";
     /** Add the accessibility service to the enabled ones (keeps the others); for adb and the ROM provisioning. */
     static final String A11Y_ENABLE = "org.b1051c.einkctl.A11Y_ENABLE";
-    /** --es name Default|Magazine|Comic|Video|Custom: select the global color preset, like the radio buttons. */
+    /** --es name Default|Magazine|Comic|Video|Manual (or Custom)|<a saved preset> (or its id): select the global color preset. */
     static final String SET_PROFILE = "org.b1051c.einkctl.SET_PROFILE";
-    /** --es name Morning|Night|Bed|Color|Custom: select a front-light preset, like the tile. */
+    /** --es name Morning|Night|Bed|Color|Manual (or Custom)|<a saved preset> (or its id): select a front-light preset, like the tile. */
     static final String SET_LIGHT_PRESET = "org.b1051c.einkctl.SET_LIGHT_PRESET";
 
     @Override
@@ -43,13 +43,13 @@ public class ActionReceiver extends BroadcastReceiver {
             AppProfileService.enable(c);
         } else if (SET_LIGHT_PRESET.equals(i.getAction())) {
             String name = i.getStringExtra("name");
-            for (int k = 0; k < Eink.LIGHT_NAMES.length; k++)
-                if (Eink.LIGHT_NAMES[k].equals(name)) { Eink.selectLight(c, k); return; }
+            Presets.Profile pr = Presets.find(c, Presets.LIGHT, name);   // a name or an id, also the user's own presets
+            if (pr != null) { Eink.selectLight(c, pr.id); return; }
             android.util.Log.w("einkctl", "SET_LIGHT_PRESET: no preset named " + name);
         } else if (SET_PROFILE.equals(i.getAction())) {
             String name = i.getStringExtra("name");
-            for (int k = 0; k < Eink.PROFILE_NAMES.length; k++)
-                if (Eink.PROFILE_NAMES[k].equals(name)) { Eink.selectProfile(c, k); return; }
+            Presets.Profile pr = Presets.find(c, Presets.COLOR, name);
+            if (pr != null) { Eink.selectProfile(c, pr.id); return; }
             android.util.Log.w("einkctl", "SET_PROFILE: no preset named " + name);
         } else if (EXPORT.equals(i.getAction()) || IMPORT.equals(i.getAction())) {
             boolean exp = EXPORT.equals(i.getAction());

@@ -1,0 +1,12 @@
+id=b1051c-eink-compat
+name=Bigme B1051C Pro E Ink compat (HWC shim + xrz props)
+version=0.1.61-lab5
+versionCode=62
+author=matanmi12 + port of awong-dev/hibreak-pro-color hwcshim
+description=HWC shim (RGBA client-target commit fix, Bigme color pipeline: vivid/contrast/brightness + stock LUTs via ve
+total 510
+drwxr-xr-x 2 root root   3452 2026-12-08 00:12 .
+drwxr-xr-x 3 root root   3452 2026-12-08 00:12 ..
+-rw-r--r-- 1 root root 515272 2026-12-08 00:12 hwcomposer.mtk_common.so
+39db9f6544a4b590bc281c73d81311c8d91908354eef79215cfaa061482a1b51  /data/adb/modules/b1051c-eink-compat/system/vendor/lib64/hw/hwcomposer.mtk_common.so
+39db9f6544a4b590bc281c73d81311c8d91908354eef79215cfaa061482a1b51  /vendor/lib64/hw/hwcomposer.mtk_common.so

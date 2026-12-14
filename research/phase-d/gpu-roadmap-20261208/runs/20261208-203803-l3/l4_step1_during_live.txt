@@ -1,0 +1,167 @@
+== ls -l /sys/kernel/ged/hal/
+total 0
+-r--r----- 1 root   root   4096 2026-12-08 20:46 current_freqency
+-rw-rw-r-- 1 system system 4096 2026-12-08 19:29 custom_boost_gpu_freq
+-rw-rw-r-- 1 system system 4096 2026-12-08 19:29 custom_upbound_gpu_freq
+-rw-rw-r-- 1 system system 4096 2026-12-08 19:29 dvfs_loading_mode
+-rw-rw-r-- 1 system system 4096 2026-12-08 19:29 dvfs_margin_value
+-r--r----- 1 root   root   4096 2026-12-08 20:46 ged_kpi
+-rw-rw-r-- 1 system system 4096 2026-12-08 19:29 gpu_boost_level
+-r--r----- 1 root   root   4096 2026-12-08 20:46 gpu_utilization
+-rw-rw-r-- 1 system system 4096 2026-12-08 19:29 loading_base_dvfs_step
+-r--r----- 1 root   root   4096 2026-12-08 20:46 opp_logs
+-r--r----- 1 root   root   4096 2026-12-08 20:46 previous_freqency
+-rw-rw-r-- 1 system system 4096 2026-12-08 19:29 timer_base_dvfs_margin
+-rw-rw-r-- 1 system system 4096 2026-12-08 19:29 total_gpu_freq_level_count
+== ls -l /sys/module/ged/parameters/
+total 0
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 ap_self_frc_detection_rate
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 boost_amp
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 boost_extra
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 boost_gpu_enable
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 boost_upper_bound
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 cpu_boost_policy
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 deboost_reduce
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 enable_cpu_boost
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 enable_game_self_frc_detect
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 enable_gpu_boost
+-rw-rw-r-- 1 system system 4096 2026-12-08 19:29 g_fb_dvfs_threshold
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 g_gpu_timer_based_emu
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 ged_boost_enable
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 ged_force_mdp_enable
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 ged_log_perf_trace_enable
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 ged_log_trace_enable
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 ged_monitor_3D_fence_debug
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 ged_monitor_3D_fence_disable
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 ged_monitor_3D_fence_systrace
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 ged_smart_boost
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 gpu_block
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 gpu_bottom_freq
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 gpu_bw_err_debug
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 gpu_cust_boost_freq
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 gpu_cust_upbound_freq
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 gpu_debug_enable
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 gpu_dvfs_enable
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 gpu_idle
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 gpu_loading
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 gx_boost_on
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 gx_dfps
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 gx_fb_dvfs_margin
+-rw-rw---- 1 system system 4096 2026-12-08 19:29 gx_force_cpu_boost
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 gx_frc_mode
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 gx_game_mode
+-rw-rw---- 1 system system 4096 2026-12-08 19:29 gx_top_app_pid
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 is_GED_KPI_enabled
+-rw-r--r-- 1 root   root   4096 2026-12-08 20:46 target_t_cpu_remained
+== ls -l /sys/kernel/ged/
+total 0
+drwxr-xr-x 2 root root 0 2026-12-08 20:46 gpu_debug
+drwxr-xr-x 2 root root 0 2026-12-08 20:46 gpu_tuner
+drwxr-xr-x 2 root root 0 2026-12-08 20:46 hal
+== ls -l /proc/gpufreqv2/
+ls: /proc/gpufreqv2/: No such file or directory
+== ls -l /proc/gpufreq/
+total 0
+-rw-rw---- 1 root root 0 2026-12-08 20:46 gpufreq_aging_enable
+-rw-rw---- 1 root root 0 2026-12-08 20:46 gpufreq_dfd_force_dump
+-rw-rw---- 1 root root 0 2026-12-08 20:46 gpufreq_dfd_test
+-rw-rw---- 1 root root 0 2026-12-08 20:46 gpufreq_fixed_freq_volt
+-rw-rw---- 1 root root 0 2026-12-08 20:46 gpufreq_limit_table
+-rw-rw---- 1 root root 0 2026-12-08 20:46 gpufreq_opp_dump
+-rw-rw---- 1 root root 0 2026-12-08 20:44 gpufreq_opp_freq
+-rw-rw---- 1 root root 0 2026-12-08 20:46 gpufreq_opp_stress_test
+-rw-rw---- 1 root root 0 2026-12-08 20:46 gpufreq_sb_idx
+-rw-rw---- 1 root root 0 2026-12-08 20:46 gpufreq_var_dump
+== cat /sys/kernel/ged/hal/custom_boost_gpu_freq
+-rw-rw-r-- 1 system system 4096 2026-12-08 19:29 /sys/kernel/ged/hal/custom_boost_gpu_freq
+37
+== cat /sys/kernel/ged/hal/custom_upbound_gpu_freq
+-rw-rw-r-- 1 system system 4096 2026-12-08 19:29 /sys/kernel/ged/hal/custom_upbound_gpu_freq
+0
+== cat /sys/kernel/ged/hal/gpu_boost_level
+-rw-rw-r-- 1 system system 4096 2026-12-08 19:29 /sys/kernel/ged/hal/gpu_boost_level
+-1
+== cat /sys/module/ged/parameters/gpu_cust_boost_freq
+-rw-r--r-- 1 root root 4096 2026-12-08 20:46 /sys/module/ged/parameters/gpu_cust_boost_freq
+385000
+== cat /sys/module/ged/parameters/gpu_cust_upbound_freq
+-rw-r--r-- 1 root root 4096 2026-12-08 20:46 /sys/module/ged/parameters/gpu_cust_upbound_freq
+950000
+== cat /sys/module/ged/parameters/gpu_dvfs_enable
+-rw-r--r-- 1 root root 4096 2026-12-08 20:46 /sys/module/ged/parameters/gpu_dvfs_enable
+1
+== cat /sys/kernel/ged/hal/current_freqency
+-r--r----- 1 root root 4096 2026-12-08 20:46 /sys/kernel/ged/hal/current_freqency
+37 385000
+== cat /sys/kernel/ged/hal/gpu_utilization
+-r--r----- 1 root root 4096 2026-12-08 20:46 /sys/kernel/ged/hal/gpu_utilization
+0 0 100
+== cat /proc/gpufreqv2/gpu_working_opp_table
+ls: /proc/gpufreqv2/gpu_working_opp_table: No such file or directory
+cat: /proc/gpufreqv2/gpu_working_opp_table: No such file or directory
+== cat /proc/gpufreqv2/gpu_signed_opp_table
+ls: /proc/gpufreqv2/gpu_signed_opp_table: No such file or directory
+cat: /proc/gpufreqv2/gpu_signed_opp_table: No such file or directory
+== cat /proc/gpufreqv2/gpufreq_status
+ls: /proc/gpufreqv2/gpufreq_status: No such file or directory
+cat: /proc/gpufreqv2/gpufreq_status: No such file or directory
+== cat /proc/gpufreqv2/fix_target_opp_index
+ls: /proc/gpufreqv2/fix_target_opp_index: No such file or directory
+cat: /proc/gpufreqv2/fix_target_opp_index: No such file or directory
+== cat /proc/gpufreqv2/fix_custom_freq_volt
+ls: /proc/gpufreqv2/fix_custom_freq_volt: No such file or directory
+cat: /proc/gpufreqv2/fix_custom_freq_volt: No such file or directory
+== cat /proc/gpufreq/gpufreq_opp_dump
+-rw-rw---- 1 root root 0 2026-12-08 20:46 /proc/gpufreq/gpufreq_opp_dump
+[00] freq = 950000, vgpu = 68750, vsram = 75000, posdiv = 4, gpu_power = 1223, aging = 0
+[01] freq = 938000, vgpu = 68750, vsram = 75000, posdiv = 4, gpu_power = 1174, aging = 0
+[02] freq = 926000, vgpu = 68750, vsram = 75000, posdiv = 4, gpu_power = 1139, aging = 0
+[03] freq = 914000, vgpu = 68125, vsram = 75000, posdiv = 4, gpu_power = 1104, aging = 0
+[04] freq = 902000, vgpu = 67500, vsram = 75000, posdiv = 4, gpu_power = 1059, aging = 0
+[05] freq = 890000, vgpu = 66875, vsram = 75000, posdiv = 4, gpu_power = 1048, aging = 0
+[06] freq = 876000, vgpu = 66875, vsram = 75000, posdiv = 4, gpu_power = 1015, aging = 0
+[07] freq = 862000, vgpu = 66250, vsram = 75000, posdiv = 4, gpu_power = 972, aging = 0
+[08] freq = 848000, vgpu = 65625, vsram = 75000, posdiv = 4, gpu_power = 941, aging = 0
+[09] freq = 835000, vgpu = 65000, vsram = 75000, posdiv = 4, gpu_power = 900, aging = 0
+[10] freq = 821000, vgpu = 64375, vsram = 75000, posdiv = 4, gpu_power = 890, aging = 0
+[11] freq = 807000, vgpu = 63750, vsram = 75000, posdiv = 4, gpu_power = 850, aging = 0
+[12] freq = 793000, vgpu = 63125, vsram = 75000, posdiv = 4, gpu_power = 822, aging = 0
+[13] freq = 780000, vgpu = 63125, vsram = 75000, posdiv = 4, gpu_power = 794, aging = 0
+[14] freq = 766000, vgpu = 62500, vsram = 75000, posdiv = 4, gpu_power = 757, aging = 0
+[15] freq = 752000, vgpu = 61875, vsram = 75000, posdiv = 4, gpu_power = 748, aging = 0
+[16] freq = 738000, vgpu = 61875, vsram = 75000, posdiv = 4, gpu_power = 712, aging = 0
+[17] freq = 725000, vgpu = 61250, vsram = 75000, posdiv = 4, gpu_power = 687, aging = 0
+[18] freq = 711000, vgpu = 60625, vsram = 75000, posdiv = 4, gpu_power = 653, aging = 0
+[19] freq = 697000, vgpu = 60000, vsram = 75000, posdiv = 4, gpu_power = 629, aging = 0
+[20] freq = 683000, vgpu = 59375, vsram = 75000, posdiv = 4, gpu_power = 612, aging = 0
+[21] freq = 670000, vgpu = 58750, vsram = 75000, posdiv = 4, gpu_power = 589, aging = 0
+[22] freq = 652000, vgpu = 58750, vsram = 75000, posdiv = 4, gpu_power = 559, aging = 0
+[23] freq = 634000, vgpu = 58750, vsram = 75000, posdiv = 4, gpu_power = 529, aging = 0
+[24] freq = 616000, vgpu = 58750, vsram = 75000, posdiv = 4, gpu_power = 500, aging = 0
+[25] freq = 598000, vgpu = 58125, vsram = 75000, posdiv = 4, gpu_power = 485, aging = 0
+[26] freq = 580000, vgpu = 58125, vsram = 75000, posdiv = 4, gpu_power = 465, aging = 0
+[27] freq = 563000, vgpu = 57500, vsram = 75000, posdiv = 4, gpu_power = 439, aging = 0
+[28] freq = 545000, vgpu = 57500, vsram = 75000, posdiv = 4, gpu_power = 413, aging = 0
+[29] freq = 527000, vgpu = 56875, vsram = 75000, posdiv = 4, gpu_power = 388, aging = 0
+[30] freq = 509000, vgpu = 56875, vsram = 75000, posdiv = 4, gpu_power = 374, aging = 0
+[31] freq = 491000, vgpu = 56875, vsram = 75000, posdiv = 4, gpu_power = 350, aging = 0
+[32] freq = 474000, vgpu = 56875, vsram = 75000, posdiv = 4, gpu_power = 328, aging = 0
+[33] freq = 456000, vgpu = 56250, vsram = 75000, posdiv = 4, gpu_power = 312, aging = 0
+[34] freq = 438000, vgpu = 56250, vsram = 75000, posdiv = 4, gpu_power = 291, aging = 0
+[35] freq = 420000, vgpu = 55625, vsram = 75000, posdiv = 4, gpu_power = 278, aging = 0
+[36] freq = 402000, vgpu = 55625, vsram = 75000, posdiv = 4, gpu_power = 258, aging = 0
+[37] freq = 385000, vgpu = 55000, vsram = 75000, posdiv = 4, gpu_power = 239, aging = 0
+== cat /proc/gpufreq/gpufreq_opp_freq
+-rw-rw---- 1 root root 0 2026-12-08 20:46 /proc/gpufreq/gpufreq_opp_freq
+[GPU-DVFS] fixed OPP is disabled
+== cat /proc/gpufreq/gpufreq_var_dump
+-rw-rw---- 1 root root 0 2026-12-08 20:46 /proc/gpufreq/gpufreq_var_dump
+idx: 37, freq: 385000, vgpu: 55000, vsram_gpu: 75000
+(real) freq: 385020, freq: 385000, vgpu: 55000, vsram_gpu: 75000
+segment_id = 2
+g_power_count = 0, g_cg_on = 0, g_mtcmos_on = 0, g_buck_on = 0
+g_opp_stress_test_state = 0
+g_max_upper_limited_idx = 0
+g_min_lower_limited_idx = 37
+gpu_loading = 0
+== avc

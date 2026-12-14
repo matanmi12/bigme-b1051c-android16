@@ -141,6 +141,8 @@ flags (NDK 26.3.11579264, API 30, -Wall -Wextra): 0 warnings, same DT_NEEDED, em
 
 ## 7. Device test plan (later; the owner approves each step; no partition writes)
 
+> **SUPERSEDED 2026-12-06:** do not swap the shim in place (breaks panel GC16 refresh until reboot). Install via `magisk --install-module <zip>` + reboot.
+
 Load the experimental shim with the in-place recipe from memory (`ctl.stop vendor.hwcomposer-2-3`, `cat` into the module
 file, `ctl.start`, `ctl.restart surfaceflinger`); set `skip_copy` (and `perf 1`) BEFORE the composer starts so the hook
 installs; note the production shim hash first. Rollback: put the production shim back the same way, or

@@ -1,0 +1,15 @@
+equiv OK: 300 sequences, 12000 commits compared (retry scripted: 1554)
+coverage (opt side, approx): soft-force candidates 2546 (with text 393, snap0 1133), hard/invalid 2609, smoothing passes 3058 (incremental/reuse 1263); modes 178:1984 180:3001 177:1985 other:5030
+equiv OK: 30 sequences, 7500 commits compared (retry scripted: 925)
+coverage (opt side, approx): soft-force candidates 1432 (with text 192, snap0 667), hard/invalid 1411, smoothing passes 1617 (incremental/reuse 682); modes 178:1222 180:1856 177:1287 other:3135
+---SMK1 lab10 vs 0.1.65
+equiv OK: 300 sequences, 12000 commits compared (retry scripted: 1600)
+coverage (opt side, approx): soft-force candidates 3504 (with text 687, snap0 1568), hard/invalid 2626, smoothing passes 3394 (incremental/reuse 711); modes 178:2021 180:2960 177:2025 other:4994
+equiv OK: 30 sequences, 7500 commits compared (retry scripted: 860)
+coverage (opt side, approx): soft-force candidates 2089 (with text 401, snap0 1160), hard/invalid 1276, smoothing passes 1852 (incremental/reuse 329); modes 178:1180 180:1937 177:1246 other:3137
+--- SMK2
+equiv OK: 100 sequences, 6000 commits compared (retry scripted: 799)
+coverage (opt side, approx): soft-force candidates 2280 (with text 555, snap0 992), hard/invalid 1407, smoothing passes 2058 (incremental/reuse 222); modes 178:940 180:1457 177:1005 other:2598
+--- default smooth 0/1 lab10 vs 0.1.65
+equiv OK: 100 sequences, 6000 commits compared (retry scripted: 834)
+coverage (opt side, approx): soft-force candidates 1228 (with text 219, snap0 510), hard/invalid 1321, smoothing passes 1470 (incremental/reuse 604); modes 178:948 180:1489 177:1022 other:2541

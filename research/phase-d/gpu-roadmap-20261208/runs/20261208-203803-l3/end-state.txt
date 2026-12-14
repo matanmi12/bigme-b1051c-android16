@@ -1,0 +1,15 @@
+gpu=0
+gpu_post=0
+gpu_modes=0
+perf=0
+smooth=2
+scroll_wait_ms=0
+ct_snap=1
+opt=1
+gpu_var=0
+gpu_verify=8
+gpu_snap=0
+1388
+0
+4
+0

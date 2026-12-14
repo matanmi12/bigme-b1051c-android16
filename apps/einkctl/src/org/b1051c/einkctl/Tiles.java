@@ -18,13 +18,16 @@ import org.json.JSONObject;
 final class Tiles {
     private Tiles() {}
 
-    static void show(TileService s, String label, String sub, boolean active) {
+    static void show(TileService s, String label, String sub, boolean active) { show(s, label, sub, active, false); }
+
+    /** unavailable = Tile.STATE_UNAVAILABLE (greyed, taps still reach onClick but the tile says it cannot be used). */
+    static void show(TileService s, String label, String sub, boolean active, boolean unavailable) {
         AppProfileService.recover(s, "tile");    // the shade is open: a chance to recover from Active apps -> Stop
         Tile t = s.getQsTile();
         if (t == null) return;
         t.setLabel(label);
         t.setSubtitle(sub);
-        t.setState(active ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
+        t.setState(unavailable ? Tile.STATE_UNAVAILABLE : active ? Tile.STATE_ACTIVE : Tile.STATE_INACTIVE);
         t.setStateDescription(sub);                     // TalkBack reads the mode / preset / level (review 2026-10-21)
         t.updateTile();
     }

@@ -1,0 +1,13 @@
+Round 3 2026-12-07 (gpushadow3, shim 85b6467c). Composer pid 1391 / SF 2006 unchanged through all phases. No crash, no DISABLED, no timeouts, no GL errors.
+Ladder: all 8 A (createFromHandle CLONE) attempts rc=-22; B (hand-built ANativeWindowBuffer usage=0x1b00 stride=2480) = WINNER (first EGLImage ok, GL_TEXTURE_2D bound). See ladder.txt.
+Cache: 3 new buffers (slots 0,1,2) in whole run, then hits; wrap mean ~4 us after (first 8276 us).
+Variants (draw us mean/med/p90/max; CPU colour us mean/med for same commits): files var*.stats
+ var0 n=267 16875/13740/27439/62848 (cmp on) ; CPU 30850/24276
+ var1 n=196 9352/9030/13268/20527 (cmp on) ; CPU 32260/23634
+ var2 n=183 13390/13268/16727/25623 (cmp on) ; CPU 31197/24050
+ var1 cmp=0 n=60 8979/9432/10979/16136 ; CPU 28987/24770
+ var0 cmp=0 n=64 12036/12262/14593/18480 ; CPU 31859/24596
+ control (gpu 0) CPU 25859/22580; final control 26026/22669
+Compare var0: 8 compares, 3 with diffs (331648, 521036, 551951 of 4612800 px, maxdiff 255; first (2109,204) cpu=ffacf6ff gpu=ffa9ffff; second/third have cpu/gpu values swapped = looks like frame/content mismatch), 5 exact (differ=0). Verbatim in var0-cmp-lines.txt.
+Var1/2 compare vs cpu-nearest informational: ~4.2-4.5M px differ, maxdiff 93-255.
+RSS/fd: rss-fd-series.txt. avc: composer denials at GPU init (property reads, data search) in composer-avc-summary.txt. Restored 0.1.61, shim 8d58ce25, props = baseline except gc16_req counter.

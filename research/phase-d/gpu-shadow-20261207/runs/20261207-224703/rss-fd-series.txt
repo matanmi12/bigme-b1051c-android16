@@ -1,0 +1,8 @@
+before: pid=1391 VmRSS: 96580 kB fds=164
+control: pid=1391 VmRSS: 95936 kB fds=162
+var0 end-of-phase: pid=1391 VmRSS: 139424 kB fds=169
+var1 end-of-phase: pid=1391 VmRSS: 139324 kB fds=169
+var2 end-of-phase: pid=1391 VmRSS: 140296 kB fds=168
+var1c0 end-of-phase: pid=1391 VmRSS: 140208 kB fds=173
+var0c0 end-of-phase: pid=1391 VmRSS: 142236 kB fds=175
+final: pid=1391 VmRSS: 139640 kB fds=171

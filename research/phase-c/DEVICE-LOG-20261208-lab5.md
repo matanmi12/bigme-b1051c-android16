@@ -1,0 +1,46 @@
+# Device log 2026-12-08 lab5 (module 0.1.61-lab5), serial <SERIAL>
+- 00:12:43 Step 0 baseline read-only: module 0.1.61 shim 8d58ce25, composer 1388, SF 2004, RSS 95660 kB fds 142, stay_on_while_plugged_in=0, battery 100% USB, no gpu*/wait* props set, perf=0. Props: research/phase-d/lab5-20261208/runs/20261208-001237/baseline.txt
+- 00:12:45 svc power stayon usb (restore: stayon false)
+- 00:12:45 pushed lab5 zip, magisk --install-module (install.txt); adb reboot now
+- 00:14:35 reboot OK: 0.1.61-lab5, shim sha 39db9f65 (vendor+module), composer 1391, SF 2000, unlocked (keyevent 82 + swipe), boot.png looked at (home screen normal)
+- 00:15:34 pushed to /data/local/tmp: gs_play gs_drag15.txt lab_win.sh (to be removed at end; pre-existing list in tmp-before.txt); setprop perf 2 (previous 0); Settings opened
+- 00:15:34 run ctl1: setprop:  ; gesture gs_drag15.txt
+(wait knobs unset before; previous value empty)
+- 00:16:04 run sw80: setprop: setprop vendor.debug.hwc.shim.scroll_wait_ms 80 ; gesture gs_drag15.txt
+- 00:16:28 run sw40: setprop: setprop vendor.debug.hwc.shim.scroll_wait_ms 40 ; gesture gs_drag15.txt
+- 00:16:52 run sw20: setprop: setprop vendor.debug.hwc.shim.scroll_wait_ms 20 ; gesture gs_drag15.txt
+- 00:17:16 run sw0: setprop: setprop vendor.debug.hwc.shim.scroll_wait_ms 0 ; gesture gs_drag15.txt
+- 00:18:00 run ctl2: setprop: setprop vendor.debug.hwc.shim.scroll_wait_ms -1 ; gesture gs_drag15.txt
+- 00:18:47 run kb_base: setprop: setprop vendor.debug.hwc.shim.wait_ms -1 ; gesture type15.txt
+- 00:19:11 run kb_w0: setprop: setprop vendor.debug.hwc.shim.wait_ms 0 ; gesture type15.txt
+- 00:19:42 run sh_w0: setprop: setprop vendor.debug.hwc.shim.wait_ms 0 ; 3 shade cycles via cmd statusbar
+- 00:20:04 run sh_base: setprop: setprop vendor.debug.hwc.shim.wait_ms -1 ; 3 shade cycles via cmd statusbar
+- 00:20:26 wait_ms -1, scroll_wait_ms -1 (restored; previously unset)
+- 00:20:52 run b1: setprop setprop .gpu_var 0; setprop .gpu_when 1; setprop .gpu_cmp 5; setprop .gpu_reps 1 ; vendor.debug.hwc.shim.gpu 1 ; mode mix
+- 00:21:56 run b1 done, gpu 0 set
+- NOTE: run b1 above had an empty-prefix typo in the pre string (setprops invalid, defaults used); redone as b1r
+- 00:22:03 run b1r: setprop setprop vendor.debug.hwc.shim.gpu_var 0; setprop vendor.debug.hwc.shim.gpu_when 1; setprop vendor.debug.hwc.shim.gpu_cmp 5; setprop vendor.debug.hwc.shim.gpu_reps 1 ; vendor.debug.hwc.shim.gpu 1 ; mode mix
+- 00:23:07 run b1r done, gpu 0 set
+- 00:23:22 run b2: setprop setprop vendor.debug.hwc.shim.gpu_var 0; setprop vendor.debug.hwc.shim.gpu_when 0; setprop vendor.debug.hwc.shim.gpu_cmp 5; setprop vendor.debug.hwc.shim.gpu_reps 1 ; vendor.debug.hwc.shim.gpu 1 ; mode drag
+- 00:23:50 run b2 done, gpu 0 set
+- 00:23:50 run b3a: setprop setprop vendor.debug.hwc.shim.gpu_cmp 0; setprop vendor.debug.hwc.shim.gpu_when 1; setprop vendor.debug.hwc.shim.gpu_reps 1; setprop vendor.debug.hwc.shim.gpu_sync 0; setprop vendor.debug.hwc.shim.gpu_inval 1; setprop vendor.debug.hwc.shim.gpu_var 0 ; vendor.debug.hwc.shim.gpu 1 ; mode drag
+- 00:24:18 run b3a done, gpu 0 set
+- 00:24:18 run b3b: setprop setprop vendor.debug.hwc.shim.gpu_cmp 0; setprop vendor.debug.hwc.shim.gpu_when 1; setprop vendor.debug.hwc.shim.gpu_reps 1; setprop vendor.debug.hwc.shim.gpu_sync 0; setprop vendor.debug.hwc.shim.gpu_inval 1; setprop vendor.debug.hwc.shim.gpu_var 1 ; vendor.debug.hwc.shim.gpu 1 ; mode drag
+- 00:24:46 run b3b done, gpu 0 set
+- 00:24:46 run b3c: setprop setprop vendor.debug.hwc.shim.gpu_cmp 0; setprop vendor.debug.hwc.shim.gpu_when 1; setprop vendor.debug.hwc.shim.gpu_reps 1; setprop vendor.debug.hwc.shim.gpu_sync 0; setprop vendor.debug.hwc.shim.gpu_inval 1; setprop vendor.debug.hwc.shim.gpu_var 1; setprop vendor.debug.hwc.shim.gpu_reps 3 ; vendor.debug.hwc.shim.gpu 1 ; mode drag
+- 00:25:14 run b3c done, gpu 0 set
+- 00:25:14 run b3d: setprop setprop vendor.debug.hwc.shim.gpu_cmp 0; setprop vendor.debug.hwc.shim.gpu_when 1; setprop vendor.debug.hwc.shim.gpu_reps 1; setprop vendor.debug.hwc.shim.gpu_sync 0; setprop vendor.debug.hwc.shim.gpu_inval 1; setprop vendor.debug.hwc.shim.gpu_var 1; setprop vendor.debug.hwc.shim.gpu_sync 1 ; vendor.debug.hwc.shim.gpu 1 ; mode drag
+- 00:25:42 run b3d done, gpu 0 set
+- 00:25:42 run b3e: setprop setprop vendor.debug.hwc.shim.gpu_cmp 0; setprop vendor.debug.hwc.shim.gpu_when 1; setprop vendor.debug.hwc.shim.gpu_reps 1; setprop vendor.debug.hwc.shim.gpu_sync 0; setprop vendor.debug.hwc.shim.gpu_inval 1; setprop vendor.debug.hwc.shim.gpu_var 1; setprop vendor.debug.hwc.shim.gpu_inval 0 ; vendor.debug.hwc.shim.gpu 1 ; mode drag
+- 00:26:10 run b3e done, gpu 0 set
+- 00:26:11 run b3f: setprop setprop vendor.debug.hwc.shim.gpu_cmp 0; setprop vendor.debug.hwc.shim.gpu_when 1; setprop vendor.debug.hwc.shim.gpu_reps 1; setprop vendor.debug.hwc.shim.gpu_sync 0; setprop vendor.debug.hwc.shim.gpu_inval 1; setprop vendor.debug.hwc.shim.gpu_var 2 ; vendor.debug.hwc.shim.gpu 1 ; mode drag
+- 00:26:39 run b3f done, gpu 0 set
+- 00:26:39 run b4: setprop setprop vendor.debug.hwc.shim.gpu_cmp 0; setprop vendor.debug.hwc.shim.gpu_when 1; setprop vendor.debug.hwc.shim.gpu_reps 1; setprop vendor.debug.hwc.shim.gpu_sync 0; setprop vendor.debug.hwc.shim.gpu_inval 1; setprop vendor.debug.hwc.shim.gpu_var 1; setprop vendor.debug.hwc.shim.scroll_wait_ms 0 ; vendor.debug.hwc.shim.gpu 1 ; mode drag
+- 00:27:07 run b4 done, gpu 0 set
+- 00:27:40 pushed work/gpu-probe/out/gpu_probe to /data/local/tmp/gpu_probe (remove after B6); runs as root, no props
+- 00:29:37 removed gpu_probe from /data/local/tmp
+- 00:29:37 run b2r: setprop setprop vendor.debug.hwc.shim.gpu_var 0; setprop vendor.debug.hwc.shim.gpu_when 0; setprop vendor.debug.hwc.shim.gpu_cmp 1; setprop vendor.debug.hwc.shim.gpu_reps 1; setprop vendor.debug.hwc.shim.gpu_inval 1; setprop vendor.debug.hwc.shim.gpu_sync 0 ; vendor.debug.hwc.shim.gpu 1 ; mode drag
+- 00:30:06 run b2r done, gpu 0 set
+- 00:30:22 WRAP-UP: perf 0, gpu 0, gpu_var/when/cmp/reps/sync/inval set empty (were unset), scroll_wait_ms -1, wait_ms -1 (were unset); pushed files removed (tmp listing identical to before); svc power stayon false; HOME; module stays 0.1.61-lab5. final-props.txt, final.png
+- 00:30:29 killed 11 leftover lab_samp.sh sampler loops (my own; stop-file removed by script bug), removed lw_* files; tmp listing identical to before
+- 00:30:37 final: removed leftover lw_*.gf; tmp identical; screenshot final.png looked at (home screen)

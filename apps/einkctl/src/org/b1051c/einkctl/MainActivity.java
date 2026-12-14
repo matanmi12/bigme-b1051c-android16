@@ -75,6 +75,9 @@ public class MainActivity extends Activity {
         if (dpiWant >= 0) showDpiDialog();                          // recreated mid-countdown
     }
 
+    /** The tab's own screens ask for a rebuild after the preset lists changed. */
+    void refreshTab() { showTab(); }
+
     /** Rebuild the content for the selected tab (state is read from the prefs again). */
     private void showTab() {
         content.removeAllViews();
@@ -91,11 +94,21 @@ public class MainActivity extends Activity {
         content.addView(v);
     }
 
+    private boolean paused;
+
+    @Override
+    protected void onPause() {
+        paused = true;
+        super.onPause();
+    }
+
     @Override
     protected void onResume() {
         super.onResume();
+        if (paused && (tab == 0 || tab == 2) && content != null) showTab();   // the preset editor may have changed the lists
+        paused = false;
         for (java.util.Map.Entry<String, Ui.Card> e : appCards.entrySet())
-            e.getValue().setSubtitle(Profiles.summary(Profiles.get(this, e.getKey())));
+            e.getValue().setSubtitle(Profiles.summary(this, Profiles.get(this, e.getKey())));
     }
 
     int dpiCurrent = Eink.dpiDefault();

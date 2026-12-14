@@ -1,0 +1,66 @@
+## kernel
+Linux localhost 4.19.191 #1 SMP PREEMPT Wed Mar 18 20:50:16 CST 2026 aarch64 Toybox
+0	4	1	7
+## debugfs mounted?
+1
+drwxr-xr-x 55 root root 0 1970-01-01 02:00 /sys/kernel/debug
+## /sys/kernel/debug/eink_debug nodes (name, mode, first 80 bytes of small nodes)
+anti_alias: -rw-rw-rw-
+1 0 
+anti_flicker: -rw-rw-rw-
+anti_flicker=1 
+brightness: -r--r--r--
+brightness=0 
+clean_a2: -rw-rw-rw-
+clean_a2=1 
+contrast: -r--r--r--
+contrast=0 
+dc_count: -r--r--r--
+dc_threadhold=100,cnt1=54000,cnt2=108000,cnt3=0 
+enable: -rw-rw-rw-
+1 
+frame_data: -r--r--r--
+frame_mode=0x4 
+global_dither: -r--r--r--
+dither=0x0 
+global_mode: -r--r--r--
+mode=0x0 
+machine_waveform (skipped, large)
+manual_refresh: -r--r--r--
+init=0,pos(0,0,0), neg(0,0,0),loop=0 
+panel_type: -r--r--r--
+panel_type=0x21 
+print_level: -rw-rw-rw-
+0 
+saturation: -r--r--r--
+saturation=0 
+save_level: -rw-rw-rw-
+0 
+sys_update: -r--r--r--
+1 
+temperature: -r--r--r--
+26 
+vcom: -r--r--r--
+-1830 
+version: -r--r--r--
+v5.03_20260301 
+waveform (skipped, large)
+wf_ota: -r--r--r--
+## driver timing lines already in dmesg: 0
+## kernel config hints
+CONFIG_KPROBES=y
+CONFIG_DEBUG_FS=y
+CONFIG_TRACING=y
+CONFIG_FTRACE=y
+## tracing
+/sys/kernel/debug/tracing
+nop
+nop
+0
+cat: /sys/kernel/debug/tracing/max_graph_depth: No such file or directory
+filter fn drm_eink_update_ioctl: grep: /sys/kernel/debug/tracing/available_filter_functions: No such file or directory
+filter fn eink_pre_process: grep: /sys/kernel/debug/tracing/available_filter_functions: No such file or directory
+filter fn eink_regal_process: grep: /sys/kernel/debug/tracing/available_filter_functions: No such file or directory
+filter fn dither_process: grep: /sys/kernel/debug/tracing/available_filter_functions: No such file or directory
+filter fn eink_wait_for_complete: grep: /sys/kernel/debug/tracing/available_filter_functions: No such file or directory
+filter fn mtk_eink_wait_frame_done: grep: /sys/kernel/debug/tracing/available_filter_functions: No such file or directory

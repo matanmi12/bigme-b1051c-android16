@@ -1,0 +1,3 @@
+GPU shadow run 2026-12-07. EGL init OK (Mali-G68 MC4, ES 3.2). Wrap of client target never happened: every frame skipped with
+"gpu shadow: state skip-noct (handle of the ring entry does not match the fd)". Cause (measured): native handle fd[0] is anon_inode:gralloc_extra, not the dmabuf, so shim check fstat(h->data[0]).st_ino == st(ct_fd).st_ino fails.
+0 GPU frames, no DISABLED, pids unchanged (composer 1395, SF 2009). Variants 1,2, cmp=0 not run. Logs: var0.log, control1.log, control2.log.

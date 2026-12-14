@@ -1,0 +1,116 @@
+# GPU live: analysis of the 2026-12-08 device runs, and lab9 (2026-12-08)
+
+Sources: `research/phase-d/lab8-20261208/runs/20261208-101305-gpulive3/` (cells base0 = optimised CPU path, live1 and drag2 = GPU live, var 0, 15 s raw-evdev drag, Settings, mode 0xb2),
+`work/shim/hwcshim.cpp` (lab8, sha256 8356a242...), `work/gpu-probe/results-*.txt`. Scripts: `an1.py` (stage budget), `an2.py` (gaps), `tri.py` / `shadermath.py` (table math on the host).
+Tags: [L] measured in the logs, [S] read in source, [I] inferred, [U] not resolved by the logs. Nothing here ran on the tablet after the change.
+
+## Part A
+
+### A1. Per-commit budget (0xb2 commits in the drag window; ms, median / p90)
+
+| stage | CPU (base0, n=492) | live (live1 n=363, drag2 n=352) | note |
+|---|---|---|---|
+| gap between commits | 27.5 / 41 (32.2 per s) | 37.8 / 61 (23.8 per s); drag2 38.0 / 64 (23.0) | gap ~ commit: the commit thread is the bottleneck [L] |
+| knobs | 0.1 | 0.2 | |
+| **prep** (lock -> before colour) | **6.3 / 8.6** | **8.4 / 11.4** | see below, NOT GPU related |
+| colour (live: whole GPU attempt) | 9.7 / 17.4 | 13.5 / 34.5 (drag2 13.8 / 37.9) | |
+| ioctl | 9.9 / 12.4 | 12.8 / 16.4 (drag2 12.9 / 16.9) | |
+| total commit | 25.7 / 39.4 | 37.0 / 59.3 (drag2 38.7 / 62.5) | sum of stages = commit to within 0.1 ms [L] |
+| pi (vendor processImage) | 11.1 | 10.1 | runs on another thread before the commit |
+| e2e (present -> commit end) | 14.0 / 24.7 | 12.2 / 24.4 | |
+
+Live colour stage split (live1): the `perf1-live` line gives draw_us (one GPU draw + glFlush + glFinish, measured on the GPU thread), retries and the stage total.
+- draw 11.5 / 14.3 (p50 / p90); wrap 0.0 [L] (cached EGLImages); the rest of the stage (qualify, ct_pick, hand-off to the GPU thread, validation) is `live_total - draw*(1+retries)` = 0.2 median, 10 p90 (p90 only from retried frames) [L].
+- So: wait for job + draw + glFinish ~ 11.5 ms of the 13.5. Hand-off thread-to-thread, fence and glFlush are inside the 11.5 (not separable: `call_us` / `wait_us` exist only in shadow `perf1-gpu` lines, not in `perf1-live`) [U].
+- Validation, buffer rotation and glInvalidateFramebuffer are sub-0.2 ms [L, by difference]. Self-test / verify (first 8 frames) are outside the window.
+
+**New finding, the biggest single item: `prep` is 6.3 ms (CPU) / 8.4 ms (live) of EVERY scroll commit.** `prep` is `tl1 -> tpr1` in `perf_commit` = the auto-GC16 block that runs after `g_commit_lock` is taken [S: hwcshim.cpp ~4630]. During a touch the einkd sets `vendor.xrz.check_commit` for 800 ms, so the block runs; it calls `frame_change_pct` (sample 4 pixels per 8x8 tile of the client target, 4.6 MB touched) on every commit while the page change is < page_min_pct (40 %, log: "page update not counted: 26 % changed (< 40 %)"), because `s_last_ms` is only advanced when a page is counted. Evidence [L]: prep is bimodal, 394 of 509 base0 commits have prep > 5 ms and 45 have < 0.1 ms (the ones right after a counted page, 800 ms window); the first commit of base0 (a counted page, full change) has prep 9.6 ms. It is the same code on both paths; it costs 2 ms more in live (8.4 vs 6.3), I infer memory-bandwidth / cache effects of the GPU path [I]. It holds g_commit_lock. Removing it (new knob `fcp_skip`, see B) takes ~6-8 ms off every scroll commit on both paths; effect on behaviour: scroll frames no longer count as page updates for the "auto full refresh after N pages" counter (only while is_scrolling) - owner decision.
+
+Where 37.5 vs 25.8 go (medians): +2.1 prep, +3.8 colour (13.5 vs 9.7), +2.9 ioctl, +0.2 knobs = 11.2 [L]. The colour stage difference is the validation retries (below) plus a slower draw than the CPU colour; ioctl and prep are not GPU work.
+
+### A2. Redraws
+
+Rule [S: lv_frame, ct_validate_locked]: after draw+glFinish, `ct_validate_locked(pk.seq, pk.ino)` is evaluated: OK iff `newest - seq <= 1` and the picked buffer's inode did not re-appear in a newer ring entry. If not OK: `ct_pick(50)`; if that returns a NEWER complete entry it is drawn again into the same output buffer, at most 2 retries; else LR_UNVAL (CPU path).
+Measured [L] (live1 / drag2): retries 0: 217 / 202 commits, 1: 139 / 137, 2: 6 / 11, mean 0.42 / 0.45 per commit (38 % / 43 % of commits redrawn). Cost per class (colour stage median): 0 retries 11.1 / 11.3 ms, 1 retry 26.8 / 26.4, 2 retries 56.3 / 52.6; whole commit 32.7, 49.9, 77.0. p90 of colour 34.5-37.9 ms is the retried commits.
+Each retry costs one draw (12.2 median) + ct_pick + validation = ~15.5 ms. The CPU path's ct_snap rescan is cheaper because it re-reads only the rows that changed (+1.5 ms, from the ct-tear notes); a GPU redraw is always the full frame. Why the rate is so high: the CPU colour pass is a 2-phase read of ~10 ms; the GPU read window is the whole 11.5 ms draw, and SF re-renders every ~16-40 ms during a drag [I].
+=> `gpu_snap` (B2): the window to protect becomes the blit (about the cost of an 18 MB read + write, a few ms), retries cost only a blit.
+
+### A3. Draw 11.4 ms vs 7.4 / 4 ms in the probe: the GPU runs at its LOWEST DVFS step
+
+`gl_win.sh` samples `/sys/kernel/ged/hal/gpu_utilization` and `.../current_freqency` every 0.5 s [S: gl_win.sh]. Formats (MediaTek GED, public kernel source `ged_hal.c`: the nodes print `"%d %d %d"` = loading / block / idle percent for utilisation and `"%d %d"` = OPP index and frequency in kHz for the current frequency) [I from public source, not read from this device's kernel]:
+- live1 / drag2 / slow: `util=56 0 44  freq=37 385000` = 56 % loading, 0 % blocked, 44 % idle, OPP index 37, **385000 kHz = 385 MHz**; the line never changes in any window (all samples idx 37 / 385 MHz; util 41-66 % during the drag, mean 48 %).
+- base0 (CPU path): `util=0 0 100  freq=0 950000` in every sample (idx 0, 950 MHz = the top OPP): utilisation reads 0 although SF renders, i.e. the GED loop did not update in that cell (state before our GL context existed) - the two cells are NOT comparable as to GPU clock [U].
+So during live the GPU sits at the bottom of the table (index 37 of ~38, 385 MHz, 40 % of the 950 MHz top) and the governor never leaves it at 41-66 % load (libPowerHal tries to write `/proc/gpufreq/gpufreq_opp_freq` = 955000 and fails with EACCES-like "fail, count: -1" in the log [L, logcat of earlier cells], so the vendor boost path is dead on this ROM).
+Cross-check with the probe [L]: nearest draw 3.96-4.15 ms (probe runs back-to-back, governor ramps to the top), trilinear 5.0-5.3, tetra 10-12. 4.0 ms x (950 / 385) = 9.9 ms, + ~1.5 ms thread hand-off and glFlush/glFinish round trip = the 11.4 ms measured in live var 0. The gap is explained by frequency alone [I, consistent to 10 %].
+Cost of the variants in the probe (top clock): nearest 4.0, trilinear 5.0-5.3, tetra 10.2-12.3 ms. At the live clock scale by 2.5: nearest ~10, trilinear ~13, tetra ~26 ms. So at 385 MHz only var 0 / var 3 are affordable; any heavier post stage is hopeless unless the clock goes up.
+glFinish vs fence [U]: `gpu_sync` 1 (fence) showed "no difference" in earlier rounds; the wait is the GPU time itself (the commit thread has nothing else to do while it waits); a fence only helps if independent CPU work is overlapped, and the lock structure (g_commit_lock, the pi thread, the pct sampling above) did not allow that safely in this round: NOT done, see B3.
+How to raise the clock [I, needs a device check]: public GED sources expose `custom_boost_gpu_freq` / `custom_upbound_gpu_freq` (hal directory) and module parameters `gpu_cust_boost_freq` / `gpu_cust_upbound_freq`; index direction differs between kernels, and firmware may override writes. First step in DEVICE-TEST-LAB9.md is read-only (ls, cat); a write is an owner-approved device test, reversible by reboot. Sources: android.googlesource.com/kernel/mediatek (ged_hal.c), xdaforums "Change (and view) the GPU governor ... on Mediatek devices".
+
+### A4. ioctl 12.8 vs 9.9 ms (+2.9)
+
+[S] `eink_pre_process` + `__queue_image` run inside the ioctl: the driver takes `dma_buf_begin_cpu_access` on the buffer and runs a NEON pass over ~23 MB (vendor-pacing FINDINGS part 2; 0xb2: one pass, 3-8 ms [I] + 4-10 ms fixed). For the CPU path, the shim ends its writes with `DMA_BUF_SYNC_END|WRITE` (clean) so the lines are clean/absent when the kernel invalidates; for a GPU-written buffer the CPU caches may still hold lines from the previous use of that buffer (the shim's verify/self-test locks, the previous frame the kernel read), and the begin_cpu_access invalidate of the whole 18.4 MB range has to walk them [I]. Other candidates: the output AHardwareBuffers are allocated with CPU_READ_OFTEN (cached ION heap) and COMPOSER_OVERLAY (the allocator may drop that bit: not logged) [U]; memory-bandwidth contention (GPU at 48 % + SF) while the NEON pass runs [I]; the ioctl is not serialised with any live code (the GPU job has finished) [S].
+[L] ioctl is higher in every retry class (13.1 / 12.8 / 11.0) so it is not retry related; p90 16.4 vs 12.4. The first 8 live frames logged 13.6-17.1 ms (verify read-back right before them also touches the buffer).
+[U] Neither the heap nor the cache attributes are in the logs. Test (DEVICE-TEST-LAB9.md T6): compare ioctl for live frames with `gpu_verify 0` (no CPU read of the buffer) against `gpu_verify 8`; if ioctl stays +3 ms the cost is the kernel-side invalidate of a GPU-dirty buffer.
+
+### A5. Ghosting: what differs in what the panel receives
+
+Same in both [L]: all window commits are mode 0xb2, `dither=6(def=6)` (kernel update lines, live1 and base0), full-screen rect (0,0)~(2479,1859), pixel content bit-exact (var 0, verified 8 frames x 64 rows, selftests 3, plus the whole-frame shadow equality in lab6). So the pixels of a given client target are identical; what differs is WHEN and WHICH frames arrive.
+Differs [L]:
+1. Rate: 23.8 vs 32.2 commits per s (a drop of 26 %). Gaps (ms) p10/p50/p90/max: CPU 22 / 27 / 41 / 64; live 30 / 38 / 59 / 84 (drag2 30 / 39 / 63 / 112). Relative spread is the same (CV 0.28 CPU, 0.28 live1, 0.31 drag2), so the GPU cadence is slower, not more regular; 35-47 gaps > 60 ms vs 3.
+2. Frame age: `e2e` (present -> end of commit) median 12.2 live vs 14.0 CPU, p90 equal, so committed frames are not older [L]. Whether the committed frame is the newest target: retried frames are by construction the newest complete entry; CPU path: ct_snap rescans [S] - the same rule, so equal in kind [I].
+3. Scroll distance between consecutive committed frames: proportional to the gap (the drag is a constant-speed raw-evdev replay), so ~1.4x larger steps in live [I from rate; the logs contain no scroll position].
+4. Kernel: the e-ink driver starts about 7 DU updates/s in 0xb2 regardless of the arrival rate and drops the older pending frame ("latest wins", vendor-pacing FINDINGS) [S, reported]. With 32/s vs 24/s arriving, the frame that the kernel takes when a waveform slot opens is a different one, and the panel sees fewer or different superseded intermediate frames [I].
+5. Buffer rotation: 3 GPU buffers in order 0,1,2 (only advanced on success) vs COUT_N = 3 CPU buffers; the kernel drops pending frames without reading them, so no known rotation effect [S]; the log shows the buf index not strictly cyclic because fallback/CPU commits interleave [L].
+6. End of drag: both end with 0xb2 commits, then the helper's settled GC16 (scroll_clean 1); in live the first CPU commit after GPU frames is a forced full pass (not seen in the window: resync passes=0) [L].
+Unexplained by the logs: a coherence artefact (kernel reading a GPU-written buffer through stale cache lines) would show as wrong, not as less ghosted, content, so it is not a candidate for LESS ghosting.
+
+Ranked candidates (with the device test, all in DEVICE-TEST-LAB9.md T7):
+1. Lower and different commit cadence / larger step between frames (fewer DU updates started per distance scrolled). Test: CPU path with `pace_ms 38` (reproduces the live gap median) vs pace 0, same drag, owner blind A/B. If ghosting drops with pace 38, it is the cadence, and a CPU frame pacer gives the benefit for free (and lower CPU load).
+2. Fewer superseded/dropped frames reaching the kernel during a waveform (the same effect seen from the kernel side). Test: dmesg `update image` order numbers vs time for CPU, CPU+pace 38 and live (count of orders per second, count of consecutive orders < 20 ms apart).
+3. Lower CPU load / heat / bus contention during the update (composer 2.05 cores CPU vs 1.08 live; SF 0.87 vs 0.92). Test: CPU path with `color_threads 2`.
+4. Frame choice: retried frames are newer than the CPU path's pick by ~1 target. Test: log seq/newest per commit (perf1 ct fields) - lab9 does not add it; use `ct_fp` / existing ring logs, or live with `gpu_snap 1` (changes which frame is committed after a re-render: the snapshot is taken at blit time).
+5. Panel-side: dither field (6 both) - ruled out. Pixel content - ruled out (bit-exact).
+
+## Part B/C: what lab9 implements (source `work/shim/lab9/hwcshim.cpp`; every item behind its own knob, default = lab8 behaviour)
+
+| knob (vendor.debug.hwc.shim.) | default | meaning |
+|---|---|---|
+| gpu_var 3 | gpu_var default stays 1 (lab8) | NEW tiled-2D variant: 512x512 RGBA8 texture holding the table as 8x8 tiles; two hardware-bilinear 2D lookups (layers floor(p.r), +1) and a float lerp. Mathematically trilinear, no 3D-texture filtering path |
+| gpu_var 4 | | NEW exact trilinear from 8 texelFetch (reference / diagnosis; slower) |
+| gpu_var 1 | | unchanged (hardware 3D trilinear): still the flawed one - see B1 |
+| gpu_snap | 0 | 1 = snapshot-first live frame (B2) |
+| gpu_fence | 0 | 1 = live jobs wait on an EGL fence (KHR_fence_sync, runtime-checked, falls back to glFinish); alias of gpu_sync for live only |
+| gpu_post | 0 | 1 = second fragment stage after the table lookup (C): placeholder Bayer 8x8 dither to 16 levels, live frames only |
+| pace_ms | 0 | minimum gap in ms between scroll commits in Fast 0xb2 / Extreme 0xb3, CPU and live path (B5) |
+| fcp_skip | 0 | 1 = no frame_change_pct sampling while a scroll runs (the 6-8 ms `prep`) |
+| existing: gpu, gpu_verify, gpu_modes, gpu_selftest, gpu_sync, gpu_inval | unchanged | |
+Behaviour changes that are NOT behind a knob (asked for in B4): inconclusive self-test tries no longer count (and back off 30 commits after every 10); a failed variant check logs an error and live continues with var 0 instead of DEAD; the variant check must be conclusive before arming; the judge for interpolating variants is now "mean difference vs CPU tetra <= 3.0 levels (var 2: 1.5)" instead of "mean > 12 vs both". Verify-frame mismatch = DEAD is unchanged.
+
+### B1. The trilinear variant: diagnosis
+- The shader math is correct [host]: texture coordinate `c.bgr * 63/64 + 0.5/64` is exactly texel-centre addressing for N = 64, axes (x,y,z) = (b,g,r) match the upload `r<<12|g<<6|b`, wrap = clamp, highp, filter state set (MIN and MAG = LINEAR on the table texture when var 1; the `W.filter` bookkeeping is right). `shadermath.py` evaluates the same math in float on the production-like golden tables: **correct trilinear vs CPU tetra: mean 0.12-0.56, max 34-49 on 100-300k random / light-grey-tint samples; on the neutral axis a grey input stays neutral (190 -> 194.9, 194.9, 194.9)**.
+- The device result [L]: mean 13.4 vs nearest and 13.1 vs tetra over 158720 px, max 60. Logs from the lab5/6 shadow runs (never judged before) show the same flaw at the first pixel: grey in, CPU `ffbebebe`, GPU var 1 `ffbebdba` = bytes R=ba, G=bd, B=be: a NEUTRAL input leaves the GPU tinted, R lowest by 4 levels, about one node of the table (4 levels/node). Tetra (var 2) is correct to 1 level (`ffcecece` vs `ffcfcfcf`). That is an axis-dependent coordinate/weight error in the hardware 3D filter result, not a table-math property.
+- Cause is therefore in the driver/hardware 3D LINEAR path on this GPU [I, not provable offline; the probe never validated trilinear, its "check" is only max|out-in|]. A host/ANGLE run does not reproduce the Mali driver; none was available (no GLES driver on this Mac beyond Metal-backed GL 4.1; shader compiled with glslang as GLSL ES 3.00 to prove syntax/semantics only).
+- Fix path: avoid the 3D filter: var 3 (tiled 2D bilinear + manual lerp in r) and var 4 (explicit 8-fetch trilinear). Host proof (`shadermath.py`): the tile addressing exactly as the C code builds it, bilinear with 8-bit fractional weights (the usual hardware precision): var 3 vs CPU tetra mean 0.40 (grey ramp), 0.20 (random), 0.56 (light grey tint), max 4 / 49 / 34; var 3 with exact weights equals exact trilinear to 0.00. On the device the variant check decides; if var 3 or 4 also fails, the log shows it and live runs var 0.
+- Var 2 (tetra) has no such flaw in the logs (1-level difference); its check now uses the 1.5 limit.
+
+### B2. Snapshot first (`gpu_snap 1`)
+Per live commit: job A = blit client target -> private RGBA8 2480x1860 texture (own FBO, created lazily on the GPU thread, +18 MB RSS) + glFinish; `lv_validate` (same rule as ct_snap); if hit, re-pick the newer entry and redo ONLY job A (<= 2 retries, same as before); then job B = colour pass from the snapshot into the output buffer (cannot be torn any more). Verify frames (first 8) compare against the current target and only count when a validation right after the compare is OK (no false DEAD). Cost model: blit ~ one 18 MB read + write at the live clock (unknown, estimate 3-5 ms) + hand-off; the colour pass reads a GPU-friendly texture (may be a bit faster than the linear gralloc). With 43 % retries: lab8 mean colour ~17 ms (median 13.5, p90 35); snap ~4 x 1.43 + 11 = ~17 mean, p90 ~ 21-24: the gain is the tail and the removal of the full-frame redraw, not the median. If the blit costs more than 6 ms at the low clock the median gets worse: the test decides (abort rule in the test plan).
+
+### B3. Fence / overlap (`gpu_fence`)
+Fence wait implemented as a knob (live only, runtime check for EGL_KHR_fence_sync, falls back to glFinish, which is what the probe device reported as present). Overlap with independent work: NOT implemented. Candidates and why not: (a) the page-change sampling (6-8 ms, a perfect candidate) sits before `lv_qualify` and may rewrite `mod.mode` to 4, i.e. it decides whether the commit is live at all, and it takes g_map_lock (MapGuard) that the validation also needs - overlapping it with a draw needs the decision order changed; I chose to remove the cost (fcp_skip) instead of overlapping it. (b) the previous frame's ioctl is already finished when the next hook runs (synchronous ioctl in the same thread). (c) The CPU change scan is not used on the live path. A race I am not sure about and therefore did not build: a deferred (async) submit while the hook thread keeps g_commit_lock and touches `g_jobmem` (a static Job also written by the GPU thread).
+
+### B4. Self-test robustness: done (see above). The lab8 failure of the first attempt (23 inconclusive tries -> DEAD 'never validated') cannot recur: inconclusive tries are unlimited, rate-limited in the log, and after every 10 the self-test pauses for 30 commits so a fast scroll does not pay a wasted draw on every commit.
+
+### B5. `pace_ms`
+Implemented in `hook_mtk_commit` before `ct_pick`: if scrolling and mode 0xb2 / 0xb3, sleep until `last_commit_end + pace_ms` (real usleep, outside every lock; the newest target is picked after the sleep). Interaction with `scroll_wait_ms` [S: hook_usleep, CommitPolicy]: the vendor sleep that `scroll_wait_ms` shortens exists only for NON-fast modes (120 ms, or 80 ms); the base modes 0xb2 / 0xb3 get delay 0 from the vendor, and `hook_usleep` only acts on 120000 / 80000 us. Therefore `scroll_wait_ms` 10-15 does NOT pace Fast/Extreme scroll commits: pace_ms is not redundant. It also works with gpu 0 (CPU path), which is what the ghosting test needs. Use pace 38 to copy live1's median gap, 27 for CPU's own.
+
+### B6. GPU for Regal / HD commits (`gpu_modes 1`): skipped, with reasons
+Today [S: lv_block]: gpu_modes 1 lets 177 / 180 commits go live only when `smooth == 0 && text == 0`; with the owner's smooth 1 every 177/180 commit is excluded (reason "smooth/text") and runs entirely on the CPU (colour convert + Floyd-Steinberg "HD 256"). Making only the convert stage GPU and keeping FS on the CPU would need the converted frame read back into CPU-visible memory (18 MB, a lock + CPU read of GPU memory, measured 3.5-3.9 ms in the probe at the top clock, 15 ms for tetra variants) and an FS input from `g_csm_in` caches built from CPU data. Gain: convert is ~10 % of the HD stage (FS 83 %) = at most 10-15 ms of a 105-154 ms commit, minus a 4+ ms read-back and with a changed cache protocol (FS keeps unchanged pixels from its own caches) - net gain under 8 % at the cost of the riskiest cache-invalidation code in the file. Not done; the useful lever for Regal/HD is a GPU FS or the FS optimisation itself.
+
+### C. GPU post pass (`gpu_post 1`)
+Job structure: pass 1 (table variant) renders into a lazily created mid texture (RGBA8, own FBO), pass 2 (`FS_POST_BAYER`, program 6, source = mid texture) renders into the live output buffer; all inside the same job and the same glFinish. `Job.post`, program slot 6 and `use_prog(idx)` are the hooks: the dither agent replaces the body of `FS_POST_BAYER` (it receives the first stage in `src`, gl_FragCoord for position, writes `o`). The placeholder: ordered Bayer 8x8 (index = bit-interleave of y and x^y, verified a permutation of 0..63), 16 levels per channel (value = floor(v/17 + (idx+0.5)/64), step 17). Output buffers feed the kernel with dither field unchanged. Verify frames are skipped while post is on (the output intentionally differs from the CPU conversion). Cost of the second stage = (gpu_post 1) - (gpu_post 0) draw_us in `perf1-live` (two full-screen passes at the live clock: expect ~+4-6 ms at 385 MHz).
+Also in `perf1-live`: `blit_us`, `snap`, `post`, `var` (effective variant).
+
+## Verified on the host / not verified
+Verified: lab9 builds (arm64, NDK 26.3, no warnings), `check_no_lut.py` ok (771 848 bytes unstripped < 1 000 000 limit; stripped 219 760); all 7 fragment shaders + the vertex shader compile with glslangValidator as GLSL ES 3.00 (rc 0); `extract2.py` of lab8 and lab9 produce byte-identical `color_core.inc` (sha256 f0df1246...) and `color_params.inc`: the whole colour pipeline through `color_apply_inc` is textually identical, so the host equivalence harness (bench164 equiv, ASan/TSan runs of the 0.1.64 work) applies unchanged and was not re-run; the diff touches only knob parsing, the gpush namespace, the live state machine, and two places in `hook_mtk_commit` (pace, fcp_skip) that are inert at default 0; table math for var 1 / 3 / 4 and the Bayer index in `shadermath.py`.
+NOT verified (everything on the device): that var 3 or 4 matches on the Mali driver; the snapshot path (GL state ordering, FBO completeness of the auxiliary targets, the 2D table upload); gpu_post; the fence path; pace_ms timing; fcp_skip effect; any GPU timing. A bug in the new GPU thread code would take the composer down at the first `gpu 2` (GL driver faults cannot be caught); the plan below arms in a staged order and the module never sets a gpu knob at boot.

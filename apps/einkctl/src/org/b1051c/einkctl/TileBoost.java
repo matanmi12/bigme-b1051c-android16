@@ -22,6 +22,6 @@ public class TileBoost extends TileService {
 
     private void update() {
         int v = current(), i = Eink.stepIndex(Eink.SAT_VALUES, v);
-        Tiles.show(this, "Color boost", i >= 0 ? Eink.SAT_NAMES[i] : v + " %", v != 0);
+        Tiles.show(this, "Boost", i >= 0 ? Eink.SAT_NAMES[i] : v + " %", v != 0);
     }
 }

@@ -24,6 +24,6 @@ public class TileRefresh extends TileService {
 
     private void update() {
         int m = Eink.normMode(Eink.prefs(this).getInt("mode", 0));
-        Tiles.show(this, "Refresh mode", Eink.MODE_NAMES[Eink.modeIndex(m)], m != 0);
+        Tiles.show(this, "Mode", Eink.MODE_NAMES[Eink.modeIndex(m)].split(" \\(")[0], m != 0);
     }
 }

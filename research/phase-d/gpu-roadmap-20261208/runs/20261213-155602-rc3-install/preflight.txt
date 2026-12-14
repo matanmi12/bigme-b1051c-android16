@@ -1,0 +1,20 @@
+InKognito B1051C Pro
+  status: 2
+  level: 84
+  Capacity level: 4
+einkd:
+3158
+sha256sum: /data/adb/modules/b1051c-eink-compat/bin/einkd: Permission denied
+find: '/data/adb/modules/b1051c-eink-compat': Permission denied
+e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855  -
+grep: /data/adb/modules/b1051c-eink-compat/module.prop: Permission denied
+vendor.debug.hwc.shim.gpu=[2]
+persist.b1051c.gpu_boost=[20]
+persist.b1051c.gpu_block=[0]
+vendor.debug.b1051c.gpu_cap=[]
+vendor.debug.hwc.shim.pixel_interp=[2]
+internet,bt,airplane,rotation,dnd,dark,custom(org.b1051c.einkctl/.TileRefresh),custom(org.b1051c.einkctl/.TileLightPreset),custom(org.b1051c.einkctl/.TileColour),custom(org.b1051c.einkctl/.TileGpu),custom(org.b1051c.einkctl/.TileAntiShake),custom(org.b1051c.einkctl/.TileColorRestore),custom(org.b1051c.einkctl/.TileBoost),custom(org.b1051c.einkctl/.TileScrollClean),custom(org.b1051c.einkctl/.TilePixelInterp)
+    versionCode=87 minSdk=31 targetSdk=35
+    versionName=0.16.8
+0
+600000

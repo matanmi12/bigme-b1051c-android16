@@ -1,0 +1,13 @@
+--- service
+  * ServiceRecord{bc22af9 u0 org.b1051c.einkctl/.AppProfileService c:android}
+  * ServiceRecord{331eb2e u0 org.b1051c.einkctl/.KeeperService c:org.b1051c.einkctl}
+    isForeground=true foregroundId=1 types=0x40000000 foregroundNoti=Notification(channel=keeper2 shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|NO_CLEAR|FOREGROUND_SERVICE color=0x00000000 vis=PRIVATE)
+--- crash
+(end crash)
+--- props
+vendor.debug.hwc.shim.gpu=2
+persist.b1051c.gpu_block=0
+persist.b1051c.gpu_boost=20
+vendor.debug.b1051c.gpu_cap=1
+vendor.debug.hwc.shim.pixel_interp=2
+system        1389     1   12201648 101880 binder_ioctl_write_read 0 S android.hardware.graphics.composer@2.3-service

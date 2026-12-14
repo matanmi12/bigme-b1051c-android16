@@ -1,0 +1,2 @@
+#!/bin/bash
+echo "$1 $(date +%T) $(adb -s <SERIAL> shell 'su -c "echo mtktscpu=\$(cat /sys/class/thermal/thermal_zone4/temp) mtktsAP=\$(cat /sys/class/thermal/thermal_zone1/temp) batt=\$(cat /sys/class/thermal/thermal_zone0/temp) pid=\$(pidof android.hardware.graphics.composer@2.3-service) crash=\$(logcat -b crash -d | wc -l) gpufreq=\$(cat /sys/kernel/ged/hal/current_freqency)"' | tr -d '\r')" | tee -a temps.txt

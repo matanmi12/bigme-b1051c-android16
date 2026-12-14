@@ -19,7 +19,7 @@ import org.json.JSONObject;
  * Fields: refresh (mode int), preset (colour preset name; suggests refresh/anti-shake when those are unset),
  * grey / invert / hc (Android settings, tri-state), n (full refresh every N), shake (anti-shake), sat (the shim's
  * OKLCh color boost, ok_sat), black (darker text, the shim's level_black; wave 3 step 4) and scroll (wave 4: what a
- * finger drag does, SCROLL_VALUES; einkd and the shim read vendor.debug.hwc.shim.scroll).
+ * finger drag does, SCROLL_VALUES; "scroll_pen" the same for the pen; einkd reads vendor.debug.b1051c.scroll_finger / scroll_pen).
  * The Android settings are only touched while an app overrides them: the live value is saved first and restored
  * when an app without an override comes up, so the system tiles keep working.
  * Under Android's Dark theme a profile's invert=On is skipped (owner 2026-10-20: no double inversion); the global
@@ -30,10 +30,21 @@ final class Profiles {
 
     static final String SYSTEM = "@system", SHADE = "@shade", RECENTS = "@recents";
     static final String F_REFRESH = "refresh", F_PRESET = "preset", F_GREY = "grey", F_INVERT = "invert", F_HC = "hc",
-            F_N = "n", F_SHAKE = "shake", F_SAT = "sat", F_BLACK = "black", F_SCROLL = "scroll";
-    /** While a finger drags: Fast (stock, HD 256 / Regal only), Extreme (any mode), nothing. Global default Fast. */
-    static final int[] SCROLL_VALUES = {178, 179, 0};
-    static final String[] SCROLL_NAMES = {"Fast", "Extreme", "Off"};
+            F_N = "n", F_SHAKE = "shake", F_SAT = "sat", F_BLACK = "black", F_SCROLL = "scroll", F_SCROLL_PEN = "scroll_pen";
+    /**
+     * Scroll mode while the finger / the pen drags (einkd props vendor.debug.b1051c.scroll_finger / scroll_pen):
+     * Off (0, stock), Clean (1, full quality every frame), Fast (178), Extreme (179). The saved key "scroll" (global
+     * pref and per-app field) has always been the finger value with the same numbers, so it needs no migration;
+     * "scroll_pen" is new (global pref and per-app field). Global defaults live here: change them in one place.
+     */
+    static final int[] SCROLL_VALUES = {0, 1, 178, 179};
+    static final String[] SCROLL_NAMES = {"Off", "Clean", "Fast", "Extreme"};
+    static final String[] SCROLL_SUBS = {"Stock, slow", "Full quality", "Some ghosting", "Maximum speed"};
+    static final int SCROLL_DEFAULT_FINGER = 178, SCROLL_DEFAULT_PEN = 178;
+    static final String P_SCROLL_FINGER = "vendor.debug.b1051c.scroll_finger", P_SCROLL_PEN = "vendor.debug.b1051c.scroll_pen",
+            P_SCROLL_COMPAT = "vendor.debug.hwc.shim.scroll";   // older einkd / shim: finger value, Clean mapped to Off
+
+    static int scrollOr(int v, int def) { return Eink.stepIndex(SCROLL_VALUES, v) < 0 ? def : v; }
     /** Reading apps get darker text (A/B round 2, 2026-10-22: the owner liked level_black 20 for reading only). */
     static final String[] READERS = {"org.koreader.launcher", "com.amazon.kindle"};
     static final String GREY_ON = "accessibility_display_daltonizer_enabled", GREY_MODE = "accessibility_display_daltonizer";
@@ -57,61 +68,9 @@ final class Profiles {
         e.apply();
     }
 
-    /** User colour presets: [{name, vivid, contrast, cbright, mode, refresh?}] */
-    static JSONArray userPresets(Context c) {
-        try { return new JSONArray(Eink.prefs(c).getString("presets", "[]")); } catch (Exception e) { return new JSONArray(); }
-    }
-
-    /** The preset also keeps the current Color boost and Darker text settings. */
-    static void saveUserPreset(Context c, String name, int vivid, int contrast, int cbright, int refresh) {
-        SharedPreferences p = Eink.prefs(c);
-        JSONArray a = userPresets(c), out = new JSONArray();
-        try {
-            for (int i = 0; i < a.length(); i++) if (!a.getJSONObject(i).getString("name").equals(name)) out.put(a.get(i));
-            out.put(new JSONObject().put("name", name).put("vivid", vivid).put("contrast", contrast).put("cbright", cbright)
-                    .put("mode", 4).put("refresh", refresh).put("ok_sat", p.getInt("ok_sat", Eink.OK_SAT))
-                    .put("black", p.getInt("level_black", 0)));
-        } catch (Exception ignored) {}
-        Eink.prefs(c).edit().putString("presets", out.toString()).apply();
-    }
-
-    /** Number of per-app profiles (any key, including the system / shade / recents ones) that use the saved preset. */
-    static int presetUsers(Context c, String name) {
-        int n = 0;
-        for (String k : Eink.prefs(c).getAll().keySet())
-            if (k.startsWith("profile:") && name.equals(get(c, k.substring(8)).optString(F_PRESET, null))) n++;
-        return n;
-    }
-
-    /** Delete a saved preset: the same JSON without it (other entries untouched, in order); profiles that name it lose
-     *  only their "preset" field (they inherit the global colors). Returns the number of profiles changed. */
-    static int removeUserPreset(Context c, String name) {
-        JSONArray a = userPresets(c), out = new JSONArray();
-        for (int i = 0; i < a.length(); i++) {
-            JSONObject u = a.optJSONObject(i);
-            if (u == null || !name.equals(u.optString("name"))) out.put(a.opt(i));
-        }
-        Eink.prefs(c).edit().putString("presets", out.toString()).apply();
-        int n = 0;
-        for (String k : new java.util.ArrayList<>(Eink.prefs(c).getAll().keySet())) {
-            if (!k.startsWith("profile:")) continue;
-            JSONObject o = get(c, k.substring(8));
-            if (name.equals(o.optString(F_PRESET, null))) { o.remove(F_PRESET); put(c, k.substring(8), o); n++; }
-        }
-        apply(c, AppProfileService.currentPackage(), true);
-        return n;
-    }
-
-    static String[] presetNames(Context c) {
-        JSONArray a = userPresets(c);
-        String[] out = new String[Eink.PROFILE_NAMES.length + a.length()];
-        System.arraycopy(Eink.PROFILE_NAMES, 0, out, 0, Eink.PROFILE_NAMES.length);
-        for (int i = 0; i < a.length(); i++) out[Eink.PROFILE_NAMES.length + i] = a.optJSONObject(i).optString("name");
-        return out;
-    }
-
     /** First run of the engine: our own seeds only (decision 1.2 C: no Bigme table import). */
     static void seed(Context c) {
+        Presets.ensure(c);   // 0.16.5: migrate the old preset formats before anything reads or selects a preset
         SharedPreferences p = Eink.prefs(c);
         if (!p.getBoolean("migrated_app_v1", false)) {        // app <= 0.9.5 stored per-app refresh as "app:<pkg>"
             SharedPreferences.Editor ed = p.edit();
@@ -151,7 +110,7 @@ final class Profiles {
 
     // ---- resolution ---------------------------------------------------------------------------------
     static final class Eff {
-        int refresh, vivid, contrast, cbright, colorMode, okSat, black, n, scroll;
+        int refresh, vivid, contrast, cbright, colorMode, okSat, black, n, scroll, scrollPen;
         boolean shake;
         Boolean grey, invert, hc;   // null = leave Android's setting alone
     }
@@ -180,10 +139,11 @@ final class Profiles {
         SharedPreferences p = Eink.prefs(c);
         Eff e = new Eff();
         e.refresh = Eink.normMode(p.getInt("mode", 0));
-        presetInto(c, Eink.PROFILE_NAMES[Eink.clamp(p.getInt("profile", 0), 0, Eink.PROFILE_NAMES.length - 1)], e, null);
+        presetInto(c, Presets.selected(c, Presets.COLOR), e, null);
         e.shake = p.getBoolean("anti_flicker", false);
         e.n = p.getInt("clean_every", 0);
-        e.scroll = p.getInt("scroll", 178);
+        e.scroll = p.getInt("scroll", SCROLL_DEFAULT_FINGER);
+        e.scrollPen = p.getInt("scroll_pen", SCROLL_DEFAULT_PEN);
         if (pkg != null && (homePackages(c).contains(pkg) || RECENTS.equals(pkg))) layer(c, get(c, SYSTEM), e);
         if (pkg != null && !pkg.isEmpty()) layer(c, get(c, pkg), e);
         // per-app inversion off while the Dark theme is on: null = tri() restores the value saved before the
@@ -201,7 +161,8 @@ final class Profiles {
         e.colorMode = Eink.clamp(e.colorMode, 0, 4);   // the stock colour modes: Default..Custom
         e.okSat = Eink.clamp(e.okSat, -100, 300);       // the shim's own range
         e.black = Eink.clamp(e.black, 0, 128);
-        if (Eink.stepIndex(SCROLL_VALUES, e.scroll) < 0) e.scroll = 178;
+        e.scroll = scrollOr(e.scroll, SCROLL_DEFAULT_FINGER);
+        e.scrollPen = scrollOr(e.scrollPen, SCROLL_DEFAULT_PEN);
         return e;
     }
 
@@ -214,42 +175,36 @@ final class Profiles {
         if (o.has(F_SAT)) e.okSat = o.optInt(F_SAT);
         if (o.has(F_BLACK)) e.black = o.optInt(F_BLACK);
         if (o.has(F_SCROLL)) e.scroll = o.optInt(F_SCROLL);
+        if (o.has(F_SCROLL_PEN)) e.scrollPen = o.optInt(F_SCROLL_PEN);
         if (o.has(F_GREY)) e.grey = o.optBoolean(F_GREY);
         if (o.has(F_INVERT)) e.invert = o.optBoolean(F_INVERT);
         if (o.has(F_HC)) e.hc = o.optBoolean(F_HC);
     }
 
-    /** Colour values of a preset; its suggested refresh / anti-shake apply unless the profile sets them (9.1 C). */
-    private static void presetInto(Context c, String name, Eff e, JSONObject owner) {
+    /** Color values of a preset (id; a legacy name also resolves); its suggested refresh / anti-shake apply unless the
+     *  profile sets them (9.1 C). An unknown reference is ignored (= the global colors stay). The Custom slot and any
+     *  value the preset leaves at -1 (Color boost, Darker text) come from the global settings. */
+    private static void presetInto(Context c, String ref, Eff e, JSONObject owner) {
         SharedPreferences p = Eink.prefs(c);
-        int idx = -1;
-        for (int i = 0; i < Eink.PROFILE_NAMES.length; i++) if (Eink.PROFILE_NAMES[i].equals(name)) idx = i;
-        if (idx >= 0) {
-            int[] v = Eink.PRESETS[idx];
-            e.vivid = v[1] >= 0 ? v[1] : p.getInt("vivid", 0);
-            e.contrast = v[2] >= 0 ? v[2] : p.getInt("contrast", 0);
-            e.cbright = v[3] >= 0 ? v[3] : p.getInt("cbright", 0);
-            e.colorMode = v[4];
-            e.okSat = v[7] >= 0 ? v[7] : p.getInt("ok_sat", Eink.OK_SAT);
-            e.black = p.getInt("level_black", 0);
-            if (owner != null && v[0] != Eink.UNSET && !owner.has(F_REFRESH)) e.refresh = Eink.normMode(v[0]);
-            if (owner != null && v[6] >= 0 && !owner.has(F_SHAKE)) e.shake = v[6] == 1;
-            return;
-        }
-        JSONArray a = userPresets(c);
-        for (int i = 0; i < a.length(); i++) {
-            JSONObject u = a.optJSONObject(i);
-            if (u == null || !name.equals(u.optString("name"))) continue;
-            e.vivid = u.optInt("vivid"); e.contrast = u.optInt("contrast"); e.cbright = u.optInt("cbright");
-            e.colorMode = u.optInt("mode", 4);
-            e.okSat = u.optInt("ok_sat", p.getInt("ok_sat", Eink.OK_SAT));
-            e.black = u.optInt("black", p.getInt("level_black", 0));
-            if (owner != null && u.has("refresh") && u.optInt("refresh") != 0 && !owner.has(F_REFRESH)) e.refresh = u.optInt("refresh");
-        }
+        Presets.Profile pr = Presets.find(c, Presets.COLOR, ref);
+        if (pr == null) return;
+        int[] v = pr.v;
+        e.vivid = v[Presets.C_VIVID] >= 0 && !pr.slot() ? v[Presets.C_VIVID] : p.getInt("vivid", 0);
+        e.contrast = v[Presets.C_CONTRAST] >= 0 && !pr.slot() ? v[Presets.C_CONTRAST] : p.getInt("contrast", 0);
+        e.cbright = v[Presets.C_CBRIGHT] >= 0 && !pr.slot() ? v[Presets.C_CBRIGHT] : p.getInt("cbright", 0);
+        e.colorMode = v[Presets.C_MODE];
+        e.okSat = v[Presets.C_OKSAT] >= 0 ? v[Presets.C_OKSAT] : p.getInt("ok_sat", Eink.OK_SAT);
+        e.black = v[Presets.C_BLACK] >= 0 ? v[Presets.C_BLACK] : p.getInt("level_black", 0);
+        if (owner != null && v[Presets.C_REFRESH] != Eink.UNSET && !owner.has(F_REFRESH)) e.refresh = Eink.normMode(v[Presets.C_REFRESH]);
+        if (owner != null && v[Presets.C_SHAKE] >= 0 && !owner.has(F_SHAKE)) e.shake = v[Presets.C_SHAKE] == 1;
     }
 
     // ---- applying -----------------------------------------------------------------------------------
     private static Eff last;
+    private static boolean scrollStale = true;
+
+    /** The scroll props may be gone or changed outside the app (reboot, einkd restart, tests): next apply rewrites them. */
+    static synchronized void invalidateScroll() { scrollStale = true; }
     private static volatile boolean imeOpen;
 
     static void setIme(Context c, boolean open) {
@@ -282,8 +237,14 @@ final class Profiles {
             sb.append("setprop vendor.xrz.anti_flicker_enabled ").append(e.shake ? 1 : 0).append("; ");
         if (force || last == null || e.n != last.n)
             sb.append("setprop vendor.xrz.clean_frequency ").append(Eink.clamp(e.n, 0, 50)).append("; ");
-        if (force || last == null || e.scroll != last.scroll)
-            sb.append("setprop vendor.debug.hwc.shim.scroll ").append(e.scroll).append("; ");
+        // all three scroll props together; runtime props are lost at reboot or changed by tests, so scrollStale
+        // (set at start and by Eink.applyAll) forces a write whatever the cached value says
+        if (force || scrollStale || last == null || e.scroll != last.scroll || e.scrollPen != last.scrollPen) {
+            sb.append("setprop ").append(P_SCROLL_FINGER).append(' ').append(e.scroll).append("; ");
+            sb.append("setprop ").append(P_SCROLL_PEN).append(' ').append(e.scrollPen).append("; ");
+            sb.append("setprop ").append(P_SCROLL_COMPAT).append(' ').append(e.scroll == 1 ? 0 : e.scroll).append("; ");
+            scrollStale = false;
+        }
         if (sb.length() > 0) Root.async(sb.toString());
         android.util.Log.d("einkctl", "profile " + pkg + (imeOpen ? " +keyboard" : "") + " -> refresh " + e.refresh
                 + (force ? " (forced)" : ""));
@@ -336,11 +297,11 @@ final class Profiles {
     }
 
     /** One-line summary for the per-app list. */
-    static String summary(JSONObject o) {
+    static String summary(Context c, JSONObject o) {
         if (o.length() == 0) return "Global";
         StringBuilder s = new StringBuilder();
         if (o.has(F_REFRESH)) s.append(Eink.MODE_NAMES[Eink.modeIndex(o.optInt(F_REFRESH))].split(" \\(")[0]).append(" · ");
-        if (o.has(F_PRESET)) s.append(o.optString(F_PRESET)).append(" · ");
+        if (o.has(F_PRESET)) s.append(Presets.nameOfRef(c, Presets.COLOR, o.optString(F_PRESET))).append(" · ");
         if (o.has(F_GREY)) s.append(o.optBoolean(F_GREY) ? "B/W" : "color").append(" · ");
         if (o.has(F_INVERT)) s.append(o.optBoolean(F_INVERT) ? "inverted" : "not inverted").append(" · ");
         if (o.has(F_HC)) s.append(o.optBoolean(F_HC) ? "high contrast" : "normal text").append(" · ");
@@ -350,7 +311,11 @@ final class Profiles {
         if (o.has(F_BLACK)) s.append(o.optInt(F_BLACK) > 0 ? "darker text " + o.optInt(F_BLACK) : "normal text weight").append(" · ");
         if (o.has(F_SCROLL)) {
             int i = Eink.stepIndex(SCROLL_VALUES, o.optInt(F_SCROLL));
-            s.append(i == 2 ? "no scroll mode" : "scroll " + (i >= 0 ? SCROLL_NAMES[i] : "?")).append(" · ");
+            s.append("finger scroll ").append(i >= 0 ? SCROLL_NAMES[i] : "?").append(" · ");
+        }
+        if (o.has(F_SCROLL_PEN)) {
+            int i = Eink.stepIndex(SCROLL_VALUES, o.optInt(F_SCROLL_PEN));
+            s.append("pen scroll ").append(i >= 0 ? SCROLL_NAMES[i] : "?").append(" · ");
         }
         return s.substring(0, s.length() - 3);
     }
@@ -395,8 +360,11 @@ final class Profiles {
             Object cur = keep.get(k);
             if (cur != null && cur.getClass() != v.getClass())
                 throw new IllegalArgumentException(k + ": " + v.getClass().getSimpleName() + " where " + cur.getClass().getSimpleName() + " is stored");
-            if (v instanceof String && (k.startsWith("profile:") || k.equals("presets")))
+            if (v instanceof String && (k.startsWith("profile:") || k.equals("presets") || k.equals(Presets.STORE))) {
                 if (k.equals("presets")) new JSONArray((String) v); else new JSONObject((String) v);   // must parse
+                if (k.equals(Presets.STORE) && new JSONObject((String) v).optInt("v") > Presets.VERSION)
+                    throw new IllegalArgumentException("presets were saved by a newer app version");
+            }
             in.put(k, v);
         }
         SharedPreferences.Editor e = Eink.prefs(c).edit().clear();

@@ -1,0 +1,2 @@
+    versionCode=87 minSdk=31 targetSdk=35
+    versionName=0.16.8

@@ -1,0 +1,18 @@
+[vendor.debug.hwc.shim.ct_fp]: [0]
+[vendor.debug.hwc.shim.ct_snap]: [1]
+[vendor.debug.hwc.shim.gpu]: [0]
+[vendor.debug.hwc.shim.opt]: [1]
+[vendor.debug.hwc.shim.perf]: [0]
+[vendor.debug.hwc.shim.scroll_wait_ms]: [0]
+stayon=0
+total 847
+drwxrwxr-x  2 system     system   3452 2026-12-06 11:11 .
+drwxrwx--x 51 system     system   4096 2026-12-08 07:57 ..
+-rw-rw-r--  1 tombstoned system 259175 2026-12-06 10:59 tombstone_00
+-rw-rw-r--  1 tombstoned system 151506 2026-12-06 10:59 tombstone_00.pb
+-rw-rw-r--  1 tombstoned system 272460 2026-12-06 11:10 tombstone_01
+-rw-rw-r--  1 tombstoned system 164344 2026-12-06 11:10 tombstone_01.pb
+1386 1998
+  level: 99
+  Capacity level: 4
+0

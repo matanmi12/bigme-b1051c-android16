@@ -1,0 +1,2 @@
+root          3277  1756   10806384   2856 do_sys_poll         0 S einkd
+  mCurrentFocus=Window{48836bb u0 com.android.chrome/com.google.android.apps.chrome.Main}

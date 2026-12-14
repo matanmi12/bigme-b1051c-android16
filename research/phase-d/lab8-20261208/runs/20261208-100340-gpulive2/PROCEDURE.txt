@@ -1,0 +1,6 @@
+Self-test reading (work/shim/hwcshim.cpp lv_block/lv_qualify/lv_selftest/ct_validate_locked):
+- try = one commit that qualifies (mode 0xb2/0xb3 = 178/179 only, gpu_modes 0; no split/smooth/text; pick valid; geometry ok), counted AFTER its CPU pass+ioctl.
+  0xb4 (180) and 0xb1 (177) commits (HOME, app open, shade) do NOT count (LR_MODE) unless gpu_modes=1.
+- conclusive: client-target ring newest - seq <= 1 (3 distinct buffers seen) and no re-appeared inode. During the previous fast drag newest was 2-4 ahead of the commit's seq (commit thread lags SF).
+- limit: tries > 20+gpu_selftest (23 at default 3) -> lv_dead (permanent). gpu_selftest (1..10) only sets how many validated frames are needed (and +limit); no skip knob.
+Procedure: gpu 0 -> static Settings screen, wait 3 s -> set gpu 2 (verify 8, var 1, cmp 30) -> wait 3 s static -> play a very slow drag (40 px steps every 450 ms, ~2 commits/s, 0xb2) so each commit finishes before the next client frame; watch for ARMED; gpu_selftest left at 3.
