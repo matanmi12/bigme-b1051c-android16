@@ -4191,7 +4191,11 @@ static int try_wrap(const Cand& c, buffer_handle_t h, const BufInfo& hb, AHB** o
         AHB* a = nullptr;
         int rc = F.AHardwareBuffer_createFromHandle(&d, h, 1 /* CLONE: caller keeps its handle */, &a);
         if (rc != 0 || !a) {
-            LOGE("gpu shadow: wrap attempt [%s] %ux%u fmt=%u -> FAILED rc=%d (%s)", nm, d.width, d.height, d.format, rc, rc < 0 ? strerror(-rc) : "?");
+            // lab12: strategy A never works on this device (rc=-22), strategy B wins and is remembered: while the ladder is still being probed (no remembered winner)
+            // this failure is expected and logged at I. With a remembered winner (g_win_ok) a failure is NOT expected: stays E. A failure of ALL strategies is
+            // reported by disable() ("every wrap strategy failed", E) and the failure of strategy B below ("FAILED calloc", E) is untouched.
+            if (g_win_ok) LOGE("gpu shadow: wrap attempt [%s] %ux%u fmt=%u -> FAILED rc=%d (%s)", nm, d.width, d.height, d.format, rc, rc < 0 ? strerror(-rc) : "?");
+            else LOGI("gpu shadow: wrap attempt [%s] %ux%u fmt=%u -> FAILED rc=%d (%s) [expected probe failure]", nm, d.width, d.height, d.format, rc, rc < 0 ? strerror(-rc) : "?");
             if (a) F.AHardwareBuffer_release(a);
             return rc ? rc : -1;
         }
@@ -4432,6 +4436,13 @@ struct LvWin { uint32_t n, live, why[LR_N], retries, dn, resync; uint32_t dr[60]
 static LvWin g_lw;
 static uint64_t g_lv_t_n, g_lv_t_live, g_lv_t_resync;
 
+// lab12 idle arming: a commit that needs a self-test (arming, or the fused-dither test) leaves a note here (under g_commit_lock, only while NOT armed: nothing
+// is recorded on the armed hot path). g_lv_arm_pending is also peeked at lock-free by the settled-refresh helper thread (gc16_thread); everything else in
+// g_lv_arm is read / written under g_commit_lock only.
+struct LvArm { uint32_t stride, height; bool dith; int tries, said; };
+static int g_lv_arm_pending;   // atomic
+static LvArm g_lv_arm;
+
 __attribute__((noinline)) static void lv_dead(const char* what, int code) {
     if (g_lv_state != LV_DEAD) LOGE("gpu live: DISABLED for the life of this process: %s (code 0x%x). Shadow / CPU path continue; the next CPU commit is a full pass.", what, code);
     g_lv_state = LV_DEAD;
@@ -4442,6 +4453,7 @@ __attribute__((noinline)) static void lv_leave() {
     if (g_lv_state == LV_DEAD || g_lv_state == LV_INIT) return;
     LOGI("gpu live: left (gpu=%d): CPU path again, the next CPU commit is a forced full pass; output buffers kept", g_gpu);
     g_lv_state = LV_INIT; g_lv_tests = 0; g_lv_try = 0; g_lv_inconc = 0; g_lv_backoff = 0;
+    __atomic_store_n(&g_lv_arm_pending, 0, __ATOMIC_RELEASE);   // lab12: nothing left for the idle helper to finish
 }
 
 // Which part of the design excludes this commit by itself (0 = none)? mode / smooth / text are the final values for this commit.
@@ -4764,6 +4776,58 @@ __attribute__((noinline)) static void lv_selftest(int ct_fd, CtPick* pk, uint32_
     if (g_lv_state == LV_DEAD) return;
     if (g_lv_state != LV_ARMED) lv_selftest_plain(ct_fd, pk, stride, height);
     if (dith && g_lv_state != LV_DEAD && !g_lv_dither_ok && !g_lv_dither_dead) lv_selftest_dither(ct_fd, pk, stride, height);
+}
+
+// lab12: is a self-test still wanted for the commit noted in g_lv_arm? (g_commit_lock held)
+static bool lv_arm_needed() {
+    if (g_gpu != 2 || g_lv_state == LV_DEAD) return false;
+    if (g_lv_state == LV_ARMING) return true;
+    return g_lv_state == LV_ARMED && g_lv_arm.dith && !g_lv_dither_ok && !g_lv_dither_dead;
+}
+// Called by the commit thread right before lv_selftest (under g_commit_lock): remember what the helper needs to repeat the self-test on a static screen.
+static void lv_arm_note(uint32_t stride, uint32_t height, bool dith) {
+    g_lv_arm.stride = stride; g_lv_arm.height = height; g_lv_arm.dith = dith; g_lv_arm.tries = 0; g_lv_arm.said = 0;
+    __atomic_store_n(&g_lv_arm_pending, 1, __ATOMIC_RELEASE);
+}
+
+// lab12 idle arming. Without it the self-test runs only after a qualifying commit, so on a static screen (no commits) the 3 validated self-tests took
+// 20-50 s. Called every 50 ms by gc16_thread (the settled-refresh helper, an existing thread that already takes g_commit_lock for its re-commits), and
+// does nothing unless gpu = 2 and a commit left a note. It runs the SAME lv_selftest as the commit path, under the same g_commit_lock, so it is
+// serialized with every commit: the GL / EGL work stays on the one hwcshim-gpu thread (this thread only submits jobs, exactly like the commit thread), the
+// self-test state is never touched by two threads, nothing is committed to the panel (no ioctl, no drm_eink_update), and the input is the newest complete
+// client target of SurfaceFlinger's ring (what the screen shows; the ring retains it already: no frame copy anywhere). Bounded: only while armed-state is
+// ARMING (or the dither test is open), at most one try per 200 ms, at most 40 tries per noted commit, only when the last commit is >= 250 ms old
+// (while commits flow the commit path does the work), never with the display off or a pen session; trylock: it never waits behind a commit.
+static void lv_idle_arm(uint64_t now_ms) {
+    static uint64_t s_last_ms;   // helper thread only
+    if (!__atomic_load_n(&g_lv_arm_pending, __ATOMIC_ACQUIRE)) return;
+    if (__atomic_load_n(&g_gpu, __ATOMIC_RELAXED) != 2) return;
+    if (now_ms - s_last_ms < 200) return;
+    if (__atomic_load_n(&g_display_off, __ATOMIC_ACQUIRE) || __atomic_load_n(&g_ink_session, __ATOMIC_ACQUIRE)) return;
+    const uint64_t last_ms = __atomic_load_n(&g_last_commit_ms, __ATOMIC_ACQUIRE);
+    if (last_ms + 250 > now_ms) return;   // (also true when a commit finished after now_ms was taken)
+    if (pthread_mutex_trylock(&g_commit_lock) != 0) return;
+    s_last_ms = now_ms;
+    if (!lv_arm_needed() || g_lv_arm.tries >= 40) {
+        if (g_lv_arm.tries >= 40 && lv_arm_needed()) LOGI("gpu live: idle arming gave up after %d tries (still %d/%d self-tests); the next qualifying commit continues", g_lv_arm.tries, g_lv_tests, g_gpu_selftest);
+        __atomic_store_n(&g_lv_arm_pending, 0, __ATOMIC_RELEASE);
+        pthread_mutex_unlock(&g_commit_lock);
+        return;
+    }
+    CtPick pk = {};
+    const int fd = ct_pick(0, &pk);   // no wait: a target still being rendered (fallback) is not used
+    BufInfo bi;
+    pthread_mutex_lock(&g_lock); bi = g_ct_buf; pthread_mutex_unlock(&g_lock);
+    const uint32_t stride = g_lv_arm.stride, height = g_lv_arm.height;
+    g_lv_arm.tries++;   // every look counts (also one that finds no usable target), so the helper cannot poll forever
+    // the same geometry gate as lv_qualify: the target must still be the size the noted commit had
+    if (fd >= 0 && pk.seq != 0 && !pk.fallback && !pk.unfinished && bi.valid && bi.w == (int)stride && bi.h == (int)height && bi.stride == bi.w
+        && (bi.format == 1 || bi.format == 2) && stride > 0 && stride <= 2560) {
+        if (!g_lv_arm.said) { g_lv_arm.said = 1; LOGI("gpu live: idle arming: repeating the self-test on the retained client target (screen static, no commit needed; %d/%d done)", g_lv_tests, g_gpu_selftest); }
+        lv_selftest(fd, &pk, stride, height, g_lv_arm.dith);
+        if (!lv_arm_needed()) __atomic_store_n(&g_lv_arm_pending, 0, __ATOMIC_RELEASE);
+    }
+    pthread_mutex_unlock(&g_commit_lock);
 }
 
 }  // namespace gpush
@@ -5205,7 +5269,10 @@ static int hook_mtk_commit(const drm_eink_update* orig) {
     __atomic_store_n(&g_last_commit_ms, t1 / 1000000, __ATOMIC_RELEASE);
     // GPU shadow (knob gpu, default 0): after the ioctl, still under g_commit_lock; the kernel got the CPU pass output above.
     if (__builtin_expect(g_gpu != 0 || gpush::g_live, 0) && colored && !lv_live && g_gpu_when == 0) gpush::shadow_commit(ct_fd, smooth, text, ct_pk, mod.stride, mod.height, gp_pass_end);
-    if (lv_selftest_due && colored) gpush::lv_selftest(ct_fd, &ct_pk, mod.stride, mod.height, smooth == 2);   // arming: after the panel got this commit's CPU frame
+    if (lv_selftest_due && colored) {
+        gpush::lv_arm_note(mod.stride, mod.height, smooth == 2);   // lab12: lets the helper thread finish the arming if no further commit comes
+        gpush::lv_selftest(ct_fd, &ct_pk, mod.stride, mod.height, smooth == 2);
+    }   // arming: after the panel got this commit's CPU frame
     if (lv_why >= 0) gpush::lv_note(lv_why, lv_rec, lv_us, gpush::g_lv_state);
     pthread_mutex_unlock(&g_commit_lock);
     if (lim(L) || pv || rewritten) {
@@ -5593,6 +5660,7 @@ static void* gc16_thread(void*) {
     for (;;) {
         usleep(50 * 1000);
         uint64_t now = now_ns() / 1000000;
+        gpush::lv_idle_arm(now);   // lab12: finishes the GPU self-tests on a static screen (no-op unless gpu = 2 and an arming note exists)
         // sleep picture: load a newly published frame (or drop it at 0); standby_test commits it while the display is on
         int sb = prop_int("vendor.debug.hwc.shim.standby", 0);
         if (sb != standby_seen && standby_poll(sb)) standby_seen = sb;

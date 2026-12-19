@@ -2,17 +2,17 @@
 DRAFT, NOT PUBLISHED. Thread text for XDA in BBCode (paste it into the XDA editor in BBCode mode).
 Replace every {{...}} placeholder before posting. Suggested thread title:
 
-  [ROM][16] InKognito 1.1 for the Bigme B1051C Pro - Less bloat. More ink.
+  [ROM][16] InKognito 1.3 for the Bigme B1051C Pro - Less bloat. More ink.
 
 Post as the public handle matanmi12 only.
 -->
 
 [CENTER][SIZE=7][B]InKognito[/B][/SIZE]
 [SIZE=5][I]Less bloat. More ink.[/I][/SIZE]
-Android 16 for the Bigme B1051C Pro - 1.1
+Android 16 for the Bigme B1051C Pro - 1.3
 [/CENTER]
 
-[QUOTE][B]Please note.[/B] This is InKognito 1.1, the second stable release. [B]A clean install of this exact build, the Google apps download built into the installer (install --gapps) have not been tested on a tablet. The new display module 0.1.60 (color tables from files) was checked on one tablet only, as an update from 0.1.59.[/B] The full install path was last run on a real tablet on 2026-11-11 (alpha 7); the changes in 1.1 ran on the developer's tablet as app and module updates. The installer always backs up first; only install it if you are comfortable going back with that backup. Read the disclaimer at the end of this post.
+[QUOTE][B]Please note.[/B] This is InKognito 1.3, the third stable release (1.1 plus display module 0.1.67 and E-Ink Control 0.16.11). [B]A clean install of this exact build, the Google apps download built into the installer (install --gapps) have not been tested on a tablet. The new display module 0.1.60 (color tables from files) was checked on one tablet only, as an update from 0.1.59. Module 0.1.67 itself was not installed: its release candidate 0.1.67-rc1 (byte-identical display library) ran on one tablet for one day, as an update.[/B] The full install path was last run on a real tablet on 2026-11-11 (alpha 7); the changes in 1.1 ran on the developer's tablet as app and module updates. The installer always backs up first; only install it if you are comfortable going back with that backup. Read the disclaimer at the end of this post.
 [/QUOTE]
 
 [B]Already running InKognito?[/B] Display module 0.1.60 does not contain Bigme's two stock color tables; it loads them from files on the tablet. If you update it (Magisk app or flashing 1.1) without sending them, colors are paler until you run once, with the tablet connected and USB debugging on: [CODE]bash flash-inkognito.sh luts --backup <backup folder made by install> --push[/CODE]then restart once. It needs the backup folder of your first install (or a stock system image, or the stock g_c001/g_c002 files). New installs get this as part of the install steps.
@@ -81,7 +81,7 @@ Not included: other Google or Amazon apps (get them from the Play Store), and an
 
 [SIZE=5][B]Downloads[/B][/SIZE]
 [LIST]
-[*]InKognito-B1051CPro-v1.1-20261206.zip: {{DOWNLOAD LINK}}
+[*]InKognito-B1051CPro-v1.3-20261219.zip: {{DOWNLOAD LINK}}
 [*]SHA-256: {{SHA256}}
 [/LIST]
 The zip contains one system image (system.img, without any Google file; add Google Play on your computer with install --gapps, which downloads MindTheGapps from its official page), the installer inkognito.py with front ends for macOS/Linux and Windows, the InKognito boot and logo parts (kit/), SHA256SUMS and the documentation (README, INSTALL, KNOWN-ISSUES, CHANGELOG, CREDITS, LICENSES).
@@ -110,7 +110,7 @@ The installer never writes any partition other than boot, vbmeta, logo, system (
 
 [SIZE=5][B]Known issues[/B][/SIZE]
 [LIST]
-[*]Not yet run on a tablet: a clean install of this release, install --gapps, and the color tables from files (display module 0.1.60)
+[*]Not yet run on a tablet: a clean install of this release, install --gapps, and the color tables from files (display module 0.1.60 and later; this build ships 0.1.67, also never run from a clean install)
 [*]The first start restarts once by itself (expected)
 [*]Restart once after setup (temporary): on the alpha 6 test install part of the display layer's permissions only loaded from the second start on. The fix is not yet confirmed on a second clean install
 [*]If something asks for root in the first minute after the first start, a "Magisk needs an internet connection" message can appear. Close it; nothing needs to be downloaded
@@ -157,6 +157,6 @@ Full credits and licenses: CREDITS.md in the zip.
 [B]Developer:[/B] matanmi12
 [B]ROM OS version:[/B] Android 16
 [B]Based on:[/B] TrebleDroid Android 16 GSI (android_16.0.0_r1, ci-20250617)
-[B]Version:[/B] 1.1 (InKognito-B1051CPro-v1.1-20261206)
+[B]Version:[/B] 1.3 (InKognito-B1051CPro-v1.3-20261219)
 [B]Status:[/B] Stable
 [B]Release date:[/B] {{RELEASE DATE}}

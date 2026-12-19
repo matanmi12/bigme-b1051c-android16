@@ -1,6 +1,6 @@
-# Installing InKognito 1.1 on the Bigme B1051C Pro
+# Installing InKognito 1.3 on the Bigme B1051C Pro
 
-Release `InKognito-B1051CPro-v1.1-20261206`. This guide takes you from a stock B1051C Pro to InKognito. Plan for
+Release `InKognito-B1051CPro-v1.3-20261219`. This guide takes you from a stock B1051C Pro to InKognito. Plan for
 about an hour the first time, most of it for the backup.
 
 **Before you start, know this:**
@@ -30,7 +30,7 @@ Linux; on Windows use `flash-inkognito.bat` where a step says `bash flash-inkogn
 | 3 | Turn on **USB debugging** and **OEM unlocking**. Bigme hides the Build number, so use Activity Launcher ([details](#3-turn-on-usb-debugging-and-oem-unlocking)). Connect the cable, run `adb devices`, and tap Allow on the tablet. | One line that ends in `device` |
 | 4 | Unlock the bootloader: `adb reboot bootloader`, then `fastboot flashing unlock` ([details](#4-unlock-the-bootloader)). This erases the tablet. Do not root it. Afterwards turn on USB debugging again (step 3). | The tablet starts stock Android again, and `adb devices` shows `device`. |
 | 5 | Charge the tablet to 50% or more and free about 20 GB on the computer ([details](#5-charge-the-tablet-and-free-disk-space)). | |
-| 6 | Unzip the download and open a terminal in the unzipped folder ([details](#6-download-and-unzip)): `cd InKognito-B1051CPro-v1.1-20261206` | |
+| 6 | Unzip the download and open a terminal in the unzipped folder ([details](#6-download-and-unzip)): `cd InKognito-B1051CPro-v1.3-20261219` | |
 | 7 | Dry run ([details](#7-dry-run)): `bash flash-inkognito.sh --dry-run` | A list of every step. Nothing is run on the tablet. |
 | 8 | Install ([details](#8-install)): `bash flash-inkognito.sh` and, at the summary, type `FLASH`. | A progress line during the backup (about 12.5 GB) and each write, then the installer's closing message with what to do next. |
 | 9 | If the screen stays dark or shows the charging picture, hold power for 3 to 5 seconds. Then wait about 5 minutes ([details](#9-the-first-start)). | The tablet restarts once by itself, then setup appears. After setup: the home screen and **InKognito Setup**. |
@@ -338,7 +338,7 @@ stay removed. Keep the backup from your first install: it is still your way back
 
 `update` refuses to run on a tablet that does not have InKognito, and `install` refuses to run on one that does.
 
-**Color tables on an existing tablet (important when you update to 1.1 or to display module 0.1.60):** from display
+**Color tables on an existing tablet (important when you update to 1.1 or later or to display module 0.1.60 or later):** from display
 module 0.1.60 on, InKognito does not contain the stock color tables; it needs them on the tablet once. If you update the
 display module through the Magisk app, or flash this release over an older one, and have not sent the tables, **colors are
 paler** (pastels, skin tones) until you do. Nothing breaks and the log shows one warning. Send them with the tablet
@@ -356,9 +356,9 @@ SHA-256 of firmware B1051C_R_4.9.0 and refuses others. At the next start the tab
 installs it for the display layer; they stay through later module and ROM updates. Easiest order: send the tables
 first, then update, then restart once.
 
-**From 1.0 or beta 1 to 1.1** your apps, settings and books stay; nothing needs to be redone by hand.
+**From 1.0, 1.1 or beta 1 to 1.3** your apps, settings and books stay; nothing needs to be redone by hand.
 
-**From alpha 6 to 1.1** your apps, settings and books stay. What changes by itself:
+**From alpha 6 to 1.3** your apps, settings and books stay. What changes by itself:
 
 - Phone and Messaging are switched off (the tablet has no SIM slot). Settings › Apps brings them back.
 - The keyboard becomes HeliBoard, but only if your default keyboard was still Android's own (AOSP) keyboard. If

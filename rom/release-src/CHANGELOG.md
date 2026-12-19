@@ -1,12 +1,27 @@
 # Changelog
 
+## 1.3 (`InKognito-B1051CPro-v1.3-20261219`), ROM pack
+
+**Status:** the third stable ROM release. It is 1.1 (below) with two components updated: display module (eink-compat)
+0.1.60 -> 0.1.67 and E-Ink Control 0.16.0 -> 0.16.11. It carries everything the Magisk update `v1.2-20261214` (below)
+delivered, plus module 0.1.67. Nothing else in the image changed. **Not tested:** a clean install of this exact build
+and `install --gapps` (as for 1.1); on one tablet, as an update, the release candidate 0.1.67-rc1 ran for one day (its display library is
+byte-identical to 0.1.67; the final 0.1.67 zip differs only in its module.prop text and was never installed) and
+0.16.11 ran, never from a clean install. See [KNOWN-ISSUES.md](KNOWN-ISSUES.md).
+
+- Display module 0.1.67: with GPU rendering on, the GPU color pass now engages about half a second after the screen stops changing (measured 0.50 / 0.48 / 0.48 s) instead of 20-50 s on a still screen, with no extra screen refresh. One expected log line is now logged at info level instead of error. Nothing else changed from 0.1.66.
+- Display module 0.1.61-0.1.66: Blend (smoother color gradients once the screen settles), about 25-30 updates per second while scrolling (was 6), tear fix, faster color pass, mask dither, blue gradient fix, optional GPU color pass (on by default with E-Ink Control 0.16.11, switches itself off after a display crash), pen triggers fast scroll, separate finger and pen scroll modes (Off, Clean, Fast, Extreme).
+- E-Ink Control 0.16.1-0.16.11: GPU switch and tile, editable and custom light and color presets, "Manual" slider slot, finger and pen scroll mode pickers, Blend always on (the Blend tile was removed).
+- The stock color tables are still loaded from files on the tablet (see the 1.1 note below on `luts`).
+- The build number in Settings > About shows "InKognito 1.3".
+
 ## v1.2-20261214 (Magisk update, no new ROM zip)
 
 The ROM stays at 1.1 (`InKognito-B1051CPro-v1.1-20261206`). This release only carries a display module update and a new E-Ink Control APK, both installed over a running system:
 
 - Display module (eink-compat) 0.1.66: Blend, about 25-30 updates per second while scrolling (was 6), tear fix, faster color pass, mask dither, blue gradient fix, optional GPU color pass (on by default with E-Ink Control 0.16.11, switches itself off after a display crash), pen triggers fast scroll, separate finger and pen scroll modes (Off, Clean, Fast, Extreme). Details: `rom/updates/b1051c-eink-compat.md`.
 - E-Ink Control 0.16.11 (install it over the existing app, settings are kept): GPU switch and tile, editable and custom light and color presets, "Manual" slider slot, scroll modes.
-- Tested on one tablet as an update (release candidates of the same code), not via clean install.
+- Tested on one tablet as an update (release candidates of the same code; for 0.1.67 the rc1 with the byte-identical display library), not via clean install.
 
 ## 1.1 (`InKognito-B1051CPro-v1.1-20261206`), 2026-12-06
 

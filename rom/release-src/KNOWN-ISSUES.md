@@ -1,6 +1,6 @@
-# Known issues: InKognito 1.1
+# Known issues: InKognito 1.3
 
-Release `InKognito-B1051CPro-v1.1-20261206`. This list will change as testers report back.
+Release `InKognito-B1051CPro-v1.3-20261219` (1.1 plus display module 0.1.67 and E-Ink Control 0.16.11; on one tablet, as an update, we ran the release candidate 0.1.67-rc1 (its display library is byte-identical to 0.1.67; the final zip differs only in its module.prop text and was never installed) and E-Ink Control 0.16.11; neither was ever run from a clean install). This list will change as testers report back.
 
 ## Status of this release
 

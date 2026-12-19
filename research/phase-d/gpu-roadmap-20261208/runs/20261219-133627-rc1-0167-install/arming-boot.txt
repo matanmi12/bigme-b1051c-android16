@@ -1,0 +1,6 @@
+12-19 13:37:48.166  1387  1532 I hwcshim : gpu live: verify(dither) #1 var=2 rows=64 px=158720 exact_diff_vs_cpu_nearest=30326 | vs nearest: max=85 mean=1.237 | vs tetra: max=0 mean=0.000
+12-19 13:37:48.187  1387  1532 I hwcshim : gpu live: frame #1 handed to the kernel: buffer 0 fd=140 ret=0 ioctl=21407 us (check dmesg of the e-ink driver)
+12-19 13:37:48.334  1387  1532 I hwcshim : gpu live: verify(dither) #2 var=2 rows=64 px=158720 exact_diff_vs_cpu_nearest=30326 | vs nearest: max=85 mean=1.235 | vs tetra: max=0 mean=0.000
+12-19 13:37:48.352  1387  1532 I hwcshim : gpu live: frame #2 handed to the kernel: buffer 1 fd=143 ret=0 ioctl=17961 us (check dmesg of the e-ink driver)
+12-19 13:37:48.795  1387  1532 I hwcshim : gpu live: verify(dither) #3 var=2 rows=64 px=158720 exact_diff_vs_cpu_nearest=30318 | vs nearest: max=85 mean=1.235 | vs tetra: max=0 mean=0.000
+12-19 13:37:48.814  1387  1532 I hwcshim : gpu live: frame #3 handed to the kernel: buffer 2 fd=146 ret=0 ioctl=19008 us (check dmesg of the e-ink driver)

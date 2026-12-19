@@ -1,5 +1,12 @@
 # b1051c-eink-compat
 
+## 0.1.67
+
+Same as 0.1.66 plus two small display-layer changes; no new settings. Works with E-Ink Control 0.16.11.
+
+- GPU rendering engages faster: after the screen stops changing, the GPU color pass finishes its start-up self-tests in about half a second instead of 20-50 seconds, and it does this without any extra panel update (no flash).
+- Log cleanup: an expected GPU probe failure at start-up is now logged as information instead of an error.
+
 ## 0.1.66
 
 Needs E-Ink Control 0.16.11 (the APK is attached to release v1.2-20261214; install it over the existing app, your settings are kept). Includes 0.1.61 (Blend, below) and everything from the unreleased 0.1.62 to 0.1.65.

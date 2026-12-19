@@ -1,0 +1,1 @@
+12-19 13:37:47.874  1387  1532 I hwcshim : gpu shadow: wrap attempt [B hand-built ANativeWindowBuffer usage=0x1b00 stride=2480] 2480x1860 fmt=1 -> built ANB 0xb4000078f4213710 around handle 0xb400007ad42154b0 (no AHardwareBuffer; EGL stage next)

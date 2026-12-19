@@ -8,7 +8,7 @@ generic Android image is missing on this panel: e-ink refresh modes, color handl
 front light control and the magnetic cover. It also comes with a reading-first setup: KOReader, a simple
 launcher and, if you want it, Google Play (added on your own computer, see below; the download has no Google files).
 
-> **This is InKognito 1.1** (`InKognito-B1051CPro-v1.1-20261206`), the second stable release.
+> **This is InKognito 1.3** (`InKognito-B1051CPro-v1.3-20261219`), the third stable release: 1.1 plus display module 0.1.67 and E-Ink Control 0.16.11.
 > **Please note:** a fresh install from zero (data wipe) of this exact build has **not been re-tested**. The full
 > install path (install, first start, `restore-stock`) was last run on a real tablet on 2026-11-11 (alpha 7).
 > The update path of this exact build was not flash-tested either; the changes in it ran on the developer's
@@ -16,7 +16,7 @@ launcher and, if you want it, Google Play (added on your own computer, see below
 > tablet. The image without Google has not been run on a tablet either. The installer always backs up first; only install it
 > if you are comfortable going back with that backup. See [KNOWN-ISSUES.md](KNOWN-ISSUES.md).
 >
-> The display module 0.1.60 in it (color tables loaded from files) was checked on one tablet only, as an update from 0.1.59: both tables loaded and the colors looked the same by eye. A clean install of v1.1 and `install --gapps` have not been tested.
+> The display module in it is 0.1.67 (0.1.60 introduced the color tables loaded from files; what ran on one tablet, for one day, as an update, was the release candidate 0.1.67-rc1, whose display library is byte-identical to 0.1.67; the final 0.1.67 zip differs only in its module.prop text and was never installed; the faster GPU start was measured there, the log-level change was not observed). Color tables loaded from files were checked on one tablet only, as an update from 0.1.59: both tables loaded and the colors looked the same by eye. A clean install of v1.3 and `install --gapps` have not been tested.
 >
 > **Already running InKognito?** Display module 0.1.60 loads the stock color tables from files on the tablet. Without them
 > colors are paler until you run `python inkognito.py luts --backup <your backup folder> --push` once (details in

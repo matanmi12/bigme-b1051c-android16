@@ -1,9 +1,45 @@
-# Project status — Bigme B1051C Pro → Android 16 (updated 2026-12-14)
+# Project status — Bigme B1051C Pro → Android 16 (updated 2026-12-19)
 
 Plan: `~/.claude/plans/pasted-content-id-25ff-bigme-mellow-sutton.md` (approved; **Revision 2** at its top).
 Phase C procedure: `docs/PHASE-C-RUNBOOK.md`. Key evidence: `research/hidden-verity-warning-2026-10-17.md`,
 `research/codex-recovery-2026-10-17/RECOVERY.md`. Day-by-day log: `research/phase-c/settings-changes.log`.
 Feature plan: `docs/ROADMAP.md` (waves 0–8 → soak → Phase E ROM); owner test log: `docs/FEATURE-TESTS.md`.
+
+## 2026-12-19 — eink-compat 0.1.67-rc1 (vc 72) LIVE on the tablet, NOT PUBLISHED
+
+- Shim lab12 (`work/shim/lab12/`, source ef31c5c8…, .so aefb7efa…; diff `lab11-to-lab12.diff`, 116 lines): idle arming (the settled-refresh helper thread repeats the GPU self-test on the retained client target, no extra panel commit) + the expected strategy-A `wrap attempt … FAILED rc=-22` line demoted from E to I.
+- Test zip `work/module/test/b1051c-eink-compat-v0.1.67-rc1.zip` (9d71b86a…) = shipped 0.1.66 zip with only the shim and module.prop changed (no updateJson). Installed over rc4 with one `adb reboot`; the tablet never ran vc 71.
+- Verified on the tablet (`research/phase-d/gpu-roadmap-20261208/runs/20261219-133627-rc1-0167-install/`): static-screen arming 0.50 / 0.48 / 0.48 s (was 20–50 s), self-tests #2 and #3 from the helper thread, no panel commit between the first self-test and ARMED; GPU live after boot, gpu_block 0, gpu_cap 1 (read as root; reads empty without root), no new tombstones, no guard trip.
+- NOT verified: the E→I demotion on the device (no failed probe was logged on this boot; the string is in the binary). Not investigated: one "audit: rate limit exceeded" kernel line naming hwcshim-gpu early in boot.
+- Host checks: color output identical to lab11 over 91,500 commits and to 0.1.65 over 72,000; idle-helper scenario test passed. lab12 is not yet copied into `work/shim/hwcshim.cpp`.
+- **Final 0.1.67 (vc 73) BUILT, NOT PUBLISHED, NOT INSTALLED** (owner: ship as eink-compat 0.1.67 in ROM pack "InKognito 1.3" + Magisk update, one tag v1.3-20261219; publishing needs a separate OK). `work/module/b1051c-eink-compat-v0.1.67.zip`, sha256 566079ad74669c0145986828b823b1e11a77ca7abd1f3bd43be13e38caff23f9 (sidecar `.sha256` next to it and in `release/`). = rc1 zip entry by entry (shim .so aefb7efa… identical to the tablet-verified one) with only module.prop changed: version 0.1.67, versionCode 73, updateJson restored as in 0.1.66, description without "rc". Diff vs 0.1.66 zip: module.prop + shim .so only.
+- Update-channel drafts (live files untouched): `work/rom/updates/b1051c-eink-compat.json.proposed` and `.md.proposed` (0.1.67 / vc 73, tag v1.3-20261219); stale 0.1.66 drafts renamed `*.proposed.bak-20261219-superseded`.
+- Source sync: `work/shim/hwcshim.cpp` = lab12 (ef31c5c8; was lab11 1eb7bd9c, backup `hwcshim.cpp.bak-20261219-pre-0167`), new `work/shim/release/hwcshim-0.1.67.cpp` (= lab12); module source dir `work/module/b1051c-eink-compat/` module.prop + shim .so now identical to the final zip (backups `*.bak-20261219-pre-0167`).
+
+## 2026-12-19 — InKognito 1.3 ROM pack BUILT (v1.3-20261219), NOT published, NOT flashed
+- Name (owner): `InKognito-B1051CPro-v1.3-20261219`, tag v1.3-20261219 (also carries eink-compat 0.1.67 as the Magisk update); Settings > About build number "InKognito 1.3 (TrebleDroid 16, BP2A.250605.031.A3)". Magisk update v1.2-20261214 stays as is.
+- **ROM zip:** `release/InKognito-B1051CPro-v1.3-20261219.zip`, 1112888433 B, sha256 7ce3f7fe49cafc811700c8813eae5f7187b9363a7c27f3a3183b10945e9a7efa (matches the `.sha256` sidecar); system.img f2f79fed… (e2fsck clean). Inside the image: eink-compat 0.1.67 (zip 566079ad…, vc 73), einkctl 0.16.11 (838e9d9c…), VERSION = the new name. Release dev-tests: **169 passed, 0 failed**.
+- Module zip text fix: module.prop description said "…about 0.5 s after boot…", now "…in about 0.5 s instead of 20-50 s…"; zip rebuilt entry by entry (17 entries, only module.prop differs), new sha256 566079ad74669c0145986828b823b1e11a77ca7abd1f3bd43be13e38caff23f9 (was 224d86b8…; old zip `.bak-20261219-pre-text`), shim .so still aefb7efa…. Copy also in `release/`.
+- Sources: work/rom/payload.json (version, module 0.1.67 566079ad, einkctl 0.16.11 838e9d9c) and release-src (inkognito.py, README, INSTALL, XDA-POST, KNOWN-ISSUES, CHANGELOG with a 1.3 entry since 1.1, credits/LICENSES): backups `*.bak-20261219-pre-1.3` (the `*.bak-20261219-pre-1.2` ones are the state before this morning). build-rom.py does not read `work/rom/updates/`; the live updateJson files are untouched, `*.proposed` still to be applied at staging time.
+- Old payload moved to `work/rom/out/payload-v1.1-pre-1.3-20261219`; `work/rom/out/v1.1` untouched; new `work/rom/out/payload`, `work/rom/out/v1.3`.
+- Drafts: `release/RELEASE-NOTES-v1.3-20261219.md`, `docs/PUBLISH-v1.3.md` (NOT EXECUTED). Staging dry run: `work/stage-public-20261219/`.
+- Not tested: clean install of the ROM pack, `install --gapps`; the release candidate 0.1.67-rc1 (byte-identical display library) ran one day on one tablet as an update; the final 0.1.67 zip (module.prop text only) was never installed; the faster GPU start was measured, the log-level change was not observed. Nothing pushed, nothing sent anywhere.
+
+
+## 2026-12-19 — private main sources synced to what shipped in 0.1.66
+- work/shim/hwcshim.cpp (8356a242 → 1eb7bd9c = lab11) + dither_mask255.h (4ce04a73), gen_mask_header.py (a193d4c4), bn255cfa_a4.r8 (62810892) copied from work/shim/lab11; work/einkd/einkd.c (b2e007aa → d4c03d15 = lab-guard2). Staged public tree verified equal to both before syncing. No code unique to the old copies (older versions only).
+- Module source dir work/module/b1051c-eink-compat: bin/einkd, module.prop, post-fs-data.sh, shim .so now byte-identical to the shipped zip (099f5af7); extra file left: module.prop.bak-20261206-pre-0160.
+- Backups: hwcshim.cpp / einkd.c `.bak-20261219-pre-sync` next to each, module dir copy `b1051c-eink-compat.bak-20261219-pre-sync`. New: work/shim/release/hwcshim-0.1.66.cpp (= lab11; release/ holds versioned snapshots, last was 0.1.65).
+
+## 2026-12-14 — v1.2-20261214 PUBLISHED (Magisk update; owner: "עדכן את STATUS.md ואז נפרסם כעדכון Magisk")
+
+- Release https://github.com/matanmi12/bigme-b1051c-android16/releases/tag/v1.2-20261214 , Latest, tag → main 59b822b (fast-forward from b89cdd9). No ROM zip; ROM stays v1.1-20261206.
+- Assets (GitHub digests = local): b1051c-eink-compat-v0.1.66.zip 099f5af7…f484 (vc 71; rebuilt 14.12, only module.prop text: GPU on by default with 0.16.11, pen default Fast; pre-text zip kept as `.bak-20261214-pre-text`), einkctl-0.16.11.apk 838e9d9c…ab56 (same signing cert as 0.16.0), + .sha256 files. updateJson on main = 0.1.66 / vc 71, zip URL 200. Buy Me a Coffee line + .github files intact.
+- Body = release/RELEASE-NOTES-v1.2-20261214.md from line 6 (Blend tile lines corrected before publishing: the tile was removed in 0.16.8).
+- Full stage_public sync, with staged-only overrides: shim/hwcshim.cpp = work/shim/lab11 (+ dither_mask255.h, gen_mask_header.py, bn255cfa_a4.r8 = our void-and-cluster mask, credited in CREDITS), einkd/einkd.c = work/einkd/lab-guard2, module.prop + post-fs-data.sh from the shipped zip. The private work/shim/hwcshim.cpp, work/einkd/einkd.c and module source dir (0.1.64) were stale vs what shipped: **resolved on 2026-12-19** (see the entry above).
+- stage_public.py: new raw-device-dump filter (name + content rules under research/; caught two 13.12 drain-check dumps listing the owner's apps BEFORE any push) and a docs/PUBLISH-*.md rule. Side effect: this push deleted 11 previously public dumpsys display/SurfaceFlinger files.
+- Trap: `gh release create --target <sha>` fails (422) when the sha is not on GitHub yet; push first, then create. This time main was live ~1 min before the asset existed.
+- Tablet (rc4 vc 70) will be offered vc 71 by Magisk: text-only change.
 
 ## 2026-12-07 → 12-14 — eink-compat 0.1.66 (GPU switch, finger/pen scroll modes) + einkctl 0.16.11: BUILT, LIVE on the tablet as rc4, NOT PUBLISHED
 
